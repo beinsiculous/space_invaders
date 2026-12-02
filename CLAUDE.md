@@ -157,8 +157,8 @@ build/install/audition instructions live in `music-source/README.md`.
   per key and four triggered slots. All runtime assets preload on the web.
   Historical editor songs need their original bank and license restored separately
   from pre-migration revision a29cb45, never retargeted to the new bank.
-- Website release bundles use game `/games/toast-busters/v8/` and editor
-  `/playground/invaders/v7/`. The matching site content and bundles
+- Website release bundles use game `/games/toast-busters/v9/` and editor
+  `/playground/invaders/v8/`. The matching site content and bundles
   are prepared in `insiculous_web`; its dev/main merges deploy staging/production.
   Preserve previous version directories. The four-place checklists in
   `src/web_entry.rs` must agree for every later release.
