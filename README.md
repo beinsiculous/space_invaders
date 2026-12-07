@@ -11,7 +11,7 @@ above them. Everything is pixel art drawn at one art pixel per window pixel.
 ```bash
 cargo run                     # play
 cargo run --features editor   # play inside the engine's scene editor
-cargo test                    # 68 headless tests
+cargo test                    # run the headless suite
 ```
 
 The same build runs in the browser at [beinsiculous.com/playground/toast-busters/](https://beinsiculous.com/playground/toast-busters/): the game inside the editor, layout only — the rules are compiled in and nothing you change there persists.
