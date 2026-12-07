@@ -75,7 +75,9 @@ This is a single-crate game (`insiculous_space_invaders`), shipped as **Toast Bu
 The fifth of the Phase G Deion re-skins (`coordination/art-revamp/plan.md` § Batch 10 at the working-set root; Jesse's rulings R12–R16, the decisions D58–D69). In-game and in the window it is **TOAST BUSTERS**; the crate and `SpaceInvadersGame` keep their names, and the site names it **Toast Busters** at `/games/toast-busters/`, the former `/games/invaders/` redirecting there, and its web save keys are `beinsiculous.games.toast-busters.*`, with the former `beinsiculous.games.invaders.*` keys read at boot.
 
 - **Art enters only through the sync.** `assets/sprites/sync.list` pins the `deion_assets` commit and lists the nineteen sheets beside the branding three; `python3 deion_assets/scripts/sync_sprites.py .` copies each PNG and its `.sheet.ron` in, and `--check` hashes the copies against the pinned blobs. Never hand-copy or hand-edit a file there — fix the master in `deion_assets` and re-sync. The working set's `scripts/check-sprite-sync.sh` runs that check over every game.
-- **The art is free-tier only until Jesse's cleanup pass**: the synced copies keep their `ai_` prefix, so `deion_assets/scripts/check_no_ai_assets.sh assets` fails on a paid build, as it must.
+- **AI art follows the release policy in §6 of `deion_assets/DEION_STYLE.md`.** The synced
+  copies keep their `ai_` prefix until Jesse's cleanup pass, so
+  `deion_assets/scripts/check_no_ai_assets.sh assets` fails on a paid release that contains them.
 - **Next: Toast Busters' levels** (`space_invaders#3`) — one bread per level, the level cards, Poptergeist's pop-up and Pain Perdu, the toast shading by chaos tier, and Stay Pufft's finale; its own plan revision.
 - Style SSOT: `deion_assets/DEION_STYLE.md`. Sheet clip names (the `.sheet.ron` sidecars) are the stable API between art and code; `art.rs` spells each one once.
 
