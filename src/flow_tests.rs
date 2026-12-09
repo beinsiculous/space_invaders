@@ -3,6 +3,7 @@
 //! text in its boxes, and what a restart or a quit leaves behind.
 
 use engine_core::prelude::*;
+use engine_core::test_support::DrawCommand;
 
 use crate::art::*;
 use crate::constants::*;
@@ -15,13 +16,13 @@ fn cannon(harness: &engine_core::test_support::GameHarness<SpaceInvadersGame>, i
 }
 
 #[test]
-fn the_solo_cannon_is_deion_centred_on_the_ground_with_three_life_icons() {
+fn the_solo_cannon_is_deion_centred_on_the_ground_with_three_lives() {
     let harness = harness(GameMode::SinglePlayer, ChaosMode::Normal);
     let game = harness.game();
     assert_eq!(game.players.len(), 1);
     assert_eq!(game.players[0].hero, Hero::Deion);
     assert_eq!(position_of(&harness, cannon(&harness, 0)), Vec2::new(0.0, cannon_y(Hero::Deion)));
-    assert_eq!(game.life_icons.len(), STARTING_LIVES as usize);
+    assert_eq!(game.players[0].lives, STARTING_LIVES);
     assert_eq!(game.invaders.len(), 40);
     assert_eq!(game.bunker_blocks.len(), 40);
 }
@@ -196,22 +197,58 @@ fn the_final_defeat_holds_the_hurt_until_a_restart_or_a_quit() {
 }
 
 #[test]
-fn a_life_icon_shows_only_while_its_index_is_below_its_players_lives_and_only_in_a_match() {
+fn scores_and_remaining_lives_share_a_row_in_wide_and_narrow_scene_panels() {
     let mut harness = harness(GameMode::TwoPlayerCoop, ChaosMode::Normal);
-    harness.context(|game, _| game.players[0].lives = 1);
-    step_quietly(&mut harness, 1, &[]);
-    let visible = |harness: &engine_core::test_support::GameHarness<SpaceInvadersGame>, entity: EntityId| {
-        harness.world().get::<Sprite>(entity).expect("an icon").visible
-    };
-    for &(player, index, icon) in &harness.game().life_icons {
-        let lives = harness.game().players[player].lives;
-        assert_eq!(visible(&harness, icon), index < lives, "player {player} icon {index}");
+    for (panel, draw_scale) in [
+        (Rect::new(200.0, 92.0, 988.0, 718.0), 1.0),
+        (Rect::new(200.0, 92.0, 648.0, 478.0), 1.25),
+    ] {
+        harness.context(|game, ctx| {
+            game.players[0].lives = 1;
+            let editor_scale = 1.25;
+            ctx.ui.set_pixels_per_point(editor_scale);
+            ctx.clip_engine_ui(Rect::from_pos_size(panel.position() / editor_scale, panel.size() / editor_scale));
+            ctx.ui.set_pixels_per_point(draw_scale);
+            assert_eq!(ctx.game_ui_bounds(), Rect::from_pos_size(panel.position() / draw_scale, panel.size() / draw_scale));
+            let start = ctx.ui.draw_list().commands().len();
+            game.draw_ui(ctx);
+            let commands = &ctx.ui.draw_list().commands()[start..];
+            let sheet = &game.sheets.life_icon;
+            let images: Vec<_> = commands.iter().filter_map(|command| match command {
+                DrawCommand::Image { bounds, texture_id, texture_region, .. }
+                    if *texture_id == sheet.texture.id => Some((*bounds, *texture_region)),
+                _ => None,
+            }).collect();
+            assert_eq!(images.len(), 1 + STARTING_LIVES as usize);
+            assert_eq!(images[0].1, sheet.grid.uv_rect(0));
+            assert!(images[1..].iter().all(|(_, region)| *region == sheet.grid.uv_rect(1)));
+
+            for (label, icon_index) in [("P1 0", 0), ("P2 0", 1)] {
+                let score = commands.iter().find_map(|command| match command {
+                    DrawCommand::Text { data, .. } if data.text == label => Some(data),
+                    _ => None,
+                }).expect("the score is drawn");
+                let icon = images[icon_index].0;
+                assert!(panel.contains(icon.min()) && panel.contains(icon.max()));
+                assert!(panel.contains(score.position));
+                assert!(score.position.y < icon.bottom() && score.position.y + score.height > icon.top());
+                if icon_index == 0 {
+                    assert!(score.position.x + score.width < icon.left());
+                } else {
+                    assert!(icon.right() < score.position.x);
+                }
+            }
+        });
     }
-    harness.context(|game, ctx| game.reset_to_title(ctx.world));
-    step_quietly(&mut harness, 1, &[]);
-    for &(_, _, icon) in &harness.game().life_icons {
-        assert!(!visible(&harness, icon), "no icon under the menus");
-    }
+    harness.context(|game, ctx| {
+        ctx.ui.set_pixels_per_point(1.0);
+        game.reset_to_title(ctx.world);
+        let start = ctx.ui.draw_list().commands().len();
+        game.draw_ui(ctx);
+        assert!(!ctx.ui.draw_list().commands()[start..].iter().any(|command| {
+            matches!(command, DrawCommand::Image { texture_id, .. } if *texture_id == game.sheets.life_icon.texture.id)
+        }));
+    });
 }
 
 #[test]

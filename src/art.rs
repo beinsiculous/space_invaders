@@ -197,7 +197,6 @@ pub(crate) const CROUTON_BURST_DEPTH: f32 = 0.10;
 pub(crate) const ICE_BURST_DEPTH: f32 = 0.15;
 pub(crate) const BUTTER_SPLASH_DEPTH: f32 = 0.20;
 pub(crate) const JAM_SPLATTER_DEPTH: f32 = 0.25;
-pub(crate) const LIFE_ICON_DEPTH: f32 = 0.40;
 
 // --- the burst colours -------------------------------------------------------------------
 

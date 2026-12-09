@@ -137,8 +137,7 @@ impl SpaceInvadersGame {
     }
 
     /// Gameplay sprites only show in a match (playing or game over); the countertop stays
-    /// up under the menus. A cannon waiting out a surviving hit is
-    /// hidden, and each life icon shows only while its index is below its player's lives.
+    /// up under the menus. A cannon waiting out a surviving hit is hidden.
     pub(crate) fn update_entity_visibility(&self, ctx: &mut GameContext) {
         let in_match = matches!(self.state, GameState::Playing | GameState::GameOver { .. });
         let entities: Vec<EntityId> = self.invaders.iter().map(|invader| invader.entity)
@@ -154,10 +153,6 @@ impl SpaceInvadersGame {
             if let Some(entity) = player.entity {
                 set_sprites_visible(ctx.world, [entity], in_match && player.respawn_in.is_none());
             }
-        }
-        for &(player, index, entity) in &self.life_icons {
-            let lives = self.players.get(player).map(|state| state.lives).unwrap_or(0);
-            set_sprites_visible(ctx.world, [entity], in_match && index < lives);
         }
     }
 }

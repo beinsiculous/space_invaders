@@ -211,19 +211,6 @@ pub(crate) fn spawn_cannon(world: &mut World, sheet: &SpriteSheet, hero: Hero, x
         .id()
 }
 
-/// Spawn one HUD life icon: a world sprite in the HUD band, because the UI's image
-/// command cannot pick a sheet's cell.
-pub(crate) fn spawn_life_icon(world: &mut World, sheet: &SpriteSheet, hero: Hero, position: Vec2) -> EntityId {
-    let (sprite, animation) = art_components(sheet, &LIFE_ICON, LIFE_ICON_DEPTH);
-    world.spawn()
-        .with(Name::new(format!("{} Life", hero.spec().name)))
-        .with(Transform2D::from_parts(position, 0.0, LIFE_ICON.scale()))
-        .with(sprite)
-        .with(animation)
-        .with(ClipStateMachine::single(hero.spec().life_icon_clip))
-        .id()
-}
-
 /// What a shot is drawn as and how it collides.
 pub(crate) struct ShotRecipe<'a> {
     pub(crate) name: &'a str,
