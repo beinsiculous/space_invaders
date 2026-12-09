@@ -5,7 +5,6 @@ use engine_core::prelude::*;
 
 use crate::art::Hero;
 use crate::constants::*;
-use crate::hud::life_icon_position;
 use crate::spawning;
 use crate::types::*;
 
@@ -38,11 +37,6 @@ impl SpaceInvadersGame {
             let (hero, x) = (self.players[index].hero, self.players[index].x);
             let entity = spawning::spawn_cannon(ctx.world, self.sheets.hero(hero), hero, x);
             self.players[index].entity = Some(entity);
-            for life in 0..STARTING_LIVES {
-                let icon = spawning::spawn_life_icon(
-                    ctx.world, &self.sheets.life_icon, hero, life_icon_position(index, life));
-                self.life_icons.push((index, life, icon));
-            }
         }
 
         self.invaders = spawning::spawn_invaders(ctx.world, &self.sheets);
@@ -104,9 +98,6 @@ impl SpaceInvadersGame {
             .collect();
         for entity in bodies {
             self.physics.destroy_entity(world, entity);
-        }
-        for (_, _, icon) in self.life_icons.drain(..) {
-            world.remove_entity(&icon).ok();
         }
         self.bunkers = [Bunker::FRESH; BUNKER_COUNT];
     }

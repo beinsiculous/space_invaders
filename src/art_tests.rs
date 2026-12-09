@@ -196,7 +196,7 @@ fn each_sheet_draws_at_one_depth_nested_from_the_counter_up_under_the_particles(
         COUNTERTOP_DEPTH, BUNKER_DEPTH, JAM_GLOB_DEPTH, PLAIN_WRAITH_DEPTH, RYE_I_P_DEPTH,
         BAGELGEIST_DEPTH, SOUR_DOOM_DEPTH, SAUCER_DEPTH, JAMMER_DEPTH, DEION_DEPTH, CUBERT_DEPTH,
         ICICLE_DEPTH, ICE_CHIP_DEPTH, BURNT_CRUMB_DEPTH, CROUTON_BURST_DEPTH, ICE_BURST_DEPTH,
-        BUTTER_SPLASH_DEPTH, JAM_SPLATTER_DEPTH, LIFE_ICON_DEPTH,
+        BUTTER_SPLASH_DEPTH, JAM_SPLATTER_DEPTH,
     ];
     assert!(ladder.windows(2).all(|pair| pair[0] < pair[1]), "the ladder rises, one depth per sheet");
     let distinct: BTreeSet<i32> = ladder.iter().map(|depth| (depth * 100.0) as i32).collect();

@@ -1,8 +1,5 @@
-//! Where the HUD sits: the band's map, in **board space** — the 800 x 600 window's own
-//! rectangle, its top-left at the origin — translated to the screen by
-//! [`board_origin`], so a window that is not the board's size (the editor's) crops the
-//! HUD the same way it crops the art, and the life icons, which are world sprites,
-//! never part from the score beside them.
+//! The HUD band's map in 800 × 600 board coordinates. One layout maps its text
+//! and life icons into the visible game area, independently of the world camera.
 //!
 //! Row one holds each score with its life icons, and the chaos banner centred between
 //! them; row two each streak under its score, and the one centred transient. Every
@@ -22,9 +19,21 @@ pub(crate) enum Slot {
     Transient,
 }
 
-/// The board's top-left corner in screen space: the window centred on it.
-pub(crate) fn board_origin(window_size: Vec2) -> Vec2 {
-    (window_size - Vec2::new(WIN_W, WIN_H)) / 2.0
+pub(crate) struct HudLayout {
+    origin: Vec2,
+    pub(crate) scale: f32,
+}
+
+impl HudLayout {
+    pub(crate) fn for_view(view: Rect) -> Self {
+        let size = Vec2::new(WIN_W, WIN_H);
+        let scale = (view.width / size.x).min(view.height / size.y).clamp(0.0, 1.0);
+        Self { origin: view.center() - size * (scale / 2.0), scale }
+    }
+
+    pub(crate) fn place(&self, bounds: Rect) -> Rect {
+        Rect::from_pos_size(self.origin + bounds.position() * self.scale, bounds.size() * self.scale)
+    }
 }
 
 /// Player `player`'s side of the band: player one's on the left, player two's on the
@@ -65,11 +74,6 @@ pub(crate) fn slot_alignment(slot: Slot) -> TextAlign {
     }
 }
 
-/// A slot's box in screen space.
-pub(crate) fn slot_on_screen(window_size: Vec2, slot: Slot) -> Rect {
-    slot_box(slot).translate(board_origin(window_size))
-}
-
 const LIFE_ICON_SIZE: f32 = 16.0;
 
 /// Life icon `index`'s box in board space: beside its player's score, outward from the
@@ -82,14 +86,8 @@ pub(crate) fn life_icon_box(player: usize, index: u32) -> Rect {
     } else {
         score.x + score.width + LIFE_ICON_GAP + index as f32 * step
     };
-    row_rect(x, LIFE_ICON_SIZE, HUD_ROW_ONE)
-}
-
-/// Where life icon `index` of `player` stands in the world: its box's centre, on a
-/// whole pixel.
-pub(crate) fn life_icon_position(player: usize, index: u32) -> Vec2 {
-    let centre = life_icon_box(player, index).center();
-    Vec2::new(centre.x - WIN_W / 2.0, WIN_H / 2.0 - centre.y)
+    let row_center = (HUD_ROW_ONE.0 + HUD_ROW_ONE.1) / 2.0;
+    Rect::new(x, row_center - LIFE_ICON_SIZE / 2.0, LIFE_ICON_SIZE, LIFE_ICON_SIZE)
 }
 
 #[cfg(test)]
@@ -153,13 +151,4 @@ mod tests {
         assert!(saucer_top <= WIN_H / 2.0 - HUD_BAND_HEIGHT, "the saucer reaches {saucer_top}");
     }
 
-    #[test]
-    fn a_life_icon_stands_on_a_whole_pixel() {
-        for player in 0..2 {
-            for index in 0..STARTING_LIVES {
-                let position = life_icon_position(player, index);
-                assert_eq!(position, position.round(), "player {player} life {index}");
-            }
-        }
-    }
 }
