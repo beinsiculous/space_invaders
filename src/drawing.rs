@@ -2,7 +2,7 @@ use engine_core::prelude::*;
 use crate::achievements::DISPLAY_SECTIONS;
 use crate::art::SAUCER_BURST_COLOR;
 use crate::constants::{HUD_FONT_SIZE, JAMMER_POINTS};
-use crate::hud::{self, Slot};
+use crate::hud::{self, HudLayout, Slot};
 use crate::menu::{achievements_panel, mode_hint, mode_select_panel, title_label, TITLE_ITEMS};
 use crate::types::*;
 
@@ -120,26 +120,40 @@ impl SpaceInvadersGame {
         }
     }
 
-    /// The HUD band, from `hud`'s map: each score and its streak, the chaos banner, and
-    /// the one transient. The life icons beside each score are world sprites.
+    /// The HUD's labels and art share the same screen-space layout.
     fn draw_hud(&self, ctx: &mut GameContext) {
+        let layout = HudLayout::for_view(ctx.game_ui_bounds());
+        if layout.scale == 0.0 {
+            return;
+        }
+        let icon_sheet = &self.sheets.life_icon;
         for (player, state) in self.players.iter().enumerate() {
             let score = match self.mode {
                 GameMode::SinglePlayer => format!("SCORE {}", state.score),
                 GameMode::TwoPlayerCoop => format!("P{} {}", player + 1, state.score),
             };
-            draw_in_slot(ctx, Slot::Score { player }, &score, HUD_TEXT_COLOR);
+            draw_in_slot(ctx, &layout, Slot::Score { player }, &score, HUD_TEXT_COLOR);
             if state.shot_streak >= 3 {
-                draw_in_slot(ctx, Slot::Streak { player }, &format!("STREAK x{}", state.shot_streak), HUD_TEXT_COLOR);
+                draw_in_slot(ctx, &layout, Slot::Streak { player }, &format!("STREAK x{}", state.shot_streak), HUD_TEXT_COLOR);
+            }
+            if let Some(frame) = icon_sheet.clips.iter()
+                .find(|(name, _)| name == state.hero.spec().life_icon_clip)
+                .and_then(|(_, clip)| clip.frame_indices.first())
+            {
+                let region = icon_sheet.grid.uv_rect(*frame);
+                for index in 0..state.lives {
+                    let bounds = layout.place(hud::life_icon_box(player, index));
+                    ctx.ui.image_region(bounds, icon_sheet.texture.id, Color::WHITE, region);
+                }
             }
         }
 
         let theme = ChaosTheme::for_mode(self.chaos_mode);
         if let Some(banner) = theme.banner_text {
-            draw_in_slot(ctx, Slot::Banner, banner, Color::from(theme.banner_color));
+            draw_in_slot(ctx, &layout, Slot::Banner, banner, Color::from(theme.banner_color));
         }
         if let Some((notice, _)) = self.notice {
-            draw_in_slot(ctx, Slot::Transient, &notice_text(notice, self.mode), notice_color(notice));
+            draw_in_slot(ctx, &layout, Slot::Transient, &notice_text(notice, self.mode), notice_color(notice));
         }
     }
 
@@ -161,9 +175,9 @@ impl SpaceInvadersGame {
 const HUD_TEXT_COLOR: Color = Color::new(0.96, 0.92, 0.84, 1.0);
 
 /// Draw `text` in `slot`'s box, aligned as the slot reads.
-fn draw_in_slot(ctx: &mut GameContext, slot: Slot, text: &str, color: Color) {
-    let bounds = hud::slot_on_screen(ctx.window_size, slot);
-    ctx.ui.label_in_bounds_styled(text, bounds, hud::slot_alignment(slot), color, HUD_FONT_SIZE, 0.0);
+fn draw_in_slot(ctx: &mut GameContext, layout: &HudLayout, slot: Slot, text: &str, color: Color) {
+    let bounds = layout.place(hud::slot_box(slot));
+    ctx.ui.label_in_bounds_styled(text, bounds, hud::slot_alignment(slot), color, HUD_FONT_SIZE * layout.scale, 0.0);
 }
 
 /// What the transient slot says. A jam reads as the jammed player's own complaint solo,
