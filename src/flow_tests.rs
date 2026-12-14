@@ -106,16 +106,54 @@ fn a_match_ending_mid_hurt_stands_the_surviving_cannon_back_up() {
 }
 
 #[test]
-fn a_ridiculous_twin_volley_leaves_the_muzzle_ten_pixels_either_side() {
+fn a_ridiculous_volley_spreads_from_five_crest_tips() {
     let mut harness = harness(GameMode::SinglePlayer, ChaosMode::Ridiculous);
     step_with(&mut harness, &[press(KeyCode::Space)], &[]);
     let game = harness.game();
-    let muzzle = game.muzzle(0);
+    assert_eq!(machine_state(&harness, cannon(&harness, 0)), SPREAD);
     let mut xs: Vec<f32> = game.players[0].shots.iter()
         .map(|&shot| position_of(&harness, shot).x)
         .collect();
     xs.sort_by(f32::total_cmp);
-    assert_eq!(xs, [muzzle.x - TWIN_VOLLEY_OFFSET, muzzle.x + TWIN_VOLLEY_OFFSET]);
+    assert_eq!(xs, [-18.5, -11.5, -2.5, 6.5, 14.5]);
+    step_quietly(&mut harness, 3, &[]);
+    let shots = &harness.game().players[0].shots;
+    assert!(position_of(&harness, shots[0]).x < xs[0]);
+    assert!(position_of(&harness, shots[4]).x > xs[4]);
+}
+
+#[test]
+fn mirrored_spread_and_cuberts_twin_volley_fire_independently() {
+    let mut harness = harness(GameMode::TwoPlayerCoop, ChaosMode::Insiculous);
+    step_with(&mut harness, &[press(KeyCode::KeyA), press(KeyCode::Space), press(KeyCode::Enter)], &[]);
+    let game = harness.game();
+    let deion = &game.players[0];
+    let cubert = &game.players[1];
+    assert_eq!(deion.shots.len(), 5);
+    assert_eq!(position_of(&harness, deion.shots[0]).x, deion.x + 18.5);
+    assert_eq!(cubert.shots.len(), 2);
+    assert_eq!(machine_state(&harness, cannon(&harness, 1)), FIRE);
+    assert_eq!(position_of(&harness, cubert.shots[0]).x, game.muzzle(1).x - TWIN_VOLLEY_OFFSET);
+    let rear = deion.shots[0];
+    let start = position_of(&harness, rear);
+    step_quietly(&mut harness, 2, &[]);
+    assert!(position_of(&harness, rear).x > start.x);
+}
+
+#[test]
+fn rapid_fire_reloads_once_per_cycle_and_stops_after_release() {
+    let mut harness = harness(GameMode::SinglePlayer, ChaosMode::Insane);
+    let entity = cannon(&harness, 0);
+    step_with(&mut harness, &[press(KeyCode::Space)], &[]);
+    assert_eq!(machine_state(&harness, entity), RAPID);
+    step_quietly(&mut harness, 10, &[]);
+    assert_eq!(harness.game().music.counts.shots, 1);
+    step_quietly(&mut harness, 8, &[]);
+    assert_eq!(harness.game().music.counts.shots, 2);
+    step_with(&mut harness, &[release(KeyCode::Space)], &[]);
+    step_quietly(&mut harness, 20, &[]);
+    assert_eq!(machine_state(&harness, entity), IDLE);
+    assert_eq!(harness.game().music.counts.shots, 2);
 }
 
 #[test]
@@ -310,4 +348,38 @@ fn the_countertop_stays_up_under_the_menus_and_no_lattice_draws_over_its_grout()
     harness.context(|game, ctx| game.start_game(ctx));
     step_quietly(&mut harness, 1, &[]);
     assert_eq!(lattices(&harness), 0, "nor in a match");
+}
+
+#[test]
+fn a_fan_under_cover_spends_two_blocks_and_breaks_a_streak() {
+    let mut harness = harness(GameMode::SinglePlayer, ChaosMode::Ridiculous);
+    harness.context(|game, _| {
+        game.players[0].x = BUNKER_XS[1];
+        game.players[0].shot_streak = 5;
+    });
+    step_quietly(&mut harness, 2, &[]);
+    step_with(&mut harness, &[press(KeyCode::Space)], &[]);
+    step_with(&mut harness, &[release(KeyCode::Space)], &[]);
+    step_quietly(&mut harness, 12, &[]);
+    let game = harness.game();
+    assert_eq!(game.bunkers[1].damage, 2);
+    assert!(game.players[0].shots.is_empty());
+    assert!(game.players[0].fans.is_empty());
+    assert_eq!(game.players[0].shot_streak, 0);
+}
+
+#[test]
+fn a_single_bust_saves_the_streak_when_the_rest_of_a_fan_misses() {
+    let mut harness = harness(GameMode::SinglePlayer, ChaosMode::Insiculous);
+    clear_field(&mut harness, |slice| slice.row == 3 && (slice.column == 4 || slice.column == 9));
+    harness.context(|game, _| game.players[0].shot_streak = 5);
+    step_with(&mut harness, &[press(KeyCode::Space)], &[]);
+    step_with(&mut harness, &[release(KeyCode::Space)], &[]);
+    let shot = harness.game().players[0].shots[2];
+    let slice = harness.game().invaders[0].entity;
+    aim_shot(&mut harness, 0, shot, Target::Invader(slice), 32.0);
+    step_quietly(&mut harness, 70, &[]);
+    let player = &harness.game().players[0];
+    assert!(player.fans.is_empty());
+    assert_eq!(player.shot_streak, 6);
 }

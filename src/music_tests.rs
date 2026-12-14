@@ -132,13 +132,13 @@ fn the_song_plays_after_init() {
 }
 
 #[test]
-fn a_fire_plucks_once_on_the_cannons_source_and_a_twin_volley_is_one_fire() {
+fn a_fire_plucks_once_on_the_cannons_source_and_a_five_icicle_volley_is_one_fire() {
     let mut harness = settled(GameMode::SinglePlayer, ChaosMode::Ridiculous);
     let cannon = harness.game().players[0].entity.expect("the cannon");
     let before = conductor(&harness);
     step_with(&mut harness, &[press(KeyCode::Space)], &[]);
     assert_eq!(harness.game().music.triggered, ["shot"]);
-    assert_eq!(harness.game().players[0].shots.len(), 2, "two icicles left the muzzle");
+    assert_eq!(harness.game().players[0].shots.len(), 5, "five icicles left the crest");
     step_with(&mut harness, &[release(KeyCode::Space)], &[]);
     assert_eq!(harness.game().music.counts.shots, 1);
     assert!(source_of(&harness, cannon).is_some(), "the cannon's own activation");

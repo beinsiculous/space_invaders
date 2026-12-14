@@ -47,6 +47,13 @@ impl Facing {
     }
 }
 
+/// Each fan spends its own butter allowance and can miss only as a whole.
+pub(crate) struct FanVolley {
+    pub(crate) remaining: Vec<EntityId>,
+    pub(crate) butter_hits: usize,
+    pub(crate) hit_target: bool,
+}
+
 /// One cannon's per-match state.
 pub(crate) struct PlayerState {
     /// The cannon's body; `None` once it runs out of lives.
@@ -57,6 +64,7 @@ pub(crate) struct PlayerState {
     pub(crate) x: f32,
     pub(crate) facing: Facing,
     pub(crate) shots: Vec<EntityId>,
+    pub(crate) fans: Vec<FanVolley>,
     pub(crate) fire_cooldown: f32,
     pub(crate) score: u32,
     pub(crate) lives: u32,
@@ -77,6 +85,7 @@ impl PlayerState {
             x,
             facing: Facing::Right,
             shots: Vec::new(),
+            fans: Vec::new(),
             fire_cooldown: 0.0,
             score: 0,
             lives: STARTING_LIVES,

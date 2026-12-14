@@ -122,12 +122,13 @@ fn rects_overlap_detects_touch_and_separation() {
 
 #[test]
 fn player_fire_caps_per_chaos_mode() {
-    assert_eq!(player_fire_caps(ChaosMode::Normal), (1, MAX_PLAYER_SHOTS));
-    assert_eq!(player_fire_caps(ChaosMode::Insane), (1, INSANE_MAX_PLAYER_SHOTS));
-    assert_eq!(player_fire_caps(ChaosMode::Ridiculous), (2, RIDICULOUS_MAX_PLAYER_SHOTS));
-    assert_eq!(player_fire_caps(ChaosMode::Insiculous), (2, INSICULOUS_MAX_PLAYER_SHOTS));
+    assert_eq!(player_fire_caps(ChaosMode::Normal, Hero::Deion), (1, MAX_PLAYER_SHOTS));
+    assert_eq!(player_fire_caps(ChaosMode::Insane, Hero::Deion), (1, INSANE_MAX_PLAYER_SHOTS));
+    assert_eq!(player_fire_caps(ChaosMode::Ridiculous, Hero::Deion), (5, 5));
+    assert_eq!(player_fire_caps(ChaosMode::Insiculous, Hero::Deion), (5, 15));
+    assert_eq!(player_fire_caps(ChaosMode::Insiculous, Hero::Cubert), (2, 6));
     for mode in ChaosMode::ALL {
-        let (shots, max_live) = player_fire_caps(mode);
+        let (shots, max_live) = player_fire_caps(mode, Hero::Cubert);
         assert!(shots <= max_live, "{mode:?} volley larger than its cap");
     }
 }
@@ -180,7 +181,7 @@ fn coop_ends_only_when_every_cannon_is_out_and_caps_are_per_cannon() {
     assert!(!coop_defeated(&[3]) && coop_defeated(&[0]));
     assert!(!coop_defeated(&[0, 2]) && coop_defeated(&[0, 0]));
     assert!(!coop_defeated(&[]), "no roster is not a defeat");
-    let (shots, max_live) = player_fire_caps(ChaosMode::Ridiculous);
+    let (shots, max_live) = player_fire_caps(ChaosMode::Ridiculous, Hero::Deion);
     assert!(!volley_fits(max_live, shots, max_live));
     assert!(volley_fits(0, shots, max_live), "the other cannon fires independently");
 }

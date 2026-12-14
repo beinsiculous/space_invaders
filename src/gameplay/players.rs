@@ -90,7 +90,7 @@ impl SpaceInvadersGame {
         self.physics.set_kinematic_target(entity, Vec2::new(new_x, cannon_y(hero)), 0.0);
 
         // A shot's `fire` plays out: movement never cuts it short.
-        if clip_state(ctx.world, entity).as_deref() != Some(FIRE) {
+        if !matches!(clip_state(ctx.world, entity).as_deref(), Some(FIRE | RAPID | SPREAD)) {
             set_clip_state(ctx.world, entity, if moved { WALK } else { IDLE });
         }
     }
@@ -159,24 +159,57 @@ impl SpaceInvadersGame {
         if !player.is_active() || player.jammed_for > 0.0 || player.fire_cooldown > 0.0 || !self.fire_held(ctx, index) {
             return;
         }
-        let (shots, max_live) = player_fire_caps(self.chaos_mode);
+        let (shots, max_live) = player_fire_caps(self.chaos_mode, player.hero);
         if !volley_fits(player.shots.len(), shots, max_live) {
             return;
         }
         let Some(entity) = player.entity else { return };
 
-        let muzzle = self.muzzle(index);
-        let offsets: &[f32] = if shots == 2 { &[-TWIN_VOLLEY_OFFSET, TWIN_VOLLEY_OFFSET] } else { &[0.0] };
-        for &offset in offsets {
-            self.spawn_player_shot(ctx.world, index, Vec2::new(muzzle.x + offset, muzzle.y));
+        let clip = match (player.hero, self.chaos_mode) {
+            (Hero::Deion, ChaosMode::Insane) => RAPID,
+            (Hero::Deion, ChaosMode::Ridiculous | ChaosMode::Insiculous) => SPREAD,
+            _ => FIRE,
+        };
+        // Regrowth is the reload timer. Only the classic clip needs extra recovery.
+        if clip_state(ctx.world, entity).as_deref() == Some(clip) {
+            return;
         }
-        self.players[index].fire_cooldown = FIRE_COOLDOWN;
-        set_clip_state(ctx.world, entity, FIRE);
+        let muzzle = self.muzzle(index);
+        if clip == SPREAD {
+            let facing = player.facing.sign();
+            let origin = player.x + DEION.sprite_offset().x * facing;
+            let first = player.shots.len();
+            let top = muzzle.y + player.hero.spec().muzzle_in_cell.y;
+            for (tip, speed) in FAN {
+                let start = Vec2::new(origin + (tip.x - DEION.cell.x / 2.0) * facing, top - tip.y);
+                self.launch_shot(ctx.world, index, start, speed * facing);
+            }
+            let player = &mut self.players[index];
+            player.fans.push(FanVolley {
+                remaining: player.shots[first..].to_vec(),
+                butter_hits: 0,
+                hit_target: false,
+            });
+        } else if shots == 2 {
+            for offset in [-TWIN_VOLLEY_OFFSET, TWIN_VOLLEY_OFFSET] {
+                self.spawn_player_shot(ctx.world, index, muzzle + Vec2::new(offset, 0.0));
+            }
+        } else {
+            self.spawn_player_shot(ctx.world, index, muzzle);
+        }
+        if clip == FIRE {
+            self.players[index].fire_cooldown = FIRE_COOLDOWN;
+        }
+        set_clip_state(ctx.world, entity, clip);
         self.music.play(ctx, Moment::Shot(entity));
     }
 
     /// Spawn one of cannon `index`'s shots with its tail at `muzzle`.
     pub(crate) fn spawn_player_shot(&mut self, world: &mut World, index: usize, muzzle: Vec2) {
+        self.launch_shot(world, index, muzzle, 0.0);
+    }
+
+    fn launch_shot(&mut self, world: &mut World, index: usize, muzzle: Vec2, horizontal_speed: f32) {
         let hero = self.players[index].hero;
         let spec = hero.spec();
         let recipe = ShotRecipe {
@@ -187,7 +220,7 @@ impl SpaceInvadersGame {
             half_collider: player_shot_half_collider(hero),
         };
         let position = muzzle + Vec2::new(0.0, half_size(spec.shot).y);
-        let shot = spawn_shot(world, &mut self.physics, &recipe, position, Vec2::new(0.0, PLAYER_SHOT_SPEED));
+        let shot = spawn_shot(world, &mut self.physics, &recipe, position, Vec2::new(horizontal_speed, PLAYER_SHOT_SPEED));
         self.players[index].shots.push(shot);
     }
 
@@ -244,8 +277,22 @@ impl SpaceInvadersGame {
 
     /// Retire one of cannon `index`'s shots and account for it.
     pub(super) fn finish_player_shot(&mut self, ctx: &mut GameContext, index: usize, shot: EntityId, outcome: ShotOutcome) {
-        self.players[index].shots.retain(|&live| live != shot);
+        let player = &mut self.players[index];
+        player.shots.retain(|&live| live != shot);
         self.physics.destroy_entity(ctx.world, shot);
+        if let Some(number) = player.fans.iter().position(|fan| fan.remaining.contains(&shot)) {
+            let fan = &mut player.fans[number];
+            fan.remaining.retain(|&live| live != shot);
+            fan.hit_target |= outcome != ShotOutcome::Miss;
+            let failed = fan.remaining.is_empty() && !fan.hit_target;
+            if fan.remaining.is_empty() {
+                player.fans.swap_remove(number);
+            }
+            // Every bust counts, but an errant shard cannot erase its siblings' hits.
+            if outcome == ShotOutcome::Miss && !failed {
+                return;
+            }
+        }
         match outcome {
             ShotOutcome::Kill => {
                 self.players[index].shot_streak += 1;

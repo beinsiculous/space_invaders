@@ -20,5 +20,7 @@ SheetFile(
         ("hurt_down", (frames: [99, 100, 101, 102, 103, 104, 105, 106], fps: 20.0, looping: false)),
         ("walk_to_run", (frames: [107, 108, 109, 110, 111, 112, 113, 114], fps: 25.0, looping: false)),
         ("run_to_walk", (frames: [115, 116, 117, 118, 119, 120, 121, 122], fps: 25.0, looping: false)),
+        ("fire_shotgun", (frames: [123, 124, 125, 126, 127, 128, 129, 130, 131, 132, 133, 134, 135], fps: 25.0, looping: false)),
+        ("fire_machine_gun", (frames: [136, 137, 138, 139, 140, 141, 142, 143], fps: 33.333, looping: true)),
     ],
 )

@@ -19,18 +19,14 @@ pub(crate) fn pick_shooter_column(live_columns: &[usize], rand: u32) -> usize {
     live_columns[rand as usize % live_columns.len()]
 }
 
-/// The player's trigger discipline for a chaos mode: `(shots_per_fire, max_live_shots)`.
-///
-/// Normal keeps the classic one shot in flight. Insane answers the faster fleet with
-/// more single shots on screen; Ridiculous the relentless fire with a twin volley, one
-/// in flight; Insiculous faces both, so it stacks twin volleys. An explicit match (not
-/// the `is_*` predicates — both are true for Insiculous) so each cap reads directly.
-pub(crate) fn player_fire_caps(mode: ChaosMode) -> (usize, usize) {
+/// Shot count and live cap. Both heroes get the same number of volleys.
+pub(crate) fn player_fire_caps(mode: ChaosMode, hero: Hero) -> (usize, usize) {
+    let volley = if hero == Hero::Deion { FAN.len() } else { 2 };
     match mode {
         ChaosMode::Normal => (1, MAX_PLAYER_SHOTS),
         ChaosMode::Insane => (1, INSANE_MAX_PLAYER_SHOTS),
-        ChaosMode::Ridiculous => (2, RIDICULOUS_MAX_PLAYER_SHOTS),
-        ChaosMode::Insiculous => (2, INSICULOUS_MAX_PLAYER_SHOTS),
+        ChaosMode::Ridiculous => (volley, volley),
+        ChaosMode::Insiculous => (volley, volley * 3),
     }
 }
 
@@ -147,7 +143,13 @@ impl SpaceInvadersGame {
                     if let Some(position) = entity_position(ctx.world, shot) {
                         self.spawn_ice_burst(ctx.world, position);
                     }
-                    self.damage_bunker(ctx, block, Chip::Butter);
+                    let fan = self.players[index].fans.iter_mut().find(|fan| fan.remaining.contains(&shot));
+                    if fan.is_none_or(|fan| {
+                        fan.butter_hits += 1;
+                        fan.butter_hits <= 2
+                    }) {
+                        self.damage_bunker(ctx, block, Chip::Butter);
+                    }
                     self.finish_player_shot(ctx, index, shot, ShotOutcome::Miss);
                 }
             }
@@ -254,10 +256,12 @@ impl SpaceInvadersGame {
             let hero = self.players[index].hero;
             for &mine in &self.players[index].shots {
                 let Some(my_position) = entity_position(ctx.world, mine) else { continue };
+                let horizontal_speed = self.physics.get_body_velocity(mine)
+                    .map_or(0.0, |(velocity, _)| velocity.x.abs());
                 let crossing = self.enemy_shots.iter().find(|theirs| {
                     let speed = if theirs.kind == EnemyShotKind::JamGlob { JAM_GLOB_SPEED } else { CRUMB_SPEED };
-                    let pad = (PLAYER_SHOT_SPEED + speed) * ctx.delta_time / 2.0;
-                    let my_half = player_shot_half_collider(hero) + Vec2::new(0.0, pad);
+                    let closing = Vec2::new(horizontal_speed, PLAYER_SHOT_SPEED + speed);
+                    let my_half = player_shot_half_collider(hero) + closing * (ctx.delta_time / 2.0);
                     let their_spec = if theirs.kind == EnemyShotKind::JamGlob { &JAM_GLOB } else { &BURNT_CRUMB };
                     cancelled.iter().all(|&(_, _, taken)| taken != theirs.entity)
                         && entity_position(ctx.world, theirs.entity)
@@ -284,7 +288,8 @@ impl SpaceInvadersGame {
 
         for index in 0..self.players.len() {
             let stray: Vec<EntityId> = self.players[index].shots.iter().copied()
-                .filter(|&shot| entity_position(ctx.world, shot).is_none_or(|position| !position.y.is_finite() || position.y > top))
+                .filter(|&shot| entity_position(ctx.world, shot).is_none_or(|position| !position.is_finite()
+                    || position.y > top || position.x.abs() > WIN_W / 2.0 + SHOT_CULL_PAD))
                 .collect();
             for shot in stray {
                 self.finish_player_shot(ctx, index, shot, ShotOutcome::Miss);

@@ -106,6 +106,7 @@ impl SpaceInvadersGame {
         let mut shots: Vec<EntityId> = self.enemy_shots.drain(..).map(|shot| shot.entity).collect();
         for player in &mut self.players {
             shots.append(&mut player.shots);
+            player.fans.clear();
         }
         for shot in shots {
             self.physics.destroy_entity(world, shot);

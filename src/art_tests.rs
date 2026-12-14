@@ -66,7 +66,7 @@ fn every_sheet() -> Vec<(&'static SheetSpec, Vec<&'static str>, Vec<&'static str
         (&PLAIN_WRAITH, vec![MARCH], vec![]),
         (&SAUCER, vec![FLY], vec![]),
         (&JAMMER, vec![MARCH], vec![]),
-        (&DEION, vec![IDLE, WALK, FIRE, HURT], vec![FIRE, HURT]),
+        (&DEION, vec![IDLE, WALK, FIRE, RAPID, SPREAD, HURT], vec![FIRE, SPREAD, HURT]),
         (&CUBERT, vec![IDLE, WALK, FIRE, HURT], vec![FIRE, HURT]),
         (&ICICLE, vec![FLY], vec![]),
         (&ICE_CHIP, vec![FLY], vec![]),
@@ -129,7 +129,7 @@ fn every_measured_box_is_the_union_of_the_frames_its_subject_plays() {
 }
 
 #[test]
-fn a_cannons_fire_poses_never_widen_its_envelope() {
+fn the_classic_envelope_is_set_by_idle_and_walk() {
     for spec in [&DEION, &CUBERT] {
         assert_eq!(measured(spec, &[IDLE, WALK]), spec.bounds, "{}: fire stays inside idle and walk", spec.path);
     }
@@ -204,5 +204,30 @@ fn each_sheet_draws_at_one_depth_nested_from_the_counter_up_under_the_particles(
     assert!(ladder.iter().all(|&depth| depth < 0.5), "every sheet under the engine's particles");
     for kind in ROSTER {
         assert!(JAM_GLOB_DEPTH < kind.spec().depth, "a glob falls behind the formation");
+    }
+}
+
+#[test]
+fn special_shots_leave_the_measured_crest_and_reload_without_duplicate_projectiles() {
+    let image = pixels(&DEION);
+    let harness = crate::test_support::harness(crate::types::GameMode::SinglePlayer, ChaosMode::Insane);
+    let entity = harness.game().players[0].entity.expect("Deion");
+    let animation = harness.world().get::<SpriteAnimation>(entity).expect("Deion animation");
+    for (name, count, recovery, seconds) in [(SPREAD, 13, 5, 0.52), (RAPID, 8, 3, 0.24)] {
+        let source = frames(&DEION, &[name]);
+        let (_, clip) = animation.clips.iter().find(|(key, _)| key == name).expect("special clip");
+        assert_eq!(source.len(), count);
+        assert_eq!(clip.frame_indices.len(), count);
+        assert!(!clip.looping);
+        assert!((count as f32 / clip.fps - seconds).abs() < 0.001);
+        assert_eq!(clip.frame_indices[0], source[recovery]);
+        assert!(clip.frame_indices.iter().all(|frame| source[recovery..].contains(frame)));
+        let columns = image.width() / 64;
+        let left = source[0] % columns * 64;
+        let top = source[0] / columns * 64;
+        for (tip, _) in FAN {
+            let row = (0..64).find(|row| image.get_pixel(left + tip.x as u32, top + row)[3] != 0);
+            assert_eq!(row, Some(tip.y as u32), "{name} at column {}", tip.x);
+        }
     }
 }

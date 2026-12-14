@@ -105,7 +105,15 @@ pub(crate) const PLAYER_SPEED: f32 = 420.0;
 pub(crate) const CANNON_SIDE_MARGIN: f32 = 20.0;
 /// Co-op: each cannon starts this far to either side of centre (∓).
 pub(crate) const CANNON_COOP_OFFSET: f32 = 120.0;
-/// The Ridiculous and Insiculous twin volley: the muzzle ± this, inside the body.
+/// Deion's five crest tips in cell order, paired with horizontal speed in pixels per second.
+pub(crate) const FAN: [(Vec2, f32); 5] = [
+    (Vec2::new(13.5, 14.0), -120.0),
+    (Vec2::new(20.5, 9.0), -60.0),
+    (Vec2::new(29.5, 7.0), 0.0),
+    (Vec2::new(38.5, 1.0), 60.0),
+    (Vec2::new(46.5, 6.0), 120.0),
+];
+/// Cubert's twin volley leaves either side of the muzzle.
 pub(crate) const TWIN_VOLLEY_OFFSET: f32 = 10.0;
 /// A surviving hit hides the cannon for its `hurt` (4 frames at 100 ms), then it
 /// reappears at its spawn.
@@ -135,10 +143,6 @@ pub(crate) const FIRE_COOLDOWN: f32 = 0.4;
 pub(crate) const MAX_PLAYER_SHOTS: usize = 1;
 /// Insane: extra single shots on screen against the faster fleet.
 pub(crate) const INSANE_MAX_PLAYER_SHOTS: usize = 4;
-/// Ridiculous: one twin volley in flight.
-pub(crate) const RIDICULOUS_MAX_PLAYER_SHOTS: usize = 2;
-/// Insiculous: three stacked twin volleys against both fleet buffs.
-pub(crate) const INSICULOUS_MAX_PLAYER_SHOTS: usize = 6;
 /// Extra margin past the window edge before a shot is culled.
 pub(crate) const SHOT_CULL_PAD: f32 = 30.0;
 

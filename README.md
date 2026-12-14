@@ -58,9 +58,13 @@ is player 1 and Cubert player 2, each on their own slot. Bindings persist to
 - **The flyby lane:** Maxwell's cake saucer pays a mystery 50/100/150/300 bonus.
   Once in four flybys it is **Jammer** instead, who drops jam globs: a glob on a
   cannon jams it for a moment — no shot, no life lost. Busting Jammer pays 100.
-- **Chaos modes:** Insane = the Toasted march 1.8× faster, you get 4 shots in the
-  air. Ridiculous = they fire 2.4× as often, you answer with twin volleys.
-  Insiculous = both at once, with stacked twin volleys.
+- **Insane** speeds up the march 1.8×. Hold fire to launch Deion’s top icicle
+  each time the next spike grows into place. Each player can keep four shots in flight.
+- **Ridiculous** speeds up enemy fire 2.4×. Deion launches all five icicles in a
+  fan. A fan can chip at most two butter blocks. Each bust counts toward
+  Sharpshooter, and only a fan that misses every enemy breaks the streak.
+  Cubert fires twin chips. Each player gets one volley in flight.
+- **Insiculous** combines both enemy boosts and lets each player stack volleys.
 - **Achievements** (11): clear and perfect-clear per chaos mode, a 10-bust
   Sharpshooter streak, Last Slice, and Saucer Hunter — persisted to
   `saves/space_invaders_achievements.json`.

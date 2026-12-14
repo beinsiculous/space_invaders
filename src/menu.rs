@@ -61,9 +61,9 @@ pub(crate) fn title_index(item: TitleItem) -> u8 {
 pub(crate) fn mode_hint(mode: ChaosMode) -> &'static str {
     match mode {
         ChaosMode::Normal => "The classic: hold the counter against the Toasted.",
-        ChaosMode::Insane => "The Toasted march faster - you get 4 shots in the air.",
-        ChaosMode::Ridiculous => "The Toasted fire relentlessly - answer with twin volleys.",
-        ChaosMode::Insiculous => "Fast AND relentless - stack twin volleys.",
+        ChaosMode::Insane => "Faster march - hold fire for rapid icicles.",
+        ChaosMode::Ridiculous => "Faster enemy fire - Deion fans out five icicles.",
+        ChaosMode::Insiculous => "Fast and relentless - stack five-icicle fans.",
     }
 }
 

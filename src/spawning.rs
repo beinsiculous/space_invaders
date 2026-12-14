@@ -31,12 +31,16 @@ pub(crate) fn toasted_machine(kind: Toasted) -> ClipStateMachine {
 /// A cannon stands `idle`, `walk`s while moving, and plays `fire` out on each shot
 /// before it rests again. `hurt` is never the cannon's: a lost life plays it as a
 /// detached one-shot.
-pub(crate) fn hero_machine() -> ClipStateMachine {
-    ClipStateMachine::new(IDLE, vec![
+pub(crate) fn hero_machine(hero: Hero) -> ClipStateMachine {
+    let mut states = vec![
         (IDLE.to_string(), ClipState::staying(IDLE)),
         (WALK.to_string(), ClipState::staying(WALK)),
-        (FIRE.to_string(), ClipState::new(FIRE, OnFinished::Next(IDLE.to_string()))),
-    ])
+    ];
+    let firing = if hero == Hero::Deion { &[FIRE, RAPID, SPREAD][..] } else { &[FIRE][..] };
+    for &clip in firing {
+        states.push((clip.to_string(), ClipState::new(clip, OnFinished::Next(IDLE.to_string()))));
+    }
+    ClipStateMachine::new(IDLE, states)
 }
 
 /// What a detached one-shot draws and where.
@@ -193,19 +197,35 @@ pub(crate) fn spawn_bunkers(world: &mut World, sheet: &SpriteSheet) -> Vec<Bunke
     blocks
 }
 
-/// Spawn `hero`'s cannon at `x`: kinematic, colliding as its envelope — the union of
-/// its idle, walk and fire boxes — so no pose it can draw pokes out of its collider.
-/// The collider never turns; only the art faces.
+/// The idle and walk envelope stays fixed as the hero turns and shoots.
+/// Detached icicles outside it must never make Deion easier to hit.
 pub(crate) fn spawn_cannon(world: &mut World, sheet: &SpriteSheet, hero: Hero, x: f32) -> EntityId {
     let spec = hero.spec();
     let size = hero.half_envelope() * 2.0;
-    let (sprite, animation) = art_components(sheet, spec.sheet, spec.depth);
+    let (sprite, mut animation) = art_components(sheet, spec.sheet, spec.depth);
+    // Each accepted shot owns one cycle. A jam, release or full cap must stop the loop.
+    for (name, clip) in &mut animation.clips {
+        // The moving projectiles own the flight. Stretch the regrowth poses over
+        // the full cycle so turning never mirrors a second set of airborne icicles.
+        let first_recovery = match name.as_str() {
+            RAPID => 3,
+            SPREAD => 5,
+            _ => continue,
+        };
+        clip.looping = false;
+        let frames = &mut clip.frame_indices;
+        if frames.len() > first_recovery {
+            let count = frames.len();
+            let recovery = &frames[first_recovery..];
+            *frames = (0..count).map(|step| recovery[step * recovery.len() / count]).collect();
+        }
+    }
     world.spawn()
         .with(Name::new(spec.name))
         .with(Transform2D::from_parts(Vec2::new(x, cannon_y(hero)), 0.0, spec.sheet.scale()))
         .with(sprite)
         .with(animation)
-        .with(hero_machine())
+        .with(hero_machine(hero))
         .with(RigidBody::new_kinematic().with_rotation_locked(true))
         .with(Collider::box_collider(size.x, size.y).with_friction(0.0))
         .id()
