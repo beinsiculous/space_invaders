@@ -43,7 +43,11 @@ impl SpaceInvadersGame {
         }
         panel.hint(
             ctx.ui,
-            mode_hint(ChaosMode::ALL[selection as usize % ChaosMode::ALL.len()]),
+            if self.mode == GameMode::TwoPlayerCoop && selection == 0 {
+                "Cubert freezes toast into shields. Shoot through them!"
+            } else {
+                mode_hint(ChaosMode::ALL[selection as usize % ChaosMode::ALL.len()])
+            },
             &style,
         );
     }

@@ -60,16 +60,16 @@ fn measured(spec: &SheetSpec, clips: &[&str]) -> (Vec2, Vec2) {
 /// Every sheet the game draws, with the clips it types and which of them play once.
 fn every_sheet() -> Vec<(&'static SheetSpec, Vec<&'static str>, Vec<&'static str>)> {
     vec![
-        (&SOUR_DOOM, vec![MARCH, HURT], vec![HURT]),
-        (&BAGELGEIST, vec![MARCH], vec![]),
-        (&RYE_I_P, vec![MARCH], vec![]),
-        (&PLAIN_WRAITH, vec![MARCH], vec![]),
+        (&SOUR_DOOM, vec![MARCH, FROZEN, HURT], vec![HURT]),
+        (&BAGELGEIST, vec![MARCH, FROZEN], vec![]),
+        (&RYE_I_P, vec![MARCH, FROZEN], vec![]),
+        (&PLAIN_WRAITH, vec![MARCH, FROZEN], vec![]),
         (&SAUCER, vec![FLY], vec![]),
         (&JAMMER, vec![MARCH], vec![]),
         (&DEION, vec![IDLE, WALK, FIRE, RAPID, SPREAD, HURT], vec![FIRE, SPREAD, HURT]),
         (&CUBERT, vec![IDLE, WALK, FIRE, HURT], vec![FIRE, HURT]),
         (&ICICLE, vec![FLY], vec![]),
-        (&ICE_CHIP, vec![FLY], vec![]),
+        (&SNOWBALL, vec![FLY], vec![]),
         (&BURNT_CRUMB, vec![FLY], vec![]),
         (&JAM_GLOB, vec![FLY], vec![]),
         (&CROUTON_BURST, vec![BURST_DIE], vec![BURST_DIE]),
@@ -118,13 +118,21 @@ fn every_measured_box_is_the_union_of_the_frames_its_subject_plays() {
         (&SAUCER, &[FLY]),
         (&JAMMER, &[MARCH]),
         (&ICICLE, &[FLY]),
-        (&ICE_CHIP, &[FLY]),
+        (&SNOWBALL, &[FLY]),
         (&BURNT_CRUMB, &[FLY]),
         (&JAM_GLOB, &[FLY]),
         (&DEION, &[IDLE, WALK, FIRE]),
         (&CUBERT, &[IDLE, WALK, FIRE]),
     ] {
         assert_eq!(measured(spec, clips), spec.bounds, "{} over {clips:?}", spec.path);
+    }
+}
+
+#[test]
+fn frozen_shells_fit_the_original_bodies() {
+    for kind in ROSTER {
+        let sheet = kind.spec().sheet;
+        assert_eq!(measured(sheet, &[FROZEN]), sheet.bounds);
     }
 }
 
@@ -195,7 +203,7 @@ fn each_sheet_draws_at_one_depth_nested_from_the_counter_up_under_the_particles(
     let ladder = [
         COUNTERTOP_DEPTH, BUNKER_DEPTH, JAM_GLOB_DEPTH, PLAIN_WRAITH_DEPTH, RYE_I_P_DEPTH,
         BAGELGEIST_DEPTH, SOUR_DOOM_DEPTH, SAUCER_DEPTH, JAMMER_DEPTH, DEION_DEPTH, CUBERT_DEPTH,
-        ICICLE_DEPTH, ICE_CHIP_DEPTH, BURNT_CRUMB_DEPTH, CROUTON_BURST_DEPTH, ICE_BURST_DEPTH,
+        ICICLE_DEPTH, SNOWBALL_DEPTH, BURNT_CRUMB_DEPTH, CROUTON_BURST_DEPTH, ICE_BURST_DEPTH,
         BUTTER_SPLASH_DEPTH, JAM_SPLATTER_DEPTH,
     ];
     assert!(ladder.windows(2).all(|pair| pair[0] < pair[1]), "the ladder rises, one depth per sheet");

@@ -93,6 +93,7 @@ impl SpaceInvadersGame {
         self.notice = None;
         self.passing.clear();
         let bodies: Vec<EntityId> = self.players.iter_mut().filter_map(|player| player.entity.take())
+            .chain(self.shields.drain(..).map(|shield| shield.entity))
             .chain(self.invaders.drain(..).map(|invader| invader.entity))
             .chain(self.bunker_blocks.drain(..).map(|block| block.entity))
             .collect();

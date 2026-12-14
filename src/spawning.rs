@@ -21,7 +21,10 @@ pub(crate) fn art_components(sheet: &SpriteSheet, spec: &SheetSpec, depth: f32) 
 
 /// A Toasted marches; Sour-Doom's first hit plays `hurt` once and marches on.
 pub(crate) fn toasted_machine(kind: Toasted) -> ClipStateMachine {
-    let mut states = vec![(MARCH.to_string(), ClipState::staying(MARCH))];
+    let mut states = vec![
+        (MARCH.to_string(), ClipState::staying(MARCH)),
+        (FROZEN.to_string(), ClipState::staying(FROZEN)),
+    ];
     if kind == Toasted::SourDoom {
         states.push((HURT.to_string(), ClipState::new(HURT, OnFinished::Next(MARCH.to_string()))));
     }

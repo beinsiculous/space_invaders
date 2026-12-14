@@ -77,9 +77,10 @@ impl SpaceInvadersGame {
 
     /// Spawn a crumb or a glob at `position`, falling at `speed`.
     pub(crate) fn spawn_enemy_shot(&mut self, world: &mut World, kind: EnemyShotKind, position: Vec2, speed: f32) {
-        let (spec, depth, name) = match kind {
-            EnemyShotKind::Crumb => (&BURNT_CRUMB, BURNT_CRUMB_DEPTH, "Burnt Crumb"),
-            EnemyShotKind::JamGlob => (&JAM_GLOB, JAM_GLOB_DEPTH, "Jam Glob"),
+        let spec = kind.sheet();
+        let (depth, name) = match kind {
+            EnemyShotKind::Crumb => (BURNT_CRUMB_DEPTH, "Burnt Crumb"),
+            EnemyShotKind::JamGlob => (JAM_GLOB_DEPTH, "Jam Glob"),
         };
         let recipe = ShotRecipe { name, spec, sheet: self.sheets.enemy_shot(kind), depth, half_collider: half_size(spec) };
         let entity = spawn_shot(world, &mut self.physics, &recipe, position, Vec2::new(0.0, -speed));
@@ -157,8 +158,7 @@ impl SpaceInvadersGame {
     }
 
     /// Cannon `index`'s shot struck the Toasted at `target`. A Sour-Doom with a hit to
-    /// spare winces through `hurt` and pays nothing; anything else is busted into
-    /// croutons and pays its points.
+    /// spare winces through `hurt`. A finishing shot scores whether it freezes or busts.
     fn strike_invader(&mut self, ctx: &mut GameContext, index: usize, target: usize, shot: EntityId) -> ShotOutcome {
         if self.invaders[target].hits_left > 1 {
             self.invaders[target].hits_left -= 1;
@@ -171,6 +171,15 @@ impl SpaceInvadersGame {
         }
 
         let invader = self.invaders.remove(target);
+        if self.players[index].hero == Hero::Cubert {
+            self.freeze_slice(ctx, index, invader);
+        } else {
+            self.bust_slice(ctx, index, invader);
+        }
+        ShotOutcome::Kill
+    }
+
+    pub(super) fn bust_slice(&mut self, ctx: &mut GameContext, index: usize, invader: Invader) {
         let spec = invader.kind.spec();
         self.players[index].score += spec.points;
         if let Some(position) = entity_position(ctx.world, invader.entity) {
@@ -184,7 +193,6 @@ impl SpaceInvadersGame {
         }
         self.physics.destroy_entity(ctx.world, invader.entity);
         self.music.play(ctx, Moment::Bust(invader.kind));
-        ShotOutcome::Kill
     }
 
     pub(crate) fn spawn_ice_burst(&mut self, world: &mut World, position: Vec2) {
@@ -262,7 +270,7 @@ impl SpaceInvadersGame {
                     let speed = if theirs.kind == EnemyShotKind::JamGlob { JAM_GLOB_SPEED } else { CRUMB_SPEED };
                     let closing = Vec2::new(horizontal_speed, PLAYER_SHOT_SPEED + speed);
                     let my_half = player_shot_half_collider(hero) + closing * (ctx.delta_time / 2.0);
-                    let their_spec = if theirs.kind == EnemyShotKind::JamGlob { &JAM_GLOB } else { &BURNT_CRUMB };
+                    let their_spec = theirs.kind.sheet();
                     cancelled.iter().all(|&(_, _, taken)| taken != theirs.entity)
                         && entity_position(ctx.world, theirs.entity)
                             .is_some_and(|their_position| rects_overlap(my_position, my_half, their_position, half_size(their_spec)))

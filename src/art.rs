@@ -93,8 +93,8 @@ pub(crate) const ICICLE: SheetSpec = SheetSpec {
     bounds: (Vec2::new(4.0, 2.0), Vec2::new(12.0, 14.0)),
 };
 /// Cubert's shot: 8 x 7.
-pub(crate) const ICE_CHIP: SheetSpec = SheetSpec {
-    path: "sprites/ai_ice_chip_16x16.png",
+pub(crate) const SNOWBALL: SheetSpec = SheetSpec {
+    path: "sprites/ai_snowball_16x16.png",
     cell: SHOT_CELL,
     bounds: (Vec2::new(4.0, 5.0), Vec2::new(12.0, 12.0)),
 };
@@ -163,6 +163,7 @@ pub(crate) const FLY: &str = "fly";
 pub(crate) const IDLE: &str = "idle";
 pub(crate) const WALK: &str = "walk";
 pub(crate) const FIRE: &str = "fire";
+pub(crate) const FROZEN: &str = "frozen";
 pub(crate) const RAPID: &str = "fire_machine_gun";
 pub(crate) const SPREAD: &str = "fire_shotgun";
 pub(crate) const BURST_DIE: &str = "die";
@@ -193,7 +194,7 @@ pub(crate) const JAMMER_DEPTH: f32 = -0.25;
 pub(crate) const DEION_DEPTH: f32 = -0.20;
 pub(crate) const CUBERT_DEPTH: f32 = -0.15;
 pub(crate) const ICICLE_DEPTH: f32 = -0.10;
-pub(crate) const ICE_CHIP_DEPTH: f32 = -0.05;
+pub(crate) const SNOWBALL_DEPTH: f32 = -0.05;
 pub(crate) const BURNT_CRUMB_DEPTH: f32 = 0.0;
 pub(crate) const CROUTON_BURST_DEPTH: f32 = 0.10;
 pub(crate) const ICE_BURST_DEPTH: f32 = 0.15;
@@ -297,7 +298,7 @@ const DEION_SPEC: HeroSpec = HeroSpec {
     muzzle_in_cell: Vec2::new(38.5, 1.0), life_icon_clip: LIFE_ICON_DEION, name: "Deion",
 };
 const CUBERT_SPEC: HeroSpec = HeroSpec {
-    sheet: &CUBERT, depth: CUBERT_DEPTH, shot: &ICE_CHIP, shot_depth: ICE_CHIP_DEPTH,
+    sheet: &CUBERT, depth: CUBERT_DEPTH, shot: &SNOWBALL, shot_depth: SNOWBALL_DEPTH,
     muzzle_in_cell: Vec2::new(30.5, 17.0), life_icon_clip: LIFE_ICON_CUBERT, name: "Cubert",
 };
 

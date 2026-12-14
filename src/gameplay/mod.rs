@@ -9,6 +9,7 @@ mod flow;
 mod flyers;
 mod formation;
 mod players;
+mod shields;
 
 #[cfg(test)]
 pub(crate) use bunkers::{lose_block, Chip};
@@ -93,11 +94,13 @@ impl SpaceInvadersGame {
         if self.state == GameState::Playing {
             self.tick_notice(ctx.delta_time);
             self.update_firing(ctx);
-            self.update_invader_fire(ctx);
             self.update_flyer(ctx);
+            self.shatter_marchers(ctx);
+            self.update_invader_fire(ctx);
             self.march_formation(ctx);
             self.resolve_player_shots(ctx, &collisions);
             self.check_flyer_hit(ctx, &collisions);
+            self.block_enemy_shots(ctx, &collisions);
             self.resolve_enemy_shots(ctx, &collisions);
             self.cancel_crossing_shots(ctx);
             self.cull_stray_shots(ctx);
@@ -141,6 +144,7 @@ impl SpaceInvadersGame {
     pub(crate) fn update_entity_visibility(&self, ctx: &mut GameContext) {
         let in_match = matches!(self.state, GameState::Playing | GameState::GameOver { .. });
         let entities: Vec<EntityId> = self.invaders.iter().map(|invader| invader.entity)
+            .chain(self.shields.iter().map(|shield| shield.entity))
             .chain(self.flyer.as_ref().map(|flyer| flyer.entity))
             .chain(self.bunker_blocks.iter().map(|block| block.entity))
             .chain(self.players.iter().flat_map(|player| player.shots.iter().copied()))

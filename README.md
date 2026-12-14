@@ -50,8 +50,13 @@ is player 1 and Cubert player 2, each on their own slot. Bindings persist to
   Cubert's hurt; the cannon reappears at its start a moment later. In co-op a
   cannon out of lives leaves the field and its partner plays on.
 - **Trigger discipline:** one shot in flight in Normal mode. Deion fires icicles,
-  Cubert ice chips; the Toasted drop burnt crumbs. Shots that cross cancel in a
-  flash, and a cancel or a miss resets your streak.
+  Cubert fires snowballs, and the Toasted drop burnt crumbs. A miss or
+  cancellation resets your streak.
+- **Ice shields** form when Cubert freezes a Toasted in place. Sour-Doom still
+  needs two hits. Both players can shoot through the ice. It shatters on the
+  first crumb or jam glob it blocks, or takes a marching enemy down with it.
+  Cubert scores for the freeze and any enemy the shield breaks. Freezing the
+  last Toasted wins the match.
 - **Butter bunkers** chip away block by block — from your shots, the crumbs, and
   the Toasted chomping through them — and every block draws its bunker's damage
   state: intact, damaged, critical, melted.
@@ -63,7 +68,7 @@ is player 1 and Cubert player 2, each on their own slot. Bindings persist to
 - **Ridiculous** speeds up enemy fire 2.4×. Deion launches all five icicles in a
   fan. A fan can chip at most two butter blocks. Each bust counts toward
   Sharpshooter, and only a fan that misses every enemy breaks the streak.
-  Cubert fires twin chips. Each player gets one volley in flight.
+  Cubert fires twin snowballs. Each player gets one volley in flight.
 - **Insiculous** combines both enemy boosts and lets each player stack volleys.
 - **Achievements** (11): clear and perfect-clear per chaos mode, a 10-bust
   Sharpshooter streak, Last Slice, and Saucer Hunter — persisted to

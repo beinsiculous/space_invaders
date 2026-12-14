@@ -213,7 +213,7 @@ impl SpaceInvadersGame {
         let hero = self.players[index].hero;
         let spec = hero.spec();
         let recipe = ShotRecipe {
-            name: if hero == Hero::Deion { "Icicle" } else { "Ice Chip" },
+            name: if hero == Hero::Deion { "Icicle" } else { "Snowball" },
             spec: spec.shot,
             sheet: self.sheets.hero_shot(hero),
             depth: spec.shot_depth,
@@ -275,6 +275,13 @@ impl SpaceInvadersGame {
         self.show_notice(Notice::Jammed { player: index });
     }
 
+    pub(super) fn record_bust(&mut self, ctx: &mut GameContext, index: usize) {
+        self.players[index].shot_streak += 1;
+        if self.players[index].shot_streak == SHARPSHOOTER_TARGET {
+            ctx.achievements.unlock(crate::achievements::SHARPSHOOTER);
+        }
+    }
+
     /// Retire one of cannon `index`'s shots and account for it.
     pub(super) fn finish_player_shot(&mut self, ctx: &mut GameContext, index: usize, shot: EntityId, outcome: ShotOutcome) {
         let player = &mut self.players[index];
@@ -294,12 +301,7 @@ impl SpaceInvadersGame {
             }
         }
         match outcome {
-            ShotOutcome::Kill => {
-                self.players[index].shot_streak += 1;
-                if self.players[index].shot_streak == SHARPSHOOTER_TARGET {
-                    ctx.achievements.unlock(crate::achievements::SHARPSHOOTER);
-                }
-            }
+            ShotOutcome::Kill => self.record_bust(ctx, index),
             ShotOutcome::Absorbed => {}
             ShotOutcome::Miss => self.players[index].shot_streak = 0,
         }

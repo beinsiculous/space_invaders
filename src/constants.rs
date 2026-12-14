@@ -131,7 +131,7 @@ pub(crate) const SHARPSHOOTER_TARGET: u32 = 10;
 
 pub(crate) const PLAYER_SHOT_SPEED: f32 = 540.0;
 /// A player's shot collides as its centre line, 2 px wide over the drawn height —
-/// classic Invaders' thin shot, narrower than the icicle or chip it draws.
+/// classic Invaders' thin shot, narrower than the icicle or snowball it draws.
 pub(crate) const PLAYER_SHOT_COLLIDER_WIDTH: f32 = 2.0;
 pub(crate) const CRUMB_SPEED: f32 = 240.0;
 /// Safety-net auto-despawn for any shot that somehow escapes the culling. Long enough for

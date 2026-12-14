@@ -47,6 +47,14 @@ impl Facing {
     }
 }
 
+/// A frozen slice keeps its original body while the fleet marches past.
+pub(crate) struct IceShield {
+    pub(crate) entity: EntityId,
+    pub(crate) owner: usize,
+    pub(crate) position: Vec2,
+    pub(crate) half_size: Vec2,
+}
+
 /// Each fan spends its own butter allowance and can miss only as a whole.
 pub(crate) struct FanVolley {
     pub(crate) remaining: Vec<EntityId>,
@@ -116,6 +124,15 @@ pub(crate) struct Invader {
 pub(crate) enum EnemyShotKind {
     Crumb,
     JamGlob,
+}
+
+impl EnemyShotKind {
+    pub(crate) fn sheet(self) -> &'static SheetSpec {
+        match self {
+            Self::Crumb => &crate::art::BURNT_CRUMB,
+            Self::JamGlob => &crate::art::JAM_GLOB,
+        }
+    }
 }
 
 pub(crate) struct EnemyShot {
@@ -209,7 +226,7 @@ pub(crate) struct Sheets {
     pub(crate) deion: SpriteSheet,
     pub(crate) cubert: SpriteSheet,
     pub(crate) icicle: SpriteSheet,
-    pub(crate) ice_chip: SpriteSheet,
+    pub(crate) snowball: SpriteSheet,
     pub(crate) burnt_crumb: SpriteSheet,
     pub(crate) jam_glob: SpriteSheet,
     pub(crate) crouton_burst: SpriteSheet,
@@ -241,7 +258,7 @@ impl Sheets {
     pub(crate) fn hero_shot(&self, hero: Hero) -> &SpriteSheet {
         match hero {
             Hero::Deion => &self.icicle,
-            Hero::Cubert => &self.ice_chip,
+            Hero::Cubert => &self.snowball,
         }
     }
 
@@ -273,7 +290,7 @@ impl Default for Sheets {
             deion: SpriteSheet::placeholder(),
             cubert: SpriteSheet::placeholder(),
             icicle: SpriteSheet::placeholder(),
-            ice_chip: SpriteSheet::placeholder(),
+            snowball: SpriteSheet::placeholder(),
             burnt_crumb: SpriteSheet::placeholder(),
             jam_glob: SpriteSheet::placeholder(),
             crouton_burst: SpriteSheet::placeholder(),
@@ -294,6 +311,7 @@ pub struct SpaceInvadersGame {
     pub(crate) title_art: Option<TitleArt>,
 
     pub(crate) invaders: Vec<Invader>,
+    pub(crate) shields: Vec<IceShield>,
     /// What is crossing the flyby lane, if anything: one flyer at a time.
     pub(crate) flyer: Option<Flyer>,
     /// The HUD's transient slot and the seconds it has left.
@@ -340,6 +358,7 @@ impl Default for SpaceInvadersGame {
             sheets: Sheets::default(),
             title_art: None,
             invaders: Vec::new(),
+            shields: Vec::new(),
             flyer: None,
             notice: None,
             bunkers: [Bunker::FRESH; BUNKER_COUNT],

@@ -106,7 +106,7 @@ impl Game for SpaceInvadersGame {
             (&mut sheets.deion, &DEION),
             (&mut sheets.cubert, &CUBERT),
             (&mut sheets.icicle, &ICICLE),
-            (&mut sheets.ice_chip, &ICE_CHIP),
+            (&mut sheets.snowball, &SNOWBALL),
             (&mut sheets.burnt_crumb, &BURNT_CRUMB),
             (&mut sheets.jam_glob, &JAM_GLOB),
             (&mut sheets.crouton_burst, &CROUTON_BURST),

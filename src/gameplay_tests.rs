@@ -149,7 +149,7 @@ fn fleet_buffs_split_across_chaos_modes() {
 #[test]
 fn a_players_shot_collides_as_its_two_pixel_centre_line_over_the_drawn_height() {
     assert_eq!(player_shot_half_collider(Hero::Deion), Vec2::new(1.0, 6.0), "the icicle is 12 tall");
-    assert_eq!(player_shot_half_collider(Hero::Cubert), Vec2::new(1.0, 3.5), "the chip is 7 tall");
+    assert_eq!(player_shot_half_collider(Hero::Cubert), Vec2::new(1.0, 3.5), "the snowball is 7 tall");
 }
 
 #[test]

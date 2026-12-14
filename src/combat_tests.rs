@@ -215,3 +215,132 @@ fn the_saucer_pays_its_mystery_bonus_and_jammer_its_flat_one() {
     }
 }
 
+
+fn freeze_bottom_slice(harness: &mut GameHarness<SpaceInvadersGame>) -> EntityId {
+    step_quietly(harness, 2, &[]);
+    let bottom = harness.game().invaders.iter()
+        .find(|slice| slice.row == 3 && slice.column == 4).expect("bottom slice").entity;
+    let shot = shoot_into(harness, 1, Target::Invader(bottom), 32.0);
+    step_quietly(harness, 1, &[]);
+    assert!(!harness.world().entities().contains(&shot));
+    assert_eq!(harness.game().shields[0].entity, bottom);
+    assert_eq!(machine_state(harness, bottom), FROZEN);
+    bottom
+}
+
+#[test]
+fn a_frozen_slice_stays_put_and_shatters_with_the_next_marcher() {
+    let mut harness = harness(GameMode::TwoPlayerCoop, ChaosMode::Normal);
+    let shield = freeze_bottom_slice(&mut harness);
+    let anchor = position_of(&harness, shield);
+    step_quietly(&mut harness, 5, &[]);
+    assert_eq!(position_of(&harness, shield), anchor);
+    assert_eq!(harness.game().invaders.len(), 39);
+    for _ in 0..100 {
+        step_quietly(&mut harness, 1, &[]);
+        if harness.game().shields.is_empty() { break; }
+    }
+    let game = harness.game();
+    assert_eq!(game.invaders.len(), 38);
+    assert!(!harness.world().entities().contains(&shield));
+    assert_eq!(game.players[1].score, 2 * Toasted::PlainWraith.spec().points);
+    assert_eq!(game.players[1].shot_streak, 2);
+}
+
+#[test]
+fn ice_stops_a_crumb_or_glob_then_disappears() {
+    for kind in [EnemyShotKind::Crumb, EnemyShotKind::JamGlob] {
+        let mut harness = harness(GameMode::TwoPlayerCoop, ChaosMode::Normal);
+        let shield = freeze_bottom_slice(&mut harness);
+        let above = position_of(&harness, shield) + Vec2::new(0.0, 40.0);
+        let shot = harness.context(|game, ctx| {
+            game.spawn_enemy_shot(ctx.world, kind, above, CRUMB_SPEED);
+            game.enemy_shots.last().expect("enemy shot").entity
+        });
+        step_quietly(&mut harness, 9, &[shot]);
+        assert!(!harness.world().entities().contains(&shot));
+        assert!(!harness.world().entities().contains(&shield));
+        assert!(harness.game().shields.is_empty());
+        assert_eq!(harness.game().invaders.len(), 39);
+    }
+}
+
+#[test]
+fn freezing_the_final_slice_wins_and_restart_removes_the_ice() {
+    let mut harness = harness(GameMode::TwoPlayerCoop, ChaosMode::Normal);
+    clear_field(&mut harness, |slice| slice.row == 3 && slice.column == 4);
+    let shield = freeze_bottom_slice(&mut harness);
+    assert_eq!(harness.game().state, GameState::GameOver { won: true });
+    harness.context(|game, ctx| game.start_game(ctx));
+    assert!(harness.game().shields.is_empty());
+    assert!(!harness.world().entities().contains(&shield));
+}
+
+#[test]
+fn sour_doom_survives_the_first_snowball_and_freezes_on_the_next() {
+    let mut harness = harness(GameMode::TwoPlayerCoop, ChaosMode::Normal);
+    step_quietly(&mut harness, 2, &[]);
+    let target = invader_of(&harness, Toasted::SourDoom).expect("armored slice");
+    shoot_into(&mut harness, 1, Target::Invader(target), 32.0);
+    step_quietly(&mut harness, 1, &[]);
+    assert!(harness.game().shields.is_empty());
+    assert!(harness.sound_sources().source_of(target).is_some());
+    shoot_into(&mut harness, 1, Target::Invader(target), 32.0);
+    step_quietly(&mut harness, 1, &[]);
+    assert_eq!(machine_state(&harness, target), FROZEN);
+    assert!(harness.sound_sources().source_of(target).is_none());
+    assert_eq!(harness.game().players[1].score, Toasted::SourDoom.spec().points);
+}
+
+#[test]
+fn both_players_can_fire_through_ice() {
+    let mut harness = harness(GameMode::TwoPlayerCoop, ChaosMode::Normal);
+    clear_field(&mut harness, |slice| slice.row == 3 && (slice.column == 4 || slice.column == 8));
+    let shield = freeze_bottom_slice(&mut harness);
+    let anchor = position_of(&harness, shield);
+    harness.context(|game, ctx| {
+        for index in 0..2 {
+            game.spawn_player_shot(ctx.world, index, anchor - Vec2::new(0.0, 36.0));
+        }
+    });
+    step_quietly(&mut harness, 9, &[]);
+    assert_eq!(harness.game().shields.len(), 1);
+    for player in &harness.game().players {
+        assert!(position_of(&harness, player.shots[0]).y > anchor.y + 23.0);
+    }
+}
+
+#[test]
+fn ice_catches_a_glob_already_inside_the_slice_when_it_freezes() {
+    let mut harness = harness(GameMode::TwoPlayerCoop, ChaosMode::Normal);
+    step_quietly(&mut harness, 2, &[]);
+    let slice = harness.game().invaders.iter()
+        .find(|slice| slice.row == 3 && slice.column == 4).expect("bottom slice").entity;
+    let center = position_of(&harness, slice);
+    let glob = harness.context(|game, ctx| {
+        game.spawn_enemy_shot(ctx.world, EnemyShotKind::JamGlob, center + Vec2::new(0.0, 15.0), JAM_GLOB_SPEED);
+        game.enemy_shots.last().expect("glob").entity
+    });
+    let shot = spawn_test_shot(&mut harness, 1);
+    step_quietly(&mut harness, 1, &[glob]);
+    aim_shot(&mut harness, 1, shot, Target::Invader(slice), 32.0);
+    step_quietly(&mut harness, 1, &[glob]);
+    assert!(!harness.world().entities().contains(&glob));
+    assert!(!harness.world().entities().contains(&slice));
+    assert_eq!(harness.game().players[1].score, Toasted::PlainWraith.spec().points);
+}
+
+#[test]
+fn flyer_entry_plays_before_a_shield_bust_on_the_same_frame() {
+    let mut harness = harness(GameMode::TwoPlayerCoop, ChaosMode::Normal);
+    let shield = freeze_bottom_slice(&mut harness);
+    let anchor = position_of(&harness, shield);
+    let marcher = invader_of(&harness, Toasted::PlainWraith).expect("marcher");
+    let roll = (1..).find(|&frame| crate::gameplay::flyer_spawn_rolls(frame, FRAME)).expect("flyer");
+    harness.context(|game, _| {
+        game.frame_count = roll - 1;
+        game.physics.set_kinematic_target(marcher, anchor, 0.0);
+    });
+    harness.step(FRAME, &[]);
+    assert_eq!(harness.game().music.triggered, ["flyer", "plain_wraith"]);
+}
