@@ -43,6 +43,10 @@ impl SpaceInvadersGame {
         self.bunker_blocks = spawning::spawn_bunkers(ctx.world, &self.sheets.butter_bunker);
         self.state = GameState::Playing;
         self.music.restart(ctx, &self.invaders);
+        ctx.emit_room_cue(&RoomCue::identity(PlayerId::P1, "Player 1 — Deion", "#3DFA7E"));
+        if self.mode == GameMode::TwoPlayerCoop {
+            ctx.emit_room_cue(&RoomCue::identity(PlayerId::P2, "Player 2 — Cubert", "#F5C451"));
+        }
     }
 
     /// End the match, win or lose. The scene stays on screen behind the game-over panel;

@@ -254,6 +254,7 @@ impl SpaceInvadersGame {
         }, last_life);
         self.transient_visuals.push(hurt);
         self.music.play(ctx, Moment::Hit);
+        ctx.emit_room_cue(&RoomCue::haptic(PlayerId(index as u8), "eliminate"));
 
         if last_life {
             if let Some(entity) = self.players[index].entity.take() {
