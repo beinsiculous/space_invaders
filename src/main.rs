@@ -8,6 +8,8 @@ fn main() {
         .with_achievement_save_path(
             root.join("saves/space_invaders_achievements.json").to_string_lossy())
         .with_input_settings_path(root.join("saves/input_settings.json").to_string_lossy())
+        .with_default_studio_settings()
+        .with_default_game_settings("toast-busters")
         .with_score_save_path(root.join("saves/space_invaders_scores.json").to_string_lossy());
 
     // With `--features editor` the game runs inside the scene editor

@@ -137,15 +137,17 @@ impl Music {
     }
 
     /// A running match's frame, after the fleet moved: a bar line dips every live slice's art,
-    /// another beat less, and the frames after bring it back up over `BEAT_BOB_SECONDS`. Only
+    /// another beat less, and the frames after bring it back up over `BEAT_BOB_SECONDS`. The
+    /// player's Screen Shake level scales the dip. Only
     /// the sprites move: the bodies the landing and the bunkers read are never touched.
     pub(crate) fn bob(&mut self, ctx: &mut GameContext, invaders: &[Invader]) {
         if let Some(pulse) = self.game.beat_pulse(ctx) {
             let peak = if pulse == BeatPulse::Bar { BEAT_BOB_BAR_PIXELS } else { BEAT_BOB_BEAT_PIXELS };
-            (self.bob_peak, self.bob_pixels) = (peak, peak);
+            let dip = peak * ctx.settings.screen_shake_multiplier();
+            (self.bob_peak, self.bob_pixels) = (dip, dip);
             #[cfg(test)]
             {
-                self.bobbed_at = Some(peak);
+                self.bobbed_at = Some(dip);
             }
         } else {
             self.bob_pixels = (self.bob_pixels - self.bob_peak * ctx.delta_time / BEAT_BOB_SECONDS).max(0.0);

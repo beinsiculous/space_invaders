@@ -30,6 +30,9 @@ impl SpaceInvadersGame {
             y = panel.item(ctx.ui, y, title_label(item), i as u8 == selection, &style);
         }
         panel.hint(ctx.ui, "W/S or D-Pad navigate - SPACE/ENTER, (A), or click confirm", &style);
+        if self.settings_menu.is_open() {
+            self.settings_menu.draw_in_context(ctx, &style);
+        }
     }
 
     fn draw_mode_select(&self, ctx: &mut GameContext, selection: u8) {
@@ -114,13 +117,15 @@ impl SpaceInvadersGame {
             let panel = MenuPanel::new(message, centre, 400.0, 2);
             let mut y = panel.begin(ctx.ui, &style);
             y = panel.line(ctx.ui, y, &self.final_score_line(), &style);
-            panel.line(ctx.ui, y, "SPACE or ENTER to play again", &style);
+            let fire = |player| ctx.players.prompt_label(player, GameAction::Action1);
+            let again = format!("{} or {} to play again", fire(PlayerId::P1), fire(PlayerId::P2));
+            panel.line(ctx.ui, y, &again, &style);
             panel.hint(ctx.ui, "ESC for title screen", &style);
         }
 
         if self.pause.is_active() {
             let style = self.menu_style();
-            self.pause.draw(ctx.ui, ctx.window_size, &style);
+            self.pause.draw_with_settings(ctx, &style);
         }
     }
 

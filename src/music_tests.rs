@@ -13,7 +13,7 @@ use music_midi::{BackgroundScore, PartMode, PositionSnapshot, Quantize, SongData
 
 use crate::art::{Toasted, ROSTER};
 use crate::gameplay::flyer_spawn_rolls;
-use crate::music::{BEAT_BOB_SECONDS, SONG_PATH};
+use crate::music::{BEAT_BOB_BAR_PIXELS, BEAT_BOB_BEAT_PIXELS, BEAT_BOB_SECONDS, SONG_PATH};
 use crate::spawning::invader_home;
 use crate::test_support::*;
 use crate::types::*;
@@ -319,6 +319,21 @@ fn wait_for_a_dip(harness: &mut GameHarness<SpaceInvadersGame>) -> f32 {
             assert!((body - target).length() < 0.01, "the body stands where the march put it, untouched by the bob");
         }
         return peak;
+    }
+}
+
+#[test]
+fn the_screen_shake_level_scales_the_dip_and_off_holds_the_fleet_still() {
+    let mut harness = settled(GameMode::SinglePlayer, ChaosMode::Normal);
+    for level in [ScreenShakeLevel::Reduced, ScreenShakeLevel::Off] {
+        let scale = harness.context(|_, ctx| {
+            ctx.settings.set_screen_shake(level);
+            ctx.settings.screen_shake_multiplier()
+        });
+        assert!(scale < 1.0);
+        let dip = wait_for_a_dip(&mut harness);
+        let shipped = [BEAT_BOB_BAR_PIXELS, BEAT_BOB_BEAT_PIXELS].map(|peak| peak * scale);
+        assert!(shipped.contains(&dip), "{level:?} dips {dip} px, not one of {shipped:?}");
     }
 }
 
