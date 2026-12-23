@@ -336,6 +336,8 @@ pub struct SpaceInvadersGame {
     pub(crate) state: GameState,
     /// Pause state + menu, driven from the `Playing` state each frame.
     pub(crate) pause: PauseMenu,
+    /// The Settings menu the pause menu also carries, opened from the title screen.
+    pub(crate) settings_menu: SettingsMenu,
     pub(crate) chaos_mode: ChaosMode,
     pub(crate) frame_count: u32,
 
@@ -372,7 +374,8 @@ impl Default for SpaceInvadersGame {
             players: vec![PlayerState::fresh(Hero::Deion, 0.0)],
             mode: GameMode::SinglePlayer,
             state: GameState::TitleScreen { selection: 0 },
-            pause: PauseMenu::new(),
+            pause: PauseMenu::with_settings(crate::menu::settings_descriptor()),
+            settings_menu: SettingsMenu::new(crate::menu::settings_descriptor()),
             chaos_mode: ChaosMode::Normal,
             frame_count: 0,
             march_dir: 1.0,

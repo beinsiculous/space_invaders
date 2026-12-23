@@ -317,6 +317,10 @@ impl SpaceInvadersGame {
     pub(crate) fn check_win_condition(&mut self, ctx: &mut GameContext) {
         if self.state == GameState::Playing && self.invaders.is_empty() {
             self.music.play(ctx, Moment::Clear);
+            ctx.emit_room_cue(&RoomCue::haptic(PlayerId::P1, "score"));
+            if self.mode == GameMode::TwoPlayerCoop {
+                ctx.emit_room_cue(&RoomCue::haptic(PlayerId::P2, "score"));
+            }
             self.unlock_win_achievements(ctx);
             self.finish_game(ctx, true);
         }

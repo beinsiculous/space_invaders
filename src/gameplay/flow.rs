@@ -14,7 +14,7 @@ impl SpaceInvadersGame {
     /// reacts — Action1 restarts and Menu returns to the title.
     pub(crate) fn handle_state_input(&mut self, ctx: &mut GameContext) {
         if let GameState::GameOver { .. } = &self.state {
-            if ctx.players.just_activated_any(GameAction::Action1, ctx.input) {
+            if ctx.players.for_match(self.mode == GameMode::SinglePlayer).just_activated_any(GameAction::Action1, ctx.input) {
                 self.start_game(ctx);
             } else if ctx.players.just_activated_any(GameAction::Menu, ctx.input) {
                 self.reset_to_title(ctx.world);
@@ -43,6 +43,10 @@ impl SpaceInvadersGame {
         self.bunker_blocks = spawning::spawn_bunkers(ctx.world, &self.sheets.butter_bunker);
         self.state = GameState::Playing;
         self.music.restart(ctx, &self.invaders);
+        ctx.emit_room_cue(&RoomCue::identity(PlayerId::P1, "Player 1 — Deion", "#3DFA7E"));
+        if self.mode == GameMode::TwoPlayerCoop {
+            ctx.emit_room_cue(&RoomCue::identity(PlayerId::P2, "Player 2 — Cubert", "#F5C451"));
+        }
     }
 
     /// End the match, win or lose. The scene stays on screen behind the game-over panel;
