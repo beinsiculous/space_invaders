@@ -115,9 +115,11 @@ impl SpaceInvadersGame {
     /// players' devices; each co-op cannon to its own.
     fn cannon_axis(&self, ctx: &GameContext, index: usize) -> f32 {
         match self.mode {
-            GameMode::SinglePlayer => (ctx.players.move_x(PlayerId::P1, ctx.input)
-                + ctx.players.move_x(PlayerId::P2, ctx.input))
-            .clamp(-1.0, 1.0),
+            GameMode::SinglePlayer => {
+                let players = ctx.players.solo();
+                (players.move_x(PlayerId::P1, ctx.input) + players.move_x(PlayerId::P2, ctx.input))
+                    .clamp(-1.0, 1.0)
+            }
             GameMode::TwoPlayerCoop => ctx.players.move_x(PlayerId(index as u8), ctx.input),
         }
     }
@@ -127,8 +129,9 @@ impl SpaceInvadersGame {
     fn fire_held(&self, ctx: &GameContext, index: usize) -> bool {
         match self.mode {
             GameMode::SinglePlayer => {
-                ctx.players.is_active(PlayerId::P1, GameAction::Action1, ctx.input)
-                    || ctx.players.is_active(PlayerId::P2, GameAction::Action1, ctx.input)
+                let players = ctx.players.solo();
+                players.is_active(PlayerId::P1, GameAction::Action1, ctx.input)
+                    || players.is_active(PlayerId::P2, GameAction::Action1, ctx.input)
             }
             GameMode::TwoPlayerCoop => {
                 ctx.players.is_active(PlayerId(index as u8), GameAction::Action1, ctx.input)

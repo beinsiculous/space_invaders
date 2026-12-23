@@ -14,7 +14,7 @@ impl SpaceInvadersGame {
     /// reacts — Action1 restarts and Menu returns to the title.
     pub(crate) fn handle_state_input(&mut self, ctx: &mut GameContext) {
         if let GameState::GameOver { .. } = &self.state {
-            if ctx.players.just_activated_any(GameAction::Action1, ctx.input) {
+            if ctx.players.for_match(self.mode == GameMode::SinglePlayer).just_activated_any(GameAction::Action1, ctx.input) {
                 self.start_game(ctx);
             } else if ctx.players.just_activated_any(GameAction::Menu, ctx.input) {
                 self.reset_to_title(ctx.world);
