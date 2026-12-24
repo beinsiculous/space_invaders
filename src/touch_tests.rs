@@ -1,0 +1,135 @@
+//! The whole game with fingers alone, through the engine's real frame.
+
+use engine_core::prelude::*;
+use engine_core::test_support::{row_centre, GameHarness, PhoneScreen, TouchMatch};
+
+use crate::menu::mode_select_panel;
+use crate::test_support::{drawn_at, title_harness, FRAME};
+use crate::types::*;
+
+#[test]
+fn a_match_starts_steers_pauses_resumes_and_restarts_by_touch_alone() {
+    let walk = TouchMatch::<SpaceInvadersGame> {
+        rows: vec![
+            |game, ctx| {
+                row_centre(
+                    &title_layout(
+                        "",
+                        ctx.window_size,
+                        game.title_art.as_ref(),
+                        &crate::constants::TITLE_MENU,
+                        ctx.touch.menu_scale(),
+                    )
+                    .panel,
+                    0,
+                )
+            },
+            |_, ctx| {
+                row_centre(
+                    &mode_select_panel("", ctx.window_size, ctx.touch.menu_scale()),
+                    0,
+                )
+            },
+        ],
+        in_a_match: |game| game.state == GameState::Playing,
+        pause: |game| &game.pause,
+        mark: |game| game.players[0].score = 777,
+        is_marked: |game| game.players[0].score == 777,
+        steers: (GameAction::MoveLeft, |harness| harness.game().players[0].x),
+    };
+    GameHarness::play_a_match_by_touch(title_harness, &walk);
+}
+
+fn tap_row(harness: &mut GameHarness<SpaceInvadersGame>, label: &str) {
+    harness.tap_window(drawn_at(harness, label));
+    harness.steps(3, FRAME);
+}
+
+#[test]
+fn players_can_try_a_lid_at_the_title_and_equip_it_in_a_paused_match_by_touch() {
+    for screen in [PhoneScreen::Portrait, PhoneScreen::Landscape] {
+        let mut harness = title_harness();
+        harness.use_phone(screen);
+        harness.steps(3, FRAME);
+        assert!(harness.draws_text("Co-op (P2 on pad or keys)"));
+        tap_row(&mut harness, "Players");
+        tap_row(&mut harness, "Gear");
+        assert!(harness.draws_text("<  Gear   Gold lid  >"));
+        harness.tap_control(GameAction::Menu);
+        harness.steps(3, FRAME);
+        assert!(!harness.game().wardrobe.as_ref().unwrap().is_open());
+
+        tap_row(&mut harness, "1 Player");
+        harness.tap_control(GameAction::Action1);
+        harness.steps(3, FRAME);
+        assert_eq!(harness.game().state, GameState::Playing);
+        let cannon = harness.game().players[0].entity;
+        let before = harness.game().sheets.wide.texture.id;
+        harness.tap_control(GameAction::Menu);
+        harness.steps(3, FRAME);
+        tap_row(&mut harness, "Players");
+        tap_row(&mut harness, "Gear");
+        assert!(harness.draws_text("<  Gear   Gold lid  >"));
+        if !harness.draws_text("Apply") {
+            // With motion off the extra Step pose row can push Apply onto page two.
+            let next = harness.context(|_, ctx| {
+                Vec2::new(ctx.window_size.x, 0.) + Vec2::new(-32., 32.) * ctx.touch.menu_scale()
+            });
+            harness.tap_window(next);
+            harness.steps(3, FRAME);
+        }
+        tap_row(&mut harness, "Apply");
+        if harness.game().wardrobe.as_ref().unwrap().is_open() {
+            tap_row(&mut harness, "Continue");
+        }
+        let game = harness.game();
+        assert!(game.pause.is_active());
+        assert_eq!(game.players[0].entity, cannon);
+        assert_ne!(game.sheets.wide.texture.id, before);
+        assert_eq!(
+            game.wardrobe.as_ref().unwrap().equipped(0).icon(0),
+            "strawberry_wide_gold"
+        );
+        harness.tap_control(GameAction::Menu);
+        assert!(!harness.game().pause.is_active());
+    }
+}
+
+#[test]
+fn firing_and_tapping_the_playfield_do_not_teleport_the_solo_jar() {
+    for screen in [PhoneScreen::Portrait, PhoneScreen::Landscape] {
+        let mut harness = crate::test_support::harness(GameMode::SinglePlayer, ChaosMode::Normal);
+        harness.use_phone(screen);
+        harness.steps(3, FRAME);
+        let start = harness.game().players[0].x;
+        harness.tap_control(GameAction::Action1);
+        assert!(!harness.game().players[0].shots.is_empty());
+        assert_eq!(harness.game().players[0].x, start);
+        harness.tap_window(Vec2::new(120., 200.));
+        harness.steps(3, FRAME);
+        assert_eq!(harness.game().players[0].x, start);
+    }
+}
+
+#[test]
+fn the_touch_pad_and_a_guest_can_move_and_fire_their_own_jars() {
+    let mut harness = title_harness();
+    harness.use_phone(PhoneScreen::Portrait);
+    harness.steps(3, FRAME);
+    tap_row(&mut harness, "Co-op (P2 on pad or keys)");
+    harness.tap_control(GameAction::Action1);
+    harness.steps(3, FRAME);
+    let position = |game: &SpaceInvadersGame| [game.players[0].x, game.players[1].x];
+    let [first, second] = position(harness.game());
+    harness.tap_control(GameAction::MoveLeft);
+    assert!(harness.game().players[0].x < first);
+    assert_eq!(harness.game().players[1].x, second);
+    let moved = harness.game().players[0].x;
+    harness.tap_control(GameAction::Action1);
+    assert!(!harness.game().players[0].shots.is_empty());
+    assert!(harness.game().players[1].shots.is_empty());
+    harness.tap_remote(PlayerId::P2, REMOTE_ACTION_MOVE_RIGHT | REMOTE_ACTION_1);
+    assert_eq!(harness.game().players[0].x, moved);
+    assert!(harness.game().players[1].x > second);
+    assert!(!harness.game().players[1].shots.is_empty());
+}

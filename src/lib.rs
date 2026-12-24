@@ -34,6 +34,8 @@ mod settings_tests;
 mod test_support;
 #[cfg(test)]
 mod title_screen_tests;
+#[cfg(test)]
+mod touch_tests;
 mod types;
 mod wardrobe;
 
@@ -76,6 +78,10 @@ pub fn game_config(asset_base: &str) -> GameConfig {
         .with_startup_splashes(STARTUP_CARDS)
         .with_window_icon(WINDOW_ICON)
         .with_asset_base_path(asset_base)
+        .with_touch_controls(
+            TouchControls::new(TouchLayout::HorizontalPaddle)
+                .with_button(GameAction::Action1, "Fire"),
+        )
 }
 
 impl Game for SpaceInvadersGame {
