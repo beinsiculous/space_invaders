@@ -167,7 +167,7 @@ build/install/audition instructions live in `music-source/README.md`.
   slot and the `toast-busters` game slot. The title's Settings row answers to this machine's
   devices only (`MenuInput::read_local_title_confirm`), never to a Party Room guest. `settings_tests.rs`
   holds it.
-- Website release bundles use game `/games/toast-busters/v14/` and editor
+- Website release bundles use game `/games/toast-busters/v15/` and editor
   `/playground/invaders/v10/`. The matching site content and bundles
   are prepared in `insiculous_web`; its dev/main merges deploy staging/production.
   Keep the current and previous versions on the site for deploy overlap and rollback; older releases live in Git history. The four-place checklists in

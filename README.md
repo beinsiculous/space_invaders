@@ -21,6 +21,8 @@ Requires the `insiculous_2d` engine checked out side by side
 
 ## Controls
 
+On a touch screen the controls are on the screen: left and right, and Fire, beside Menu, which pauses or goes back. Tap a menu row to choose it.
+
 | Action | Player 1 | Player 2 | Gamepad |
 |---|---|---|---|
 | Move | A / D | ← / → arrows | Left stick / D-pad (pad 0 = P1, pad 1 = P2) |
