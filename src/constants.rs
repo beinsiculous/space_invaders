@@ -85,10 +85,10 @@ pub(crate) const BLOCK_MIN_OPAQUE_PIXELS: u32 = 16;
 /// Opaque pixels in each 16 px slice of the bunker art, by state, row and column —
 /// measured on the synced sheet, which a test re-measures.
 pub(crate) const BUNKER_SLICE_OPAQUE: [[[u32; BUNKER_BLOCK_COLUMNS]; BUNKER_BLOCK_ROWS]; 4] = [
-    [[7, 64, 60, 2], [110, 256, 256, 63], [80, 161, 160, 65]],
-    [[0, 0, 0, 0], [89, 256, 158, 8], [80, 161, 160, 65]],
-    [[0, 0, 0, 0], [0, 134, 92, 1], [72, 161, 142, 53]],
-    [[0, 0, 0, 0], [0, 0, 0, 0], [66, 146, 144, 57]],
+    [[7, 64, 60, 2], [110, 256, 256, 63], [80, 163, 162, 65]],
+    [[0, 0, 0, 0], [89, 256, 158, 8], [80, 163, 162, 65]],
+    [[0, 0, 0, 0], [0, 134, 92, 1], [72, 163, 144, 55]],
+    [[0, 0, 0, 0], [0, 0, 0, 0], [66, 150, 148, 57]],
 ];
 /// The damage at which a bunker becomes `damaged`, `critical` and `melted`. Ten blocks
 /// stand at the start, so every state is reachable.
