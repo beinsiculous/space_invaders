@@ -70,12 +70,12 @@ pub(crate) const JAMMER: SheetSpec = SheetSpec {
 
 // --- the cannons -------------------------------------------------------------------------
 
-/// Deion's collision envelope: the union of his `idle`, `walk` and `fire` boxes, 46 x 55.
+/// Deion's collision envelope: the union of his `idle`, `walk` and `fire` boxes, 44 x 55.
 /// The walk is wider and taller than the idle, so the envelope is the walk's box.
 pub(crate) const DEION: SheetSpec = SheetSpec {
     path: "sprites/ai_deion.png",
     cell: HERO_CELL,
-    bounds: (Vec2::new(9.0, 1.0), Vec2::new(55.0, 56.0)),
+    bounds: (Vec2::new(10.0, 1.0), Vec2::new(54.0, 56.0)),
 };
 /// Cubert's collision envelope, the same union: 34 x 49.
 pub(crate) const CUBERT: SheetSpec = SheetSpec {

@@ -37,7 +37,7 @@ This is a single-crate game (`insiculous_space_invaders`), shipped as **Toast Bu
 
 **Bagelgeist's hole is decided at first contact.** `combat::filter_passing_contacts` runs on the drained events before anything resolves a hit: a player's shot whose *started* contact with a Bagelgeist finds its centre line inside the ring's hole (`BAGELGEIST_HOLE_COLUMNS`, x 27–35 of the cell) becomes a passing pair; every contact of that pair is dropped until the two part (a `stopped` event) or either goes. A fixed gap would slide sideways under a fast shot crossing a moving bagel; deciding once keeps the hole a hole, needs no compound collider, and lets the shot go on to whatever is above.
 
-**The cannons are Deion and Cubert.** Each collides as its **envelope** — its `idle` and `walk` union, excluding departing icicles (Deion 46×55, Cubert 28×43) — and stands on `GROUND_Y` (−290); the position is the envelope's centre. It faces the way it last moved: a negative x-scale, the sprite offset's x negated with it (the engine turns an offset but never scales it), the muzzle's x mirrored; the collider never turns. `fire` plays out — movement never cuts it short. **A lost life plays `hurt` as a detached one-shot** at the cannon's spot and facing: on a surviving hit the cannon is hidden and inert for 0.4 s, then reappears at its spawn — authoritatively, the body reset and the game's own `PlayerState.x` set, since movement reads that x, never the transform; on the last life the hurt holds its final frame (kept in `transient_visuals`) until a restart or a quit, and the cannon goes.
+**The cannons are Deion and Cubert.** Each collides as its **envelope** — its `idle` and `walk` union, excluding departing icicles (Deion 44×55, Cubert 28×43) — and stands on `GROUND_Y` (−290); the position is the envelope's centre. It faces the way it last moved: a negative x-scale, the sprite offset's x negated with it (the engine turns an offset but never scales it), the muzzle's x mirrored; the collider never turns. `fire` plays out — movement never cuts it short. **A lost life plays `hurt` as a detached one-shot** at the cannon's spot and facing: on a surviving hit the cannon is hidden and inert for 0.4 s, then reappears at its spawn — authoritatively, the body reset and the game's own `PlayerState.x` set, since movement reads that x, never the transform; on the last life the hurt holds its final frame (kept in `transient_visuals`) until a restart or a quit, and the cannon goes.
 
 **Frozen slices** leave the formation on a finishing snowball hit. `gameplay/shields.rs` keeps the original kinematic body and swaps to the frozen pose. Both players shoot through it. The first marching enemy that overlaps shatters with it, or it blocks one crumb or jam glob. The owner scores on the freeze and any collision kill. Frozen bodies do not count toward the landing or victory tests.
 
@@ -167,8 +167,8 @@ build/install/audition instructions live in `music-source/README.md`.
   slot and the `toast-busters` game slot. The title's Settings row answers to this machine's
   devices only (`MenuInput::read_local_title_confirm`), never to a Party Room guest. `settings_tests.rs`
   holds it.
-- Website release bundles use game `/games/toast-busters/v13/` and editor
-  `/playground/invaders/v9/`. The matching site content and bundles
+- Website release bundles use game `/games/toast-busters/v14/` and editor
+  `/playground/invaders/v10/`. The matching site content and bundles
   are prepared in `insiculous_web`; its dev/main merges deploy staging/production.
   Keep the current and previous versions on the site for deploy overlap and rollback; older releases live in Git history. The four-place checklists in
   `src/web_entry.rs` must agree for every later release.
