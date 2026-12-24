@@ -155,12 +155,16 @@ impl SpaceInvadersGame {
             return;
         }
         if let [wide, narrow] = &self.players[..] {
-            let markers = hud::seat_markers([wide.x, narrow.x]);
-            for (label, bounds) in ["P1", "P2"].into_iter().zip(markers) {
-                let size = 16.0 * layout.scale;
-                let marker = layout.place(bounds);
-                ctx.ui.label_in_bounds_styled(label, marker, TextAlign::Center, HUD_TEXT_COLOR, size, 0.0);
-            }
+            let positions = [wide, narrow].map(|player| {
+                // A one-shot can finish just before the respawn timer.
+                let position = |actor| crate::gameplay::entity_position(ctx.world, actor);
+                player
+                    .hurt_entity
+                    .and_then(position)
+                    .or_else(|| player.entity.and_then(position))
+            });
+            let plates = hud::seat_markers(ctx.game_ui_bounds(), &ctx.game_ui_camera(), positions);
+            engine_core::players_menu::markers::draw(ctx.ui, plates);
         }
         let icon_sheet = &self.sheets.life_icon;
         for (player, state) in self.players.iter().enumerate() {

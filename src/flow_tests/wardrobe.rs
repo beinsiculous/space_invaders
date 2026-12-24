@@ -437,3 +437,59 @@ fn jelly_sprays_away_from_both_lids_without_changing_the_particle_budget() {
         }
     }
 }
+
+fn marker_center(run: &GameHarness<SpaceInvadersGame>, seat: &str) -> Option<f32> {
+    run.ui_commands().iter().find_map(|command| match command {
+        DrawCommand::Text { data, .. } if data.text == seat => {
+            Some(data.position.x + data.width * 0.5)
+        }
+        _ => None,
+    })
+}
+
+#[test]
+fn a_shorter_hurt_animation_keeps_both_numbers_through_respawn() {
+    let mut run = harness(GameMode::TwoPlayerCoop, ChaosMode::Normal);
+    let crumb = drop_on_cannon(&mut run, 1, EnemyShotKind::Crumb);
+    let mut lost_visual = false;
+    for _ in 0..40 {
+        step_quietly(&mut run, 1, &[crumb]);
+        assert!(marker_center(&run, "P1").is_some());
+        assert!(marker_center(&run, "P2").is_some());
+        if !lost_visual && run.game().players[1].respawn_in.is_some() {
+            let hurt = run.game().players[1].hurt_entity.unwrap();
+            run.context(|_, ctx| ctx.world.remove_entity(&hurt).unwrap());
+            lost_visual = true;
+        }
+    }
+    assert!(lost_visual);
+    assert!(run.game().players[1].respawn_in.is_none());
+    assert_eq!(run.game().players[1].lives, STARTING_LIVES - 1);
+}
+
+#[test]
+fn the_player_number_belongs_to_the_held_hurt_and_leaves_with_it() {
+    let mut run = harness(GameMode::TwoPlayerCoop, ChaosMode::Normal);
+    let spawn = run.game().players[1].x;
+    step_with(&mut run, &[press(KeyCode::ArrowRight)], &[]);
+    step_quietly(&mut run, 12, &[]);
+    step_with(&mut run, &[release(KeyCode::ArrowRight)], &[]);
+    assert!(run.game().players[1].x > spawn + 20.);
+    run.game_mut().players[1].lives = 1;
+    let crumb = drop_on_cannon(&mut run, 1, EnemyShotKind::Crumb);
+    step_quietly(&mut run, 10, &[crumb]);
+    assert!(run.game().players[1].entity.is_none());
+    let actor = run.game().players[1].hurt_entity.unwrap();
+    let held = position_of(&run, actor);
+    let expected = run.context(|_, ctx| ctx.game_ui_camera().world_to_screen(held));
+    let actual = marker_center(&run, "P2").unwrap();
+    assert!(
+        (actual - expected.x).abs() <= 1.,
+        "{actual} vs {}",
+        expected.x
+    );
+    run.context(|_, ctx| ctx.world.remove_entity(&actor).unwrap());
+    run.step(1. / 60., &[]);
+    assert!(marker_center(&run, "P1").is_some());
+    assert!(marker_center(&run, "P2").is_none());
+}

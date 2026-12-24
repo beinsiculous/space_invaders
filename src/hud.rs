@@ -85,19 +85,52 @@ pub(crate) fn slot_alignment(slot: Slot) -> TextAlign {
     }
 }
 
-/// Keep the markers in the same left-to-right order as the two jars even
-/// after they pass through each other. On a tie the wide jar gets the left.
-pub(crate) fn seat_markers(positions: [f32; 2]) -> [Rect; 2] {
-    const WIDTH: f32 = 30.0;
-    let mut centers = positions.map(|position| WIN_W / 2.0 + position);
-    if (centers[1] - centers[0]).abs() < WIDTH {
-        let middle = (centers[0] + centers[1]) / 2.0;
-        let left = usize::from(centers[1] < centers[0]);
-        centers[left] = middle - WIDTH / 2.0;
-        centers[1 - left] = middle + WIDTH / 2.0;
+/// The score, streaks, names and transient all end above this row.
+const HUD_BAND_HEIGHT: f32 = 45.0;
+
+/// Both jars sit on the ground. Work in units of the projected gap below
+/// the butter. At high zoom a jar may be taller than the editor panel, but
+/// its lid can still have room for a number.
+pub(crate) fn seat_markers(
+    view: Rect,
+    camera: &Camera,
+    positions: [Option<Vec2>; 2],
+) -> [Option<Rect>; 2] {
+    use crate::art::Hero;
+    let layout = HudLayout::for_view(view);
+    let scale = camera.zoom.min(1.);
+    if scale <= 0. || layout.scale == 0. {
+        return [None; 2];
     }
-    // The gap between the butter and the tallest jar leaves the lid visible.
-    centers.map(|center| Rect::new(center - WIDTH / 2.0, 513.0, WIDTH, 20.0))
+    let top = layout.origin.y + HUD_BAND_HEIGHT * layout.scale;
+    let field = Rect::from_min_max(Vec2::new(view.left(), top) / scale, view.max() / scale);
+    let lid = camera.world_to_screen(Vec2::new(0., INVASION_Y)).y / scale;
+    let ground = camera.world_to_screen(Vec2::new(0., GROUND_Y)).y / scale;
+    let reach = Hero::Wide.half_envelope() * camera.zoom;
+    let lids = positions.map(|player| {
+        let center = camera.world_to_screen(player?);
+        let jar = Rect::centered(center, reach * 2.);
+        (jar.right() > view.left()
+            && jar.left() < view.right()
+            && jar.bottom() > top
+            && jar.top() < view.bottom())
+        .then_some(Vec2::new(center.x / scale, lid))
+    });
+    // Zero reach because the anchor is the top edge, not the center.
+    engine_core::players_menu::markers::layout(field, lids, 0.).map(|label| {
+        let mut plate = label?;
+        if plate.bottom() > lid {
+            // A pan has pushed the lid behind the score. Use the space
+            // under the jar, or the last visible row for a tight crop.
+            plate.y = (ground + 2.)
+                .max(field.top())
+                .min(field.bottom() - plate.height);
+        }
+        Some(Rect::from_pos_size(
+            plate.position() * scale,
+            plate.size() * scale,
+        ))
+    })
 }
 
 const LIFE_ICON_SIZE: f32 = 16.0;
@@ -121,9 +154,6 @@ mod tests {
     use super::*;
     use crate::art::{SAUCER, half_size};
     use crate::types::GameMode;
-
-    /// The band above the flyby lane: screen y 0–45.
-    const HUD_BAND_HEIGHT: f32 = 45.0;
 
     /// Every slot `mode` can show, solo or co-op.
     fn slots(mode: GameMode) -> Vec<Slot> {
@@ -180,7 +210,13 @@ mod tests {
         for wide in [-wide_limit, 0.0, wide_limit] {
             for offset in [-40.0, -10.0, 0.0, 10.0, 40.0] {
                 let narrow = (wide + offset).clamp(-narrow_limit, narrow_limit);
-                let [first, second] = seat_markers([wide, narrow]);
+                let view = Rect::new(0., 0., WIN_W, WIN_H);
+                let camera = Camera::new(Vec2::ZERO, view.size());
+                let jars = [
+                    Some(Vec2::new(wide, cannon_y(Hero::Wide))),
+                    Some(Vec2::new(narrow, cannon_y(Hero::Narrow))),
+                ];
+                let [first, second] = seat_markers(view, &camera, jars).map(Option::unwrap);
                 assert!(!overlaps(first, second));
                 assert_eq!(first.left() < second.left(), wide <= narrow);
                 for marker in [first, second] {
@@ -188,6 +224,65 @@ mod tests {
                     assert!(marker.top() > WIN_H / 2.0 - BUNKER_CELL_Y + 24.0);
                     assert!(marker.bottom() < WIN_H / 2.0 - INVASION_Y);
                 }
+            }
+        }
+    }
+
+    #[test]
+    fn a_docked_camera_tracks_the_jar_and_omits_missing_or_offscreen_actors() {
+        use crate::art::Hero;
+        let view = Rect::new(120., 100., 680., 440.);
+        let camera = Camera::new(Vec2::new(-80., -170.), Vec2::new(960., 620.)).with_zoom(1.5);
+        let first = Vec2::new(-120., cannon_y(Hero::Wide));
+        let far = Vec2::new(340., cannon_y(Hero::Narrow));
+        for second in [None, Some(far)] {
+            let [wide, narrow] = seat_markers(view, &camera, [Some(first), second]);
+            assert!(narrow.is_none());
+            let plate = wide.unwrap();
+            let lid = camera.world_to_screen(Vec2::new(first.x, INVASION_Y));
+            assert_eq!(plate.center().x, lid.x);
+            assert_eq!(plate.bottom(), lid.y - 2.);
+        }
+    }
+
+    #[test]
+    fn the_plate_fits_between_the_projected_butter_and_lid_at_small_scales() {
+        use crate::art::Hero;
+        let view = Rect::new(0., 0., WIN_W, WIN_H);
+        let first = Vec2::new(0., cannon_y(Hero::Wide));
+        for zoom in [0.25, 0.5, 0.7, 1.] {
+            let camera = Camera::new(Vec2::ZERO, view.size()).with_zoom(zoom);
+            let plates = seat_markers(view, &camera, [Some(first); 2]).map(Option::unwrap);
+            let bottom = BUNKER_CELL_Y - crate::art::BUNKER_CELL.y / 2.;
+            let butter = camera.world_to_screen(Vec2::new(0., bottom));
+            let lid = camera.world_to_screen(Vec2::new(0., INVASION_Y));
+            assert!(!overlaps(plates[0], plates[1]));
+            for plate in plates {
+                assert!(plate.top() > butter.y && plate.bottom() < lid.y);
+            }
+        }
+    }
+
+    #[test]
+    fn a_short_editor_panel_keeps_both_numbers_clear_of_the_score_at_high_zoom_and_after_panning() {
+        use crate::art::Hero;
+        let view = Rect::new(120., 100., 680., 440.);
+        let layout = HudLayout::for_view(view);
+        let top = layout.origin.y + HUD_BAND_HEIGHT * layout.scale;
+        for (zoom, center_y) in [(10., 360.), (8., 350.), (1., 60.)] {
+            let position = Vec2::new(0., cannon_y(Hero::Wide));
+            let pan = (center_y - view.height * 0.5) / zoom;
+            let camera = Camera::new(position + Vec2::Y * pan, view.center() * 2.).with_zoom(zoom);
+            let plates = seat_markers(view, &camera, [Some(position); 2]).map(Option::unwrap);
+            assert!(!overlaps(plates[0], plates[1]));
+            let lid = camera.world_to_screen(Vec2::new(0., INVASION_Y));
+            let base = camera.world_to_screen(Vec2::new(0., GROUND_Y));
+            for plate in plates {
+                assert!(
+                    plate.top() >= top && plate.bottom() <= view.bottom(),
+                    "{plate:?}"
+                );
+                assert!(plate.bottom() < lid.y || plate.top() > base.y);
             }
         }
     }

@@ -17,6 +17,10 @@ The game depends on the `insiculous_2d` engine by relative path (`../../insiculo
 
 ## Architecture
 
+The player markers use the engine's `game_ui_camera` and `players_menu::markers`.
+Publish the matching engine first. The verified engine revision is `09f0821`.
+Use the world projection for the lids and the screen layout for the score band.
+
 This is a single-crate game (`insiculous_space_invaders`), shipped as **Toast Busters** — Space Invaders re-skinned into the Deion world. `SpaceInvadersGame` (in `src/types.rs`) implements the engine's `Game` trait in `src/lib.rs` — `init()` loads the sheets and spawns the countertop, which stays up under the menus; achievements register in `register_achievements()`, which the engine calls before the window opens; `cargo run -- --achievements-manifest <path>` exports the list; the cannons, the fleet and the bunkers spawn fresh in `start_game()` (`gameplay/flow.rs`) once the menus pick a mode. `main.rs` and `web_entry.rs` are thin entry points. With `--features editor` the identical game runs inside the engine's scene editor via `editor_integration::run_game_with_editor`, and at `/playground/toast-busters/` in the browser (the same feature, built by the engine's `build_wasm.sh --kind editor` and served from the site); no game code changes between the modes. The bare native window is fixed at 800×600 (`main.rs`): the game world is authored for that size. The HUD lays out its score and life icons together inside the visible game area.
 
 **State machine drives everything.** `GameState` (types.rs) is matched at the top of `update()`: `TitleScreen`/`ModeSelect`/`Achievements` dispatch to handlers in `menu.rs`; `Playing` and `GameOver { won }` fall through to `update_gameplay()` in `gameplay/mod.rs`, which orchestrates the per-frame steps implemented across `gameplay/{players,combat,bunkers,flyers,formation,flow}.rs`. Flow is Title → Mode select (1P / 2P co-op) → Chaos select → Playing → GameOver (Space restarts, Esc to title). **There is no level progression yet** — one formation per match; busting the last Toasted is victory.

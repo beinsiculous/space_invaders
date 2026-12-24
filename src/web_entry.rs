@@ -65,7 +65,9 @@ const BOOT_ASSET_BASE: &str = EDITOR_ASSET_BASE;
 pub fn start() {
     init_web_logging();
     wasm_bindgen_futures::spawn_local(async {
-        if let Err(e) = preload_assets_with_optional(BOOT_ASSET_BASE, crate::wardrobe::optional_asset).await {
+        if let Err(e) =
+            preload_assets_with_optional(BOOT_ASSET_BASE, crate::wardrobe::optional_asset).await
+        {
             log::error!("asset preload failed: {e}");
             set_boot_status(&format!("Failed to load assets: {e}"));
             return;
