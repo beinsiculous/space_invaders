@@ -21,7 +21,7 @@ pub(crate) fn pick_shooter_column(live_columns: &[usize], rand: u32) -> usize {
 
 /// Shot count and live cap. Both heroes get the same number of volleys.
 pub(crate) fn player_fire_caps(mode: ChaosMode, hero: Hero) -> (usize, usize) {
-    let volley = if hero == Hero::Deion { FAN.len() } else { 2 };
+    let volley = if hero == Hero::Wide { FAN.len() } else { 2 };
     match mode {
         ChaosMode::Normal => (1, MAX_PLAYER_SHOTS),
         ChaosMode::Insane => (1, INSANE_MAX_PLAYER_SHOTS),
@@ -171,7 +171,7 @@ impl SpaceInvadersGame {
         }
 
         let invader = self.invaders.remove(target);
-        if self.players[index].hero == Hero::Cubert {
+        if self.players[index].hero == Hero::Narrow {
             self.freeze_slice(ctx, index, invader);
         } else {
             self.bust_slice(ctx, index, invader);

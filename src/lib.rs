@@ -1,4 +1,4 @@
-//! Toast Busters — game crate: space invaders, re-skinned as Deion and Cubert holding
+//! Toast Busters — game crate: space invaders, re-skinned as two jelly jars holding
 //! the counter against the Toasted.
 //!
 //! The library owns the whole game (`SpaceInvadersGame` + its `Game` impl) so
@@ -35,6 +35,7 @@ mod test_support;
 #[cfg(test)]
 mod title_screen_tests;
 mod types;
+mod wardrobe;
 
 #[cfg(target_arch = "wasm32")]
 mod web_entry;
@@ -105,10 +106,10 @@ impl Game for SpaceInvadersGame {
             (&mut sheets.plain_wraith, &PLAIN_WRAITH),
             (&mut sheets.saucer, &SAUCER),
             (&mut sheets.jammer, &JAMMER),
-            (&mut sheets.deion, &DEION),
-            (&mut sheets.cubert, &CUBERT),
-            (&mut sheets.icicle, &ICICLE),
-            (&mut sheets.snowball, &SNOWBALL),
+            (&mut sheets.wide, &WIDE),
+            (&mut sheets.narrow, &NARROW),
+            (&mut sheets.jet, &JET),
+            (&mut sheets.drop, &DROP),
             (&mut sheets.burnt_crumb, &BURNT_CRUMB),
             (&mut sheets.jam_glob, &JAM_GLOB),
             (&mut sheets.crouton_burst, &CROUTON_BURST),
@@ -125,6 +126,7 @@ impl Game for SpaceInvadersGame {
         // The countertop stays up under the menus; the cannons, the fleet and the bunkers
         // spawn fresh in `start_game()` once the menus pick a mode. No lattice draws over it:
         // its grout is the grid, and a second one over it read as two.
+        self.wardrobe = Some(wardrobe::load(ctx, &self.sheets));
         self.countertop = Some(spawn_countertop(ctx.world, &self.sheets.countertop));
         self.music.game.start(ctx);
         log::info!("toast busters: init complete");
@@ -134,11 +136,18 @@ impl Game for SpaceInvadersGame {
         self.frame_count = self.frame_count.wrapping_add(1);
         self.music.update(ctx);
 
-        match self.state.clone() {
-            GameState::TitleScreen { selection } => self.update_title_input(ctx, selection),
-            GameState::ModeSelect { selection } => self.update_mode_select_input(ctx, selection),
-            GameState::Achievements => self.update_achievements_input(ctx),
-            _ => self.update_gameplay(ctx),
+        if self.update_players(ctx) {
+            if self.state == GameState::Playing {
+                ctx.time_scale = self.pause.time_scale();
+                self.emit_collider_overlay(ctx);
+            }
+        } else {
+            match self.state.clone() {
+                GameState::TitleScreen { selection } => self.update_title_input(ctx, selection),
+                GameState::ModeSelect { selection } => self.update_mode_select_input(ctx, selection),
+                GameState::Achievements => self.update_achievements_input(ctx),
+                _ => self.update_gameplay(ctx),
+            }
         }
 
         self.update_entity_visibility(ctx);

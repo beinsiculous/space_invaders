@@ -16,12 +16,12 @@ fn cannon(harness: &engine_core::test_support::GameHarness<SpaceInvadersGame>, i
 }
 
 #[test]
-fn the_solo_cannon_is_deion_centred_on_the_ground_with_three_lives() {
+fn the_solo_cannon_is_wide_centred_on_the_ground_with_three_lives() {
     let harness = harness(GameMode::SinglePlayer, ChaosMode::Normal);
     let game = harness.game();
     assert_eq!(game.players.len(), 1);
-    assert_eq!(game.players[0].hero, Hero::Deion);
-    assert_eq!(position_of(&harness, cannon(&harness, 0)), Vec2::new(0.0, cannon_y(Hero::Deion)));
+    assert_eq!(game.players[0].hero, Hero::Wide);
+    assert_eq!(position_of(&harness, cannon(&harness, 0)), Vec2::new(0.0, cannon_y(Hero::Wide)));
     assert_eq!(game.players[0].lives, STARTING_LIVES);
     assert_eq!(game.invaders.len(), 40);
     assert_eq!(game.bunker_blocks.len(), 40);
@@ -41,18 +41,18 @@ fn a_cannon_faces_the_way_it_moved_and_its_muzzle_and_shot_mirror_with_it() {
     assert_eq!(player.facing, Facing::Left);
     let transform = harness.world().get::<Transform2D>(entity).expect("a transform");
     assert!(transform.scale.x < 0.0, "a negative x-scale mirrors the cell");
-    assert_eq!(transform.position, Vec2::new(player.x, cannon_y(Hero::Deion)), "the body is the collider's centre");
+    assert_eq!(transform.position, Vec2::new(player.x, cannon_y(Hero::Wide)), "the body is the collider's centre");
     let sprite = harness.world().get::<Sprite>(entity).expect("a sprite");
-    assert_eq!(sprite.offset.x, -DEION.sprite_offset().x);
-    let offset = Hero::Deion.muzzle_offset();
-    assert_eq!(game.muzzle(0), Vec2::new(player.x - offset.x, cannon_y(Hero::Deion) + offset.y));
+    assert_eq!(sprite.offset.x, -WIDE.sprite_offset().x);
+    let offset = Hero::Wide.muzzle_offset();
+    assert_eq!(game.muzzle(0), Vec2::new(player.x - offset.x, cannon_y(Hero::Wide) + offset.y));
 
     step_with(&mut harness, &[press(KeyCode::Space)], &[]);
     step_with(&mut harness, &[release(KeyCode::Space)], &[]);
     let game = harness.game();
     let shot = game.players[0].shots[0];
     let shot_x = harness.world().get::<Transform2D>(shot).map(|t| t.position.x).expect("a shot");
-    assert_eq!(shot_x, game.muzzle(0).x, "the icicle leaves the mirrored muzzle");
+    assert_eq!(shot_x, game.muzzle(0).x, "the jet leaves the mirrored muzzle");
 
     // And back: a move right turns the art, the offset and the muzzle back.
     step_with(&mut harness, &[press(KeyCode::KeyD)], &[]);
@@ -63,8 +63,8 @@ fn a_cannon_faces_the_way_it_moved_and_its_muzzle_and_shot_mirror_with_it() {
     let player = &game.players[0];
     assert_eq!(player.facing, Facing::Right);
     assert!(harness.world().get::<Transform2D>(entity).expect("a transform").scale.x > 0.0);
-    assert_eq!(harness.world().get::<Sprite>(entity).expect("a sprite").offset.x, DEION.sprite_offset().x);
-    assert_eq!(game.muzzle(0), Vec2::new(player.x + offset.x, cannon_y(Hero::Deion) + offset.y));
+    assert_eq!(harness.world().get::<Sprite>(entity).expect("a sprite").offset.x, WIDE.sprite_offset().x);
+    assert_eq!(game.muzzle(0), Vec2::new(player.x + offset.x, cannon_y(Hero::Wide) + offset.y));
 }
 
 #[test]
@@ -123,18 +123,18 @@ fn a_ridiculous_volley_spreads_from_five_crest_tips() {
 }
 
 #[test]
-fn mirrored_spread_and_cuberts_twin_volley_fire_independently() {
+fn mirrored_spread_and_narrows_twin_volley_fire_independently() {
     let mut harness = harness(GameMode::TwoPlayerCoop, ChaosMode::Insiculous);
     step_with(&mut harness, &[press(KeyCode::KeyA), press(KeyCode::Space), press(KeyCode::Enter)], &[]);
     let game = harness.game();
-    let deion = &game.players[0];
-    let cubert = &game.players[1];
-    assert_eq!(deion.shots.len(), 5);
-    assert_eq!(position_of(&harness, deion.shots[0]).x, deion.x + 18.5);
-    assert_eq!(cubert.shots.len(), 2);
+    let wide = &game.players[0];
+    let narrow = &game.players[1];
+    assert_eq!(wide.shots.len(), 5);
+    assert_eq!(position_of(&harness, wide.shots[0]).x, wide.x + 18.5);
+    assert_eq!(narrow.shots.len(), 2);
     assert_eq!(machine_state(&harness, cannon(&harness, 1)), FIRE);
-    assert_eq!(position_of(&harness, cubert.shots[0]).x, game.muzzle(1).x - TWIN_VOLLEY_OFFSET);
-    let rear = deion.shots[0];
+    assert_eq!(position_of(&harness, narrow.shots[0]).x, game.muzzle(1).x - TWIN_VOLLEY_OFFSET);
+    let rear = wide.shots[0];
     let start = position_of(&harness, rear);
     step_quietly(&mut harness, 2, &[]);
     assert!(position_of(&harness, rear).x > start.x);
@@ -208,8 +208,8 @@ fn one_coop_cannon_out_holds_its_hurt_while_the_other_plays_on() {
     let crumb = drop_on_cannon(&mut harness, 1, EnemyShotKind::Crumb);
     step_quietly(&mut harness, 10, &[crumb]);
     let game = harness.game();
-    assert!(game.players[1].entity.is_none(), "Cubert's cannon is gone");
-    assert_eq!(game.state, GameState::Playing, "Deion plays on");
+    assert!(game.players[1].entity.is_none(), "Narrow's cannon is gone");
+    assert_eq!(game.state, GameState::Playing, "Wide plays on");
     let hurt = *game.transient_visuals.last().expect("the hurt");
     step_quietly(&mut harness, 60, &[]);
     assert!(harness.world().entities().contains(&hurt), "the last life's hurt holds its final frame");
@@ -259,7 +259,7 @@ fn scores_and_remaining_lives_share_a_row_in_wide_and_narrow_scene_panels() {
             }).collect();
             assert_eq!(images.len(), 1 + STARTING_LIVES as usize);
             assert_eq!(images[0].1, sheet.grid.uv_rect(0));
-            assert!(images[1..].iter().all(|(_, region)| *region == sheet.grid.uv_rect(1)));
+            assert!(images[1..].iter().all(|(_, region)| *region == sheet.grid.uv_rect(3)));
 
             for (label, icon_index) in [("P1 0", 0), ("P2 0", 1)] {
                 let score = commands.iter().find_map(|command| match command {
@@ -296,6 +296,7 @@ fn every_hud_string_fits_its_box_in_the_real_font() {
         (Slot::Score { player: 0 }, "SCORE 9999999".to_string()),
         (Slot::Score { player: 1 }, "P2 9999999".to_string()),
         (Slot::Streak { player: 0 }, "STREAK x999".to_string()),
+        (Slot::Name { player: 0 }, "WWWWWWWWWWWWWWWW (16)".to_string()),
         (Slot::Transient, "HE JAMMED ME!".to_string()),
         (Slot::Transient, "SAUCER +300".to_string()),
         (Slot::Transient, "JAMMER +100".to_string()),
@@ -383,3 +384,40 @@ fn a_single_bust_saves_the_streak_when_the_rest_of_a_fan_misses() {
     assert!(player.fans.is_empty());
     assert_eq!(player.shot_streak, 6);
 }
+
+/// Fixed world measurements prevent an art change and its sidecar from silently moving
+/// both the cannon and the expected values in tests derived from the new sheet.
+#[test]
+fn cannon_roles_preserve_their_travel_limits_and_mirrored_launch_geometry() {
+    for chaos in [ChaosMode::Normal, ChaosMode::Insane, ChaosMode::Ridiculous, ChaosMode::Insiculous] {
+        let spread = matches!(chaos, ChaosMode::Ridiculous | ChaosMode::Insiculous);
+        for (first, second, direction) in [
+            (KeyCode::KeyA, KeyCode::ArrowLeft, -1.0),
+            (KeyCode::KeyD, KeyCode::ArrowRight, 1.0),
+        ] {
+            let mut game = harness(GameMode::TwoPlayerCoop, chaos);
+            step_with(&mut game, &[press(first), press(second), press(KeyCode::Space), press(KeyCode::Enter)], &[]);
+            for (index, half, limit, offset, height) in [
+                (0, Vec2::new(23.0, 27.5), 357.0, 6.5, -235.0),
+                (1, Vec2::new(17.0, 24.5), 363.0, -2.5, -250.0),
+            ] {
+                let player = &game.game().players[index];
+                assert_eq!(player.hero.half_envelope(), half);
+                assert_eq!(cannon_max_x(player.hero), limit);
+                assert_eq!(game.game().muzzle(index), Vec2::new(player.x + offset * direction, height));
+                let expected: &[(f32, f32)] = match (index, spread) {
+                    (0, true) => &[(-18.5,-242.0),(-11.5,-237.0),(-2.5,-235.0),(6.5,-229.0),(14.5,-234.0)],
+                    (0, false) => &[(6.5,-229.0)],
+                    (_, true) => &[(-2.5 - 10.0 * direction,-246.5),(-2.5 + 10.0 * direction,-246.5)],
+                    (_, false) => &[(-2.5,-246.5)],
+                };
+                assert_eq!(player.shots.len(), expected.len());
+                for (&shot, &(horizontal, vertical)) in player.shots.iter().zip(expected) {
+                    assert_eq!(position_of(&game, shot), Vec2::new(player.x + horizontal * direction, vertical));
+                }
+            }
+        }
+    }
+}
+
+mod wardrobe;

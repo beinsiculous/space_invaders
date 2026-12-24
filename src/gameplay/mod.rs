@@ -56,6 +56,9 @@ impl SpaceInvadersGame {
         // march, no fire timers; the overlay is drawn in the UI pass.
         if self.state == GameState::Playing {
             let action = self.pause.update_with_settings(ctx);
+            if self.pause.take_players_request() {
+                self.open_players(ctx, engine_core::players_menu::Entry::Pause([true, self.players.len() == 2]));
+            }
             ctx.time_scale = self.pause.time_scale();
             match action {
                 PauseAction::Restart => { self.start_game(ctx); return; }

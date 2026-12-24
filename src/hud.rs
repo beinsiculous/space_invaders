@@ -1,8 +1,8 @@
 //! The HUD band's map in 800 × 600 board coordinates. One layout maps its text
 //! and life icons into the visible game area, independently of the world camera.
 //!
-//! Row one holds each score with its life icons, and the chaos banner centred between
-//! them; row two each streak under its score, and the one centred transient. Every
+//! Row one holds each score with its life icons and streak beside the chaos banner.
+//! Row two holds the player names and the one centred transient. Every
 //! slot is a box, so a test can hold the map: inside the band, clear of the flyby lane,
 //! and no two labels that can show at once overlapping.
 
@@ -15,6 +15,7 @@ use crate::constants::*;
 pub(crate) enum Slot {
     Score { player: usize },
     Streak { player: usize },
+    Name { player: usize },
     Banner,
     Transient,
 }
@@ -42,11 +43,11 @@ fn is_right_side(player: usize) -> bool {
     player > 0
 }
 
-fn score_column_x(player: usize) -> f32 {
+fn column_x(player: usize, margin: f32, width: f32) -> f32 {
     if is_right_side(player) {
-        WIN_W - HUD_TEXT_MARGIN - HUD_SCORE_WIDTH
+        WIN_W - margin - width
     } else {
-        HUD_TEXT_MARGIN
+        margin
     }
 }
 
@@ -56,9 +57,19 @@ fn row_rect(x: f32, width: f32, row: (f32, f32)) -> Rect {
 
 /// A slot's box in board space.
 pub(crate) fn slot_box(slot: Slot) -> Rect {
+    let side = |player, margin, width, row| row_rect(column_x(player, margin, width), width, row);
     match slot {
-        Slot::Score { player } => row_rect(score_column_x(player), HUD_SCORE_WIDTH, HUD_ROW_ONE),
-        Slot::Streak { player } => row_rect(score_column_x(player), HUD_SCORE_WIDTH, HUD_ROW_TWO),
+        Slot::Score { player } => side(player, HUD_TEXT_MARGIN, HUD_SCORE_WIDTH, HUD_ROW_ONE),
+        Slot::Name { player } => {
+            let width = (WIN_W - HUD_TRANSIENT_WIDTH) / 2.0 - HUD_TEXT_MARGIN - LIFE_ICON_GAP;
+            side(player, HUD_TEXT_MARGIN, width, HUD_ROW_TWO)
+        }
+        Slot::Streak { player } => {
+            let lives = STARTING_LIVES as f32 * (LIFE_ICON_SIZE + LIFE_ICON_GAP);
+            let margin = HUD_TEXT_MARGIN + HUD_SCORE_WIDTH + lives + LIFE_ICON_GAP;
+            let width = (WIN_W - HUD_BANNER_WIDTH) / 2.0 - margin - LIFE_ICON_GAP;
+            side(player, margin, width, HUD_ROW_ONE)
+        }
         Slot::Banner => row_rect((WIN_W - HUD_BANNER_WIDTH) / 2.0, HUD_BANNER_WIDTH, HUD_ROW_ONE),
         Slot::Transient => row_rect((WIN_W - HUD_TRANSIENT_WIDTH) / 2.0, HUD_TRANSIENT_WIDTH, HUD_ROW_TWO),
     }
@@ -68,10 +79,25 @@ pub(crate) fn slot_box(slot: Slot) -> Rect {
 /// edge.
 pub(crate) fn slot_alignment(slot: Slot) -> TextAlign {
     match slot {
-        Slot::Score { player } | Slot::Streak { player } if is_right_side(player) => TextAlign::Right,
-        Slot::Score { .. } | Slot::Streak { .. } => TextAlign::Left,
+        Slot::Name { player } | Slot::Score { player } | Slot::Streak { player } if is_right_side(player) => TextAlign::Right,
+        Slot::Name { .. } | Slot::Score { .. } | Slot::Streak { .. } => TextAlign::Left,
         Slot::Banner | Slot::Transient => TextAlign::Center,
     }
+}
+
+/// Keep the markers in the same left-to-right order as the two jars even
+/// after they pass through each other. On a tie the wide jar gets the left.
+pub(crate) fn seat_markers(positions: [f32; 2]) -> [Rect; 2] {
+    const WIDTH: f32 = 30.0;
+    let mut centers = positions.map(|position| WIN_W / 2.0 + position);
+    if (centers[1] - centers[0]).abs() < WIDTH {
+        let middle = (centers[0] + centers[1]) / 2.0;
+        let left = usize::from(centers[1] < centers[0]);
+        centers[left] = middle - WIDTH / 2.0;
+        centers[1 - left] = middle + WIDTH / 2.0;
+    }
+    // The gap between the butter and the tallest jar leaves the lid visible.
+    centers.map(|center| Rect::new(center - WIDTH / 2.0, 513.0, WIDTH, 20.0))
 }
 
 const LIFE_ICON_SIZE: f32 = 16.0;
@@ -105,6 +131,7 @@ mod tests {
         for player in 0..mode.player_count() {
             slots.push(Slot::Score { player });
             slots.push(Slot::Streak { player });
+            slots.push(Slot::Name { player });
         }
         slots.push(Slot::Banner);
         slots.push(Slot::Transient);
@@ -140,6 +167,26 @@ mod tests {
             for (index, (name, bounds)) in boxes.iter().enumerate() {
                 for (other_name, other) in &boxes[index + 1..] {
                     assert!(!overlaps(*bounds, *other), "{mode:?}: {name} overlaps {other_name}");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn crossing_jars_keep_distinct_markers_in_their_own_order_even_at_the_edges() {
+        use crate::art::Hero;
+        let wide_limit = cannon_max_x(Hero::Wide);
+        let narrow_limit = cannon_max_x(Hero::Narrow);
+        for wide in [-wide_limit, 0.0, wide_limit] {
+            for offset in [-40.0, -10.0, 0.0, 10.0, 40.0] {
+                let narrow = (wide + offset).clamp(-narrow_limit, narrow_limit);
+                let [first, second] = seat_markers([wide, narrow]);
+                assert!(!overlaps(first, second));
+                assert_eq!(first.left() < second.left(), wide <= narrow);
+                for marker in [first, second] {
+                    assert!(marker.left() >= 0.0 && marker.right() <= WIN_W);
+                    assert!(marker.top() > WIN_H / 2.0 - BUNKER_CELL_Y + 24.0);
+                    assert!(marker.bottom() < WIN_H / 2.0 - INVASION_Y);
                 }
             }
         }

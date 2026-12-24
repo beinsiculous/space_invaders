@@ -12,7 +12,7 @@ pub(crate) enum GameState {
     GameOver { won: bool },
 }
 
-/// How many cannons defend the counter: Deion alone, or Deion and Cubert sharing the
+/// How many cannons defend the counter: Wide alone, or Wide and Narrow sharing the
 /// formation but keeping their own lives and scores.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub(crate) enum GameMode {
@@ -66,6 +66,7 @@ pub(crate) struct FanVolley {
 pub(crate) struct PlayerState {
     /// The cannon's body; `None` once it runs out of lives.
     pub(crate) entity: Option<EntityId>,
+    pub(crate) hurt_entity: Option<EntityId>,
     pub(crate) hero: Hero,
     /// The game's own x for the cannon — authoritative over the transform, so a
     /// respawn is never read back from where the body was.
@@ -89,6 +90,7 @@ impl PlayerState {
     pub(crate) fn fresh(hero: Hero, x: f32) -> Self {
         Self {
             entity: None,
+            hurt_entity: None,
             hero,
             x,
             facing: Facing::Right,
@@ -223,10 +225,10 @@ pub(crate) struct Sheets {
     pub(crate) plain_wraith: SpriteSheet,
     pub(crate) saucer: SpriteSheet,
     pub(crate) jammer: SpriteSheet,
-    pub(crate) deion: SpriteSheet,
-    pub(crate) cubert: SpriteSheet,
-    pub(crate) icicle: SpriteSheet,
-    pub(crate) snowball: SpriteSheet,
+    pub(crate) wide: SpriteSheet,
+    pub(crate) narrow: SpriteSheet,
+    pub(crate) jet: SpriteSheet,
+    pub(crate) drop: SpriteSheet,
     pub(crate) burnt_crumb: SpriteSheet,
     pub(crate) jam_glob: SpriteSheet,
     pub(crate) crouton_burst: SpriteSheet,
@@ -250,15 +252,15 @@ impl Sheets {
 
     pub(crate) fn hero(&self, hero: Hero) -> &SpriteSheet {
         match hero {
-            Hero::Deion => &self.deion,
-            Hero::Cubert => &self.cubert,
+            Hero::Wide => &self.wide,
+            Hero::Narrow => &self.narrow,
         }
     }
 
     pub(crate) fn hero_shot(&self, hero: Hero) -> &SpriteSheet {
         match hero {
-            Hero::Deion => &self.icicle,
-            Hero::Cubert => &self.snowball,
+            Hero::Wide => &self.jet,
+            Hero::Narrow => &self.drop,
         }
     }
 
@@ -287,10 +289,10 @@ impl Default for Sheets {
             plain_wraith: SpriteSheet::placeholder(),
             saucer: SpriteSheet::placeholder(),
             jammer: SpriteSheet::placeholder(),
-            deion: SpriteSheet::placeholder(),
-            cubert: SpriteSheet::placeholder(),
-            icicle: SpriteSheet::placeholder(),
-            snowball: SpriteSheet::placeholder(),
+            wide: SpriteSheet::placeholder(),
+            narrow: SpriteSheet::placeholder(),
+            jet: SpriteSheet::placeholder(),
+            drop: SpriteSheet::placeholder(),
             burnt_crumb: SpriteSheet::placeholder(),
             jam_glob: SpriteSheet::placeholder(),
             crouton_burst: SpriteSheet::placeholder(),
@@ -305,6 +307,7 @@ impl Default for Sheets {
 }
 
 pub struct SpaceInvadersGame {
+    pub(crate) wardrobe: Option<engine_core::players_menu::Wardrobe<crate::wardrobe::Jar>>,
     pub(crate) physics: PhysicsSystem,
     pub(crate) sheets: Sheets,
     /// Toast Busters' title art over the title menu; `None` keeps the plain centred menu.
@@ -371,10 +374,11 @@ impl Default for SpaceInvadersGame {
             transient_visuals: Vec::new(),
             // One cannon until the title menu picks a mode and `start_game` rebuilds
             // the roster.
-            players: vec![PlayerState::fresh(Hero::Deion, 0.0)],
+            players: vec![PlayerState::fresh(Hero::Wide, 0.0)],
             mode: GameMode::SinglePlayer,
             state: GameState::TitleScreen { selection: 0 },
-            pause: PauseMenu::with_settings(crate::menu::settings_descriptor()),
+            pause: PauseMenu::with_settings(crate::menu::settings_descriptor()).with_players(),
+            wardrobe: None,
             settings_menu: SettingsMenu::new(crate::menu::settings_descriptor()),
             chaos_mode: ChaosMode::Normal,
             frame_count: 0,

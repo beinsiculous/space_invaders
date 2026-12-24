@@ -39,13 +39,14 @@ impl SpaceInvadersGame {
             self.players[index].entity = Some(entity);
         }
 
+        self.refresh_actors(ctx);
         self.invaders = spawning::spawn_invaders(ctx.world, &self.sheets);
         self.bunker_blocks = spawning::spawn_bunkers(ctx.world, &self.sheets.butter_bunker);
         self.state = GameState::Playing;
         self.music.restart(ctx, &self.invaders);
-        ctx.emit_room_cue(&RoomCue::identity(PlayerId::P1, "Player 1 — Deion", "#3DFA7E"));
+        ctx.emit_room_cue(&RoomCue::identity(PlayerId::P1, "Player 1 — Wide jar", "#3DFA7E"));
         if self.mode == GameMode::TwoPlayerCoop {
-            ctx.emit_room_cue(&RoomCue::identity(PlayerId::P2, "Player 2 — Cubert", "#F5C451"));
+            ctx.emit_room_cue(&RoomCue::identity(PlayerId::P2, "Player 2 — Narrow jar", "#F5C451"));
         }
     }
 
@@ -121,6 +122,9 @@ impl SpaceInvadersGame {
 
     /// End every burst, splash and hurt still playing or holding.
     pub(crate) fn clear_transient_visuals(&mut self, world: &mut World) {
+        for player in &mut self.players {
+            player.hurt_entity = None;
+        }
         for entity in self.transient_visuals.drain(..) {
             world.remove_entity(&entity).ok();
         }

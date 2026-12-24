@@ -222,7 +222,7 @@ pub(crate) fn slice(harness: &GameHarness<SpaceInvadersGame>, row: usize, column
     harness.game().invaders.iter().find(|invader| invader.row == row && invader.column == column).expect("the slice").entity
 }
 
-/// Where a test's icicle meets a slice of `kind`: the middle of its cell, or the ring's side
+/// Where a test's jet meets a slice of `kind`: the middle of its cell, or the ring's side
 /// of a Bagelgeist, whose middle is its hole.
 pub(crate) fn aim_for(kind: Toasted) -> f32 {
     if kind == Toasted::Bagelgeist { 16.0 } else { kind.spec().sheet.cell.x / 2.0 }

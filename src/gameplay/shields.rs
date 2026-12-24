@@ -48,7 +48,7 @@ impl SpaceInvadersGame {
         }
     }
 
-    /// A glob can already overlap a marching slice when the snowball lands.
+    /// A glob can already overlap a marching slice when the drop lands.
     /// Freezing reuses the same body, so Rapier will not start a new contact.
     pub(super) fn block_enemy_shots(&mut self, ctx: &mut GameContext, collisions: &[CollisionData]) {
         for index in (0..self.shields.len()).rev() {

@@ -25,6 +25,7 @@ pub(crate) enum TitleItem {
     OnePlayer,
     TwoPlayerCoop,
     Achievements,
+    Players,
     Settings,
     Exit,
 }
@@ -34,6 +35,7 @@ pub(crate) const TITLE_ITEMS: &[TitleItem] = &[
     TitleItem::OnePlayer,
     TitleItem::TwoPlayerCoop,
     TitleItem::Achievements,
+    TitleItem::Players,
     TitleItem::Settings,
     TitleItem::Exit,
 ];
@@ -41,6 +43,7 @@ pub(crate) const TITLE_ITEMS: &[TitleItem] = &[
 pub(crate) const TITLE_ITEMS: &[TitleItem] = &[
     TitleItem::OnePlayer,
     TitleItem::TwoPlayerCoop,
+    TitleItem::Players,
     TitleItem::Settings,
     TitleItem::Exit,
 ];
@@ -50,6 +53,7 @@ pub(crate) fn title_label(item: TitleItem) -> &'static str {
         TitleItem::OnePlayer => "1 Player",
         TitleItem::TwoPlayerCoop => "2 Player Co-op",
         TitleItem::Achievements => "Achievements",
+        TitleItem::Players => "Players",
         TitleItem::Settings => "Settings",
         TitleItem::Exit => "Exit",
     }
@@ -65,9 +69,9 @@ pub(crate) fn title_index(item: TitleItem) -> u8 {
 pub(crate) fn mode_hint(mode: ChaosMode) -> &'static str {
     match mode {
         ChaosMode::Normal => "The classic: hold the counter against the Toasted.",
-        ChaosMode::Insane => "Faster march - hold fire for rapid icicles.",
-        ChaosMode::Ridiculous => "Faster enemy fire - Deion fans out five icicles.",
-        ChaosMode::Insiculous => "Fast and relentless - stack five-icicle fans.",
+        ChaosMode::Insane => "Faster march - hold fire for rapid jelly jets.",
+        ChaosMode::Ridiculous => "Faster enemy fire - P1 fans out five jets.",
+        ChaosMode::Insiculous => "Fast and relentless - stack five-jet fans.",
     }
 }
 
@@ -115,6 +119,8 @@ impl SpaceInvadersGame {
                     self.state = GameState::ModeSelect { selection: 0 };
                 }
                 TitleItem::Achievements => self.state = GameState::Achievements,
+                TitleItem::Players if local_confirm => { self.open_players(ctx, engine_core::players_menu::Entry::Title); }
+                TitleItem::Players => {}
                 TitleItem::Settings if local_confirm => {
                     self.settings_menu.open();
                     // From this frame on, so the editor's own shortcuts never act behind it.

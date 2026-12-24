@@ -39,7 +39,7 @@ pub(crate) fn hero_machine(hero: Hero) -> ClipStateMachine {
         (IDLE.to_string(), ClipState::staying(IDLE)),
         (WALK.to_string(), ClipState::staying(WALK)),
     ];
-    let firing = if hero == Hero::Deion { &[FIRE, RAPID, SPREAD][..] } else { &[FIRE][..] };
+    let firing = if hero == Hero::Wide { &[FIRE, RAPID, SPREAD][..] } else { &[FIRE][..] };
     for &clip in firing {
         states.push((clip.to_string(), ClipState::new(clip, OnFinished::Next(IDLE.to_string()))));
     }
@@ -201,7 +201,7 @@ pub(crate) fn spawn_bunkers(world: &mut World, sheet: &SpriteSheet) -> Vec<Bunke
 }
 
 /// The idle and walk envelope stays fixed as the hero turns and shoots.
-/// Detached icicles outside it must never make Deion easier to hit.
+/// Detached jets outside it must never make Wide easier to hit.
 pub(crate) fn spawn_cannon(world: &mut World, sheet: &SpriteSheet, hero: Hero, x: f32) -> EntityId {
     let spec = hero.spec();
     let size = hero.half_envelope() * 2.0;
@@ -209,7 +209,7 @@ pub(crate) fn spawn_cannon(world: &mut World, sheet: &SpriteSheet, hero: Hero, x
     // Each accepted shot owns one cycle. A jam, release or full cap must stop the loop.
     for (name, clip) in &mut animation.clips {
         // The moving projectiles own the flight. Stretch the regrowth poses over
-        // the full cycle so turning never mirrors a second set of airborne icicles.
+        // the full cycle so turning never mirrors a second set of airborne jets.
         let first_recovery = match name.as_str() {
             RAPID => 3,
             SPREAD => 5,

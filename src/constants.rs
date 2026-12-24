@@ -9,20 +9,18 @@
 
 use engine_core::prelude::*;
 
-use crate::art::{half_size, Hero, DEION, BUNKER_CELL};
+use crate::art::{half_size, Hero, WIDE, BUNKER_CELL};
 
 pub(crate) const WIN_W: f32 = 800.0;
 pub(crate) const WIN_H: f32 = 600.0;
 
 // --- the HUD band, the window's top 45 px, in screen pixels from its top ----------------
-// Two text rows above the flyby lane. Row one holds each score with its life icons and
-// the chaos banner between them; row two each streak under its score and one centred
-// transient. No two labels that can show at once share a place.
+// The layout in hud.rs keeps both rows clear of the flyby lane.
 
 pub(crate) const HUD_ROW_ONE: (f32, f32) = (4.0, 20.0);
 pub(crate) const HUD_ROW_TWO: (f32, f32) = (24.0, 40.0);
 pub(crate) const HUD_TEXT_MARGIN: f32 = 12.0;
-pub(crate) const HUD_SCORE_WIDTH: f32 = 120.0;
+pub(crate) const HUD_SCORE_WIDTH: f32 = 105.0;
 pub(crate) const HUD_BANNER_WIDTH: f32 = 220.0;
 pub(crate) const HUD_TRANSIENT_WIDTH: f32 = 240.0;
 pub(crate) const HUD_FONT_SIZE: f32 = 14.0;
@@ -105,7 +103,7 @@ pub(crate) const PLAYER_SPEED: f32 = 420.0;
 pub(crate) const CANNON_SIDE_MARGIN: f32 = 20.0;
 /// Co-op: each cannon starts this far to either side of centre (∓).
 pub(crate) const CANNON_COOP_OFFSET: f32 = 120.0;
-/// Deion's five crest tips in cell order, paired with horizontal speed in pixels per second.
+/// Wide's five crest tips in cell order, paired with horizontal speed in pixels per second.
 pub(crate) const FAN: [(Vec2, f32); 5] = [
     (Vec2::new(13.5, 14.0), -120.0),
     (Vec2::new(20.5, 9.0), -60.0),
@@ -113,15 +111,15 @@ pub(crate) const FAN: [(Vec2, f32); 5] = [
     (Vec2::new(38.5, 1.0), 60.0),
     (Vec2::new(46.5, 6.0), 120.0),
 ];
-/// Cubert's twin volley leaves either side of the muzzle.
+/// Narrow's twin volley leaves either side of the muzzle.
 pub(crate) const TWIN_VOLLEY_OFFSET: f32 = 10.0;
 /// A surviving hit hides the cannon for its `hurt` (4 frames at 100 ms), then it
 /// reappears at its spawn.
 pub(crate) const RESPAWN_SECONDS: f32 = 0.4;
 /// The fleet has landed when a live Toasted's bottom edge reaches this: the top of
-/// Deion's envelope, the taller cannon. It lies above every cannon, so it is the only
+/// Wide's envelope, the taller cannon. It lies above every cannon, so it is the only
 /// landing rule.
-pub(crate) const INVASION_Y: f32 = GROUND_Y + (DEION.bounds.1.y - DEION.bounds.0.y);
+pub(crate) const INVASION_Y: f32 = GROUND_Y + (WIDE.bounds.1.y - WIDE.bounds.0.y);
 
 pub(crate) const STARTING_LIVES: u32 = 3;
 /// Consecutive kill shots (no misses in between) for the streak achievement.
@@ -131,7 +129,7 @@ pub(crate) const SHARPSHOOTER_TARGET: u32 = 10;
 
 pub(crate) const PLAYER_SHOT_SPEED: f32 = 540.0;
 /// A player's shot collides as its centre line, 2 px wide over the drawn height —
-/// classic Invaders' thin shot, narrower than the icicle or snowball it draws.
+/// classic Invaders' thin shot, narrower than the jet or drop it draws.
 pub(crate) const PLAYER_SHOT_COLLIDER_WIDTH: f32 = 2.0;
 pub(crate) const CRUMB_SPEED: f32 = 240.0;
 /// Safety-net auto-despawn for any shot that somehow escapes the culling. Long enough for

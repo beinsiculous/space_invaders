@@ -132,13 +132,13 @@ fn the_song_plays_after_init() {
 }
 
 #[test]
-fn a_fire_plucks_once_on_the_cannons_source_and_a_five_icicle_volley_is_one_fire() {
+fn a_fire_plucks_once_on_the_cannons_source_and_a_five_jet_volley_is_one_fire() {
     let mut harness = settled(GameMode::SinglePlayer, ChaosMode::Ridiculous);
     let cannon = harness.game().players[0].entity.expect("the cannon");
     let before = conductor(&harness);
     step_with(&mut harness, &[press(KeyCode::Space)], &[]);
     assert_eq!(harness.game().music.triggered, ["shot"]);
-    assert_eq!(harness.game().players[0].shots.len(), 5, "five icicles left the crest");
+    assert_eq!(harness.game().players[0].shots.len(), 5, "five jets left the crest");
     step_with(&mut harness, &[release(KeyCode::Space)], &[]);
     assert_eq!(harness.game().music.counts.shots, 1);
     assert!(source_of(&harness, cannon).is_some(), "the cannon's own activation");
@@ -191,7 +191,7 @@ fn a_flyer_strikes_midnight_on_its_own_source_and_leaving_the_screen_ends_it() {
 }
 
 #[test]
-fn a_flyer_busted_by_an_icicle_rings_the_bonus_on_the_games_source() {
+fn a_flyer_busted_by_an_jet_rings_the_bonus_on_the_games_source() {
     let mut harness = settled(GameMode::SinglePlayer, ChaosMode::Normal);
     let before = conductor(&harness);
     let flyer = send_a_flyer(&mut harness);
@@ -221,7 +221,7 @@ fn the_cannons_last_life_ends_its_source() {
 }
 
 #[test]
-fn a_fire_on_the_frame_an_earlier_icicle_lands_plucks_before_the_bust() {
+fn a_fire_on_the_frame_an_earlier_jet_lands_plucks_before_the_bust() {
     let mut harness = settled(GameMode::SinglePlayer, ChaosMode::Insane);
     clear_field(&mut harness, |invader| invader.row == 3 && (invader.column == 4 || invader.column == 0));
     let wraith = slice(&harness, 3, 4);
@@ -231,7 +231,7 @@ fn a_fire_on_the_frame_an_earlier_icicle_lands_plucks_before_the_bust() {
 }
 
 #[test]
-fn two_icicles_landing_in_one_frame_trigger_in_the_cannons_shot_order() {
+fn two_jets_landing_in_one_frame_trigger_in_the_cannons_shot_order() {
     let mut harness = settled(GameMode::SinglePlayer, ChaosMode::Insane);
     clear_field(&mut harness, |invader| (invader.row == 0 && invader.column == 4) || invader.row == 3);
     let (sour_doom, wraith) = (slice(&harness, 0, 4), slice(&harness, 3, 0));

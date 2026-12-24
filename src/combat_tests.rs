@@ -277,7 +277,7 @@ fn freezing_the_final_slice_wins_and_restart_removes_the_ice() {
 }
 
 #[test]
-fn sour_doom_survives_the_first_snowball_and_freezes_on_the_next() {
+fn sour_doom_survives_the_first_drop_and_freezes_on_the_next() {
     let mut harness = harness(GameMode::TwoPlayerCoop, ChaosMode::Normal);
     step_quietly(&mut harness, 2, &[]);
     let target = invader_of(&harness, Toasted::SourDoom).expect("armored slice");

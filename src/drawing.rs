@@ -12,11 +12,26 @@ impl SpaceInvadersGame {
     }
 
     pub(crate) fn draw_ui(&self, ctx: &mut GameContext) {
-        match &self.state {
-            GameState::TitleScreen { selection } => self.draw_title(ctx, *selection),
-            GameState::ModeSelect { selection } => self.draw_mode_select(ctx, *selection),
-            GameState::Achievements => self.draw_achievements(ctx),
-            _ => self.draw_gameplay(ctx),
+        if let Some(wardrobe) = self.wardrobe.as_ref().filter(|wardrobe| wardrobe.is_open()) {
+            wardrobe.draw(ctx, crate::wardrobe::Jar::preview);
+        } else {
+            match &self.state {
+                GameState::TitleScreen { selection } => self.draw_title(ctx, *selection),
+                GameState::ModeSelect { selection } => self.draw_mode_select(ctx, *selection),
+                GameState::Achievements => self.draw_achievements(ctx),
+                _ => self.draw_gameplay(ctx),
+            }
+        }
+        #[cfg(not(feature = "editor"))]
+        {
+            use engine_core::players_menu::{route_page_tab, TabUse};
+            // Both keyboard layouts also drive a solo match.
+            let controls = if matches!(self.state, GameState::Playing | GameState::GameOver { .. }) {
+                TabUse::Actions(&[PlayerId::P1, PlayerId::P2])
+            } else {
+                TabUse::Menu
+            };
+            route_page_tab(ctx, &self.settings_menu, &self.pause, controls);
         }
     }
 
@@ -27,7 +42,10 @@ impl SpaceInvadersGame {
         let panel = layout.panel;
         let mut y = panel.begin(ctx.ui, &style);
         for (i, &item) in TITLE_ITEMS.iter().enumerate() {
-            y = panel.item(ctx.ui, y, title_label(item), i as u8 == selection, &style);
+            let label = if item == crate::menu::TitleItem::Players {
+                ctx.strings.tr_or("players.title", title_label(item))
+            } else { title_label(item) };
+            y = panel.item(ctx.ui, y, label, i as u8 == selection, &style);
         }
         panel.hint(ctx.ui, "W/S or D-Pad navigate - SPACE/ENTER, (A), or click confirm", &style);
         if self.settings_menu.is_open() {
@@ -47,7 +65,7 @@ impl SpaceInvadersGame {
         panel.hint(
             ctx.ui,
             if self.mode == GameMode::TwoPlayerCoop && selection == 0 {
-                "Cubert freezes toast into shields. Shoot through them!"
+                "P2 freezes toast into shields. Shoot through them!"
             } else {
                 mode_hint(ChaosMode::ALL[selection as usize % ChaosMode::ALL.len()])
             },
@@ -136,6 +154,14 @@ impl SpaceInvadersGame {
         if layout.scale == 0.0 {
             return;
         }
+        if let [wide, narrow] = &self.players[..] {
+            let markers = hud::seat_markers([wide.x, narrow.x]);
+            for (label, bounds) in ["P1", "P2"].into_iter().zip(markers) {
+                let size = 16.0 * layout.scale;
+                let marker = layout.place(bounds);
+                ctx.ui.label_in_bounds_styled(label, marker, TextAlign::Center, HUD_TEXT_COLOR, size, 0.0);
+            }
+        }
         let icon_sheet = &self.sheets.life_icon;
         for (player, state) in self.players.iter().enumerate() {
             let score = match self.mode {
@@ -146,8 +172,12 @@ impl SpaceInvadersGame {
             if state.shot_streak >= 3 {
                 draw_in_slot(ctx, &layout, Slot::Streak { player }, &format!("STREAK x{}", state.shot_streak), HUD_TEXT_COLOR);
             }
+            if let Some(name) = self.wardrobe.as_ref().and_then(|wardrobe| wardrobe.label(player)) {
+                draw_in_slot(ctx, &layout, Slot::Name { player }, &name, HUD_TEXT_COLOR);
+            }
+            let icon = self.wardrobe.as_ref().map_or(state.hero.spec().life_icon_clip, |wardrobe| wardrobe.equipped(player).icon(player));
             if let Some(frame) = icon_sheet.clips.iter()
-                .find(|(name, _)| name == state.hero.spec().life_icon_clip)
+                .find(|(name, _)| name == icon)
                 .and_then(|(_, clip)| clip.frame_indices.first())
             {
                 let region = icon_sheet.grid.uv_rect(*frame);
@@ -187,7 +217,10 @@ const HUD_TEXT_COLOR: Color = Color::new(0.96, 0.92, 0.84, 1.0);
 /// Draw `text` in `slot`'s box, aligned as the slot reads.
 fn draw_in_slot(ctx: &mut GameContext, layout: &HudLayout, slot: Slot, text: &str, color: Color) {
     let bounds = layout.place(hud::slot_box(slot));
-    ctx.ui.label_in_bounds_styled(text, bounds, hud::slot_alignment(slot), color, HUD_FONT_SIZE * layout.scale, 0.0);
+    let size = HUD_FONT_SIZE * layout.scale;
+    let width = ctx.ui.measure_text_styled(text, size).x;
+    let fitted = size * (bounds.width / width.max(1.0)).min(1.0);
+    ctx.ui.label_in_bounds_styled(text, bounds, hud::slot_alignment(slot), color, fitted, 0.0);
 }
 
 /// What the transient slot says. A jam reads as the jammed player's own complaint solo,
