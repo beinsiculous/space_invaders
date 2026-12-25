@@ -445,6 +445,9 @@ fn editor_stop_then_play_runs_two_clean_coop_cycles() {
         tap(&mut harness, KeyCode::ArrowDown);
         tap(&mut harness, KeyCode::Enter);
         tap(&mut harness, KeyCode::Enter);
+        harness.steps(2, FRAME);
+        assert!(matches!(harness.game().inner().state, GameState::LevelCard { .. }), "cycle {cycle} opened level card");
+        tap(&mut harness, KeyCode::Enter);
         harness.steps(4, FRAME);
         assert_eq!(harness.game().inner().state, GameState::Playing, "cycle {cycle} entered match");
         assert_eq!(harness.game().inner().players.len(), 2, "cycle {cycle} spawned two cannons");

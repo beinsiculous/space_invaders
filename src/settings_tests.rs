@@ -30,7 +30,7 @@ fn booted_in(directory: &std::path::Path) -> Harness {
 fn start_two_player_match(harness: &mut Harness) {
     harness.context(|game, ctx| {
         game.mode = GameMode::TwoPlayerCoop;
-        game.start_game(ctx);
+        game.start_level_immediately(ctx, crate::levels::LEVEL_WHITE_BREAD);
     });
     harness.step(FRAME, &[]);
 }
@@ -208,7 +208,7 @@ fn f1_pressed_inside_settings_leaves_the_collider_overlay_alone() {
 fn start_one_player_match(harness: &mut Harness) {
     harness.context(|game, ctx| {
         game.mode = GameMode::SinglePlayer;
-        game.start_game(ctx);
+        game.start_level_immediately(ctx, crate::levels::LEVEL_WHITE_BREAD);
     });
     harness.step(FRAME, &[]);
 }

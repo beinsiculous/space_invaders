@@ -30,6 +30,7 @@ fn a_match_starts_steers_pauses_resumes_and_restarts_by_touch_alone() {
                     0,
                 )
             },
+            |_, ctx| crate::level_card::level_card_panel(ctx.game_ui_bounds()).center(),
         ],
         in_a_match: |game| game.state == GameState::Playing,
         pause: |game| &game.pause,
@@ -60,6 +61,9 @@ fn players_can_try_a_lid_at_the_title_and_equip_it_in_a_paused_match_by_touch() 
         assert!(!harness.game().wardrobe.as_ref().unwrap().is_open());
 
         tap_row(&mut harness, "1 Player");
+        harness.tap_control(GameAction::Action1);
+        harness.steps(3, FRAME);
+        assert!(matches!(harness.game().state, GameState::LevelCard { .. }));
         harness.tap_control(GameAction::Action1);
         harness.steps(3, FRAME);
         assert_eq!(harness.game().state, GameState::Playing);
@@ -119,6 +123,8 @@ fn the_touch_pad_and_a_guest_can_move_and_fire_their_own_jars() {
     tap_row(&mut harness, "Co-op (P2 on pad or keys)");
     harness.tap_control(GameAction::Action1);
     harness.steps(3, FRAME);
+    harness.tap_control(GameAction::Action1);
+    harness.steps(3, FRAME);
     let position = |game: &SpaceInvadersGame| [game.players[0].x, game.players[1].x];
     let [first, second] = position(harness.game());
     harness.tap_control(GameAction::MoveLeft);
@@ -173,9 +179,10 @@ fn portrait_phone_score_stays_at_least_twelve_css_px_inside_the_hud_band() {
     run.context(|game, _| game.notice = Some((Notice::SaucerBonus(100), 1.0)));
     run.steps(2, FRAME);
     let banner = ChaosTheme::for_mode(ChaosMode::Insane).banner_text.expect("Insane banner");
+    let expected_banner = format!("L1/7 {banner}");
     assert!(run.draws_text("SAUCER +100"), "active notice renders on phone");
-    assert!(!run.draws_text(banner), "chaos banner yields while a notice is active");
+    assert!(!run.draws_text(&expected_banner), "chaos banner yields while a notice is active");
     run.context(|game, _| game.notice = None);
     run.steps(2, FRAME);
-    assert!(run.draws_text(banner), "chaos banner returns once the notice clears");
+    assert!(run.draws_text(&expected_banner), "chaos banner returns once the notice clears");
 }

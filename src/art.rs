@@ -9,6 +9,7 @@
 use engine_core::prelude::*;
 
 const TOASTED_CELL: Vec2 = Vec2::new(64.0, 64.0);
+const STAY_PUFFT_CELL: Vec2 = Vec2::new(128.0, 96.0);
 const SAUCER_CELL: Vec2 = Vec2::new(96.0, 80.0);
 const HERO_CELL: Vec2 = Vec2::new(64.0, 64.0);
 const SHOT_CELL: Vec2 = Vec2::new(16.0, 16.0);
@@ -47,6 +48,24 @@ pub(crate) const PLAIN_WRAITH: SheetSpec = SheetSpec {
     path: "sprites/ai_plain_wraith.png",
     cell: TOASTED_CELL,
     bounds: (Vec2::new(14.0, 10.0), Vec2::new(49.0, 55.0)),
+};
+/// Toaster pastry ghost: union of `march` and `jump` frames, 34 x 48.
+pub(crate) const POPTERGEIST: SheetSpec = SheetSpec {
+    path: "sprites/ai_poptergeist.png",
+    cell: TOASTED_CELL,
+    bounds: (Vec2::new(14.0, 7.0), Vec2::new(48.0, 55.0)),
+};
+/// French toast ghost: `march` frames' union, 32 x 46.
+pub(crate) const PAIN_PERDU: SheetSpec = SheetSpec {
+    path: "sprites/ai_pain_perdu.png",
+    cell: TOASTED_CELL,
+    bounds: (Vec2::new(15.0, 10.0), Vec2::new(47.0, 56.0)),
+};
+/// Finale boss croissant: `march` and `attack` frames' union, 105 x 69.
+pub(crate) const STAY_PUFFT: SheetSpec = SheetSpec {
+    path: "sprites/ai_stay_pufft.png",
+    cell: STAY_PUFFT_CELL,
+    bounds: (Vec2::new(10.0, 13.0), Vec2::new(115.0, 82.0)),
 };
 
 /// The columns of Bagelgeist's cell its hole spans at its widest, in every `march`
@@ -158,6 +177,8 @@ pub(crate) const LIFE_ICON: SheetSpec = SheetSpec {
 // --- the clip names the game types ------------------------------------------------------
 
 pub(crate) const MARCH: &str = "march";
+pub(crate) const JUMP: &str = "jump";
+pub(crate) const ATTACK: &str = "attack";
 pub(crate) const HURT: &str = "hurt";
 pub(crate) const FLY: &str = "fly";
 pub(crate) const IDLE: &str = "idle";
@@ -185,10 +206,13 @@ pub(crate) const LIFE_ICON_NARROW: &str = "strawberry_narrow";
 pub(crate) const COUNTERTOP_DEPTH: f32 = -2.0;
 pub(crate) const BUNKER_DEPTH: f32 = -1.0;
 pub(crate) const JAM_GLOB_DEPTH: f32 = -0.60;
-pub(crate) const PLAIN_WRAITH_DEPTH: f32 = -0.50;
-pub(crate) const RYE_I_P_DEPTH: f32 = -0.45;
-pub(crate) const BAGELGEIST_DEPTH: f32 = -0.40;
-pub(crate) const SOUR_DOOM_DEPTH: f32 = -0.35;
+pub(crate) const PLAIN_WRAITH_DEPTH: f32 = -0.56;
+pub(crate) const RYE_I_P_DEPTH: f32 = -0.52;
+pub(crate) const BAGELGEIST_DEPTH: f32 = -0.48;
+pub(crate) const SOUR_DOOM_DEPTH: f32 = -0.44;
+pub(crate) const POPTERGEIST_DEPTH: f32 = -0.40;
+pub(crate) const PAIN_PERDU_DEPTH: f32 = -0.36;
+pub(crate) const STAY_PUFFT_DEPTH: f32 = -0.32;
 pub(crate) const SAUCER_DEPTH: f32 = -0.30;
 pub(crate) const JAMMER_DEPTH: f32 = -0.25;
 pub(crate) const WIDE_DEPTH: f32 = -0.20;
@@ -216,13 +240,16 @@ pub(crate) const ICE_WATER_COLOR: Vec4 = rgb(0x29D1EA);
 
 // --- the roster -------------------------------------------------------------------------
 
-/// The four kinds of Toasted in the formation, top row first.
+/// All seven Toasted kinds across the six bread stages and Stay Pufft finale.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Toasted {
     SourDoom,
     Bagelgeist,
     RyeIP,
     PlainWraith,
+    Poptergeist,
+    PainPerdu,
+    StayPufft,
 }
 
 /// What one kind of Toasted is: the sheet it marches on and its depth, what it pays,
@@ -252,8 +279,21 @@ const PLAIN_WRAITH_SPEC: ToastedSpec = ToastedSpec {
     sheet: &PLAIN_WRAITH, depth: PLAIN_WRAITH_DEPTH, points: 10, hits: 1,
     burst_color: PLAIN_CRUMB_COLOR, name: "Plain Wraith",
 };
+const POPTERGEIST_SPEC: ToastedSpec = ToastedSpec {
+    sheet: &POPTERGEIST, depth: POPTERGEIST_DEPTH, points: 25, hits: 1,
+    burst_color: TOAST_CRUST_COLOR, name: "Poptergeist",
+};
+const PAIN_PERDU_SPEC: ToastedSpec = ToastedSpec {
+    sheet: &PAIN_PERDU, depth: PAIN_PERDU_DEPTH, points: 30, hits: 2,
+    burst_color: TOAST_CRUST_COLOR, name: "Pain Perdu",
+};
+const STAY_PUFFT_SPEC: ToastedSpec = ToastedSpec {
+    sheet: &STAY_PUFFT, depth: STAY_PUFFT_DEPTH, points: 500, hits: 24,
+    burst_color: PLAIN_CRUMB_COLOR, name: "Stay Pufft",
+};
 
-/// The formation's rows, top to bottom: the roster by row.
+/// The four original formation kinds that carry a `frozen` sidecar clip.
+#[cfg(test)]
 pub(crate) const ROSTER: [Toasted; 4] =
     [Toasted::SourDoom, Toasted::Bagelgeist, Toasted::RyeIP, Toasted::PlainWraith];
 
@@ -264,10 +304,25 @@ impl Toasted {
             Toasted::Bagelgeist => &BAGELGEIST_SPEC,
             Toasted::RyeIP => &RYE_I_P_SPEC,
             Toasted::PlainWraith => &PLAIN_WRAITH_SPEC,
+            Toasted::Poptergeist => &POPTERGEIST_SPEC,
+            Toasted::PainPerdu => &PAIN_PERDU_SPEC,
+            Toasted::StayPufft => &STAY_PUFFT_SPEC,
         }
     }
 
-    /// The kind marching in formation `row`; a row past the roster is its last kind.
+    pub(crate) fn has_frozen_clip(self) -> bool {
+        matches!(
+            self,
+            Toasted::SourDoom | Toasted::Bagelgeist | Toasted::RyeIP | Toasted::PlainWraith
+        )
+    }
+
+    pub(crate) fn has_hurt_clip(self) -> bool {
+        self == Toasted::SourDoom
+    }
+
+    /// The kind marching in classic formation `row`; a row past the roster is its last kind.
+    #[cfg(test)]
     pub(crate) fn for_row(row: usize) -> Toasted {
         ROSTER[row.min(ROSTER.len() - 1)]
     }

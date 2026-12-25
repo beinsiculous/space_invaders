@@ -23,6 +23,10 @@ mod gameplay_tests;
 #[cfg(test)]
 mod flow_tests;
 mod hud;
+mod level_card;
+mod levels;
+#[cfg(test)]
+mod levels_tests;
 mod menu;
 mod music;
 #[cfg(test)]
@@ -111,6 +115,9 @@ impl Game for SpaceInvadersGame {
             (&mut sheets.bagelgeist, &BAGELGEIST),
             (&mut sheets.rye_i_p, &RYE_I_P),
             (&mut sheets.plain_wraith, &PLAIN_WRAITH),
+            (&mut sheets.poptergeist, &POPTERGEIST),
+            (&mut sheets.pain_perdu, &PAIN_PERDU),
+            (&mut sheets.stay_pufft, &STAY_PUFFT),
             (&mut sheets.saucer, &SAUCER),
             (&mut sheets.jammer, &JAMMER),
             (&mut sheets.wide, &WIDE),
@@ -153,6 +160,7 @@ impl Game for SpaceInvadersGame {
                 GameState::TitleScreen { selection } => self.update_title_input(ctx, selection),
                 GameState::ModeSelect { selection } => self.update_mode_select_input(ctx, selection),
                 GameState::Achievements => self.update_achievements_input(ctx),
+                GameState::LevelCard { seconds_left } => self.update_level_card(ctx, seconds_left),
                 _ => self.update_gameplay(ctx),
             }
         }
@@ -180,6 +188,9 @@ impl Game for SpaceInvadersGame {
         self.players = vec![PlayerState::fresh(Hero::Wide, 0.0)];
         self.march_dir = 1.0;
         self.formation_offset = Vec2::ZERO;
+        self.current_level = 0;
+        self.bounce_count = 0;
+        self.boss = None;
         self.state = GameState::TitleScreen { selection: 0 };
     }
 }

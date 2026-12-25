@@ -55,7 +55,8 @@ impl SpaceInvadersGame {
         if self.invaders.is_empty() {
             return;
         }
-        if hash_f32(self.frame_count) >= invader_fire_rate(self.chaos_mode) * ctx.delta_time {
+        let rate = invader_fire_rate(self.chaos_mode) * crate::levels::level_def(self.current_level).fire_rate_mult;
+        if hash_f32(self.frame_count) >= rate * ctx.delta_time {
             return;
         }
 
@@ -157,13 +158,23 @@ impl SpaceInvadersGame {
         }
     }
 
-    /// Cannon `index`'s shot struck the Toasted at `target`. A Sour-Doom with a hit to
-    /// spare winces through `hurt`. A finishing shot scores whether it freezes or busts.
+    /// Cannon `index`'s shot struck the Toasted at `target`. Multi-hit foes absorb
+    /// non-fatal hits (Sour-Doom winces through `hurt`, Stay Pufft flashes white).
+    /// A finishing shot scores whether it freezes or busts; Stay Pufft never freezes.
     fn strike_invader(&mut self, ctx: &mut GameContext, index: usize, target: usize, shot: EntityId) -> ShotOutcome {
         if self.invaders[target].hits_left > 1 {
             self.invaders[target].hits_left -= 1;
-            set_clip_state(ctx.world, self.invaders[target].entity, HURT);
-            self.music.play(ctx, Moment::Singe(self.invaders[target].entity));
+            let entity = self.invaders[target].entity;
+            let kind = self.invaders[target].kind;
+            if kind.has_hurt_clip() {
+                set_clip_state(ctx.world, entity, HURT);
+            }
+            if kind == Toasted::StayPufft {
+                if let Some(boss) = &mut self.boss {
+                    boss.trigger_hit_flash();
+                }
+            }
+            self.music.play(ctx, Moment::Singe(entity));
             if let Some(position) = entity_position(ctx.world, shot) {
                 self.spawn_ice_burst(ctx.world, position);
             }
@@ -171,7 +182,7 @@ impl SpaceInvadersGame {
         }
 
         let invader = self.invaders.remove(target);
-        if self.players[index].hero == Hero::Narrow {
+        if self.players[index].hero == Hero::Narrow && invader.kind != Toasted::StayPufft {
             self.freeze_slice(ctx, index, invader);
         } else {
             self.bust_slice(ctx, index, invader);
@@ -264,11 +275,17 @@ impl SpaceInvadersGame {
             let hero = self.players[index].hero;
             for &mine in &self.players[index].shots {
                 let Some(my_position) = entity_position(ctx.world, mine) else { continue };
-                let horizontal_speed = self.physics.get_body_velocity(mine)
-                    .map_or(0.0, |(velocity, _)| velocity.x.abs());
+                let my_velocity = self.physics.get_body_velocity(mine)
+                    .map_or(Vec2::new(0.0, PLAYER_SHOT_SPEED), |(velocity, _)| velocity);
                 let crossing = self.enemy_shots.iter().find(|theirs| {
-                    let speed = if theirs.kind == EnemyShotKind::JamGlob { JAM_GLOB_SPEED } else { CRUMB_SPEED };
-                    let closing = Vec2::new(horizontal_speed, PLAYER_SHOT_SPEED + speed);
+                    let fallback_speed = if theirs.kind == EnemyShotKind::JamGlob {
+                        JAM_GLOB_SPEED
+                    } else {
+                        CRUMB_SPEED
+                    };
+                    let their_velocity = self.physics.get_body_velocity(theirs.entity)
+                        .map_or(Vec2::new(0.0, -fallback_speed), |(velocity, _)| velocity);
+                    let closing = (my_velocity - their_velocity).abs();
                     let my_half = player_shot_half_collider(hero) + closing * (ctx.delta_time / 2.0);
                     let their_spec = theirs.kind.sheet();
                     cancelled.iter().all(|&(_, _, taken)| taken != theirs.entity)
@@ -313,14 +330,24 @@ impl SpaceInvadersGame {
         }
     }
 
-    /// Victory the moment the last Toasted is busted.
+    /// Sole owner of wave progression and finale victory. Defeat resolved earlier in
+    /// the same frame always takes precedence via the `Playing` and `coop_defeated` checks.
     pub(crate) fn check_win_condition(&mut self, ctx: &mut GameContext) {
-        if self.state == GameState::Playing && self.invaders.is_empty() {
-            self.music.play(ctx, Moment::Clear);
-            ctx.emit_room_cue(&RoomCue::haptic(PlayerId::P1, "score"));
-            if self.mode == GameMode::TwoPlayerCoop {
-                ctx.emit_room_cue(&RoomCue::haptic(PlayerId::P2, "score"));
-            }
+        let lives: Vec<u32> = self.players.iter().map(|player| player.lives).collect();
+        if self.state != GameState::Playing
+            || super::players::coop_defeated(&lives)
+            || !self.invaders.is_empty()
+        {
+            return;
+        }
+        self.music.play(ctx, Moment::Clear);
+        ctx.emit_room_cue(&RoomCue::haptic(PlayerId::P1, "score"));
+        if self.mode == GameMode::TwoPlayerCoop {
+            ctx.emit_room_cue(&RoomCue::haptic(PlayerId::P2, "score"));
+        }
+        if self.current_level + 1 < crate::levels::LEVEL_COUNT {
+            self.advance_to_next_level(ctx);
+        } else {
             self.unlock_win_achievements(ctx);
             self.finish_game(ctx, true);
         }

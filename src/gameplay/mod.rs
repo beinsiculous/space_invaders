@@ -3,6 +3,7 @@
 //! (`bunkers`), the flyby lane (`flyers`), the cannons (`players`) and the match
 //! lifecycle (`flow`).
 
+mod boss;
 mod bunkers;
 mod combat;
 mod flow;
@@ -10,6 +11,8 @@ mod flyers;
 mod formation;
 mod players;
 mod shields;
+
+pub(crate) use boss::{boss_max_hp, BossState, STAY_PUFFT_CELL_Y};
 
 #[cfg(test)]
 pub(crate) use bunkers::{lose_block, Chip};
@@ -61,7 +64,7 @@ impl SpaceInvadersGame {
             }
             ctx.time_scale = self.pause.time_scale();
             match action {
-                PauseAction::Restart => { self.start_game(ctx); return; }
+                PauseAction::Restart => { self.restart_match(ctx); return; }
                 PauseAction::QuitToTitle => { self.reset_to_title(ctx.world); return; }
                 PauseAction::ExitGame => { ctx.request_exit(); return; }
                 // Skip the rest of the frame so the resuming keypress can't leak into
@@ -97,22 +100,30 @@ impl SpaceInvadersGame {
         if self.state == GameState::Playing {
             self.tick_notice(ctx.delta_time);
             self.update_firing(ctx);
-            self.update_flyer(ctx);
-            self.shatter_marchers(ctx);
-            self.update_invader_fire(ctx);
-            self.march_formation(ctx);
+            if self.is_boss_level() {
+                self.update_boss(ctx);
+            } else {
+                self.update_flyer(ctx);
+                self.shatter_marchers(ctx);
+                self.update_invader_fire(ctx);
+                self.march_formation(ctx);
+            }
             self.resolve_player_shots(ctx, &collisions);
-            self.check_flyer_hit(ctx, &collisions);
-            self.block_enemy_shots(ctx, &collisions);
+            if !self.is_boss_level() {
+                self.check_flyer_hit(ctx, &collisions);
+                self.block_enemy_shots(ctx, &collisions);
+            }
             self.resolve_enemy_shots(ctx, &collisions);
             self.cancel_crossing_shots(ctx);
             self.cull_stray_shots(ctx);
-            self.check_invasion(ctx);
+            if !self.is_boss_level() {
+                self.check_invasion(ctx);
+            }
             self.check_win_condition(ctx);
         }
         // A frame that ended the match has put the fleet at rest behind the panel; a dip
         // written after it would be drawn there with no beat under it.
-        if self.state == GameState::Playing {
+        if self.state == GameState::Playing && !self.is_boss_level() {
             self.music.bob(ctx, &self.invaders);
         }
 
@@ -145,7 +156,10 @@ impl SpaceInvadersGame {
     /// Gameplay sprites only show in a match (playing or game over); the countertop stays
     /// up under the menus. A cannon waiting out a surviving hit is hidden.
     pub(crate) fn update_entity_visibility(&self, ctx: &mut GameContext) {
-        let in_match = matches!(self.state, GameState::Playing | GameState::GameOver { .. });
+        let in_match = matches!(
+            self.state,
+            GameState::LevelCard { .. } | GameState::Playing | GameState::GameOver { .. }
+        );
         let entities: Vec<EntityId> = self.invaders.iter().map(|invader| invader.entity)
             .chain(self.shields.iter().map(|shield| shield.entity))
             .chain(self.flyer.as_ref().map(|flyer| flyer.entity))

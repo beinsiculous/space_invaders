@@ -14,10 +14,19 @@ impl SpaceInvadersGame {
         self.physics.set_kinematic_target(slice.entity, position, 0.0);
         if let Some(sprite) = ctx.world.get_mut::<Sprite>(slice.entity) {
             sprite.offset = spec.sheet.sprite_offset();
+            sprite.color = if slice.kind.has_frozen_clip() {
+                Vec4::ONE
+            } else {
+                Vec4::new(0.62, 0.90, 1.0, 1.0)
+            };
         }
         // A frozen Sour-Doom keeps its entity after the singe ends.
         ctx.sources.end(slice.entity, ctx.audio);
-        set_clip_state(ctx.world, slice.entity, FROZEN);
+        if slice.kind.has_frozen_clip() {
+            set_clip_state(ctx.world, slice.entity, FROZEN);
+        } else if let Some(animation) = ctx.world.get_mut::<SpriteAnimation>(slice.entity) {
+            animation.playing = false;
+        }
         self.shields.push(IceShield {
             entity: slice.entity,
             owner,

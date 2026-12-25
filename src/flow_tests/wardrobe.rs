@@ -70,6 +70,8 @@ fn a_fresh_title_can_dress_the_second_jar_before_coop_is_selected() {
     game.tap(Enter);
     assert_eq!(game.game().mode, GameMode::TwoPlayerCoop);
     game.tap(Enter);
+    assert!(matches!(game.game().state, GameState::LevelCard { .. }));
+    game.tap(Enter);
     assert_eq!(game.game().state, GameState::Playing);
     let jars = &game.game().sheets;
     assert_eq!(game.game().players.len(), 2);
@@ -168,7 +170,7 @@ fn both_jars_keep_their_lids_through_a_hit_and_restart() {
             game.world().get::<Sprite>(entity).unwrap().texture_handle,
             current
         );
-        game.context(|game, ctx| game.start_game(ctx));
+        game.context(|game, ctx| game.restart_match(ctx));
         let fresh = cannon(&game, index);
         assert_eq!(
             game.world().get::<Sprite>(fresh).unwrap().texture_handle,
@@ -189,7 +191,7 @@ fn matching_outfits_leave_both_cannons_and_their_shots_on_the_same_paths() {
             // Enemy rolls depend on the frame count, including ticks spent at pause.
             game.context(|game, ctx| {
                 game.frame_count = 0;
-                game.start_game(ctx);
+                game.restart_match(ctx);
             });
             let mut trace = Vec::new();
             for tick in 0..48 {
@@ -310,7 +312,11 @@ fn last_life_keeps_the_lid_on_the_held_pose_until_an_explicit_change() {
 fn gear_changes_leave_the_device_scores_and_win_achievements_intact() {
     use crate::achievements::{CLEAR_NORMAL, LAST_STAND, PERFECT_NORMAL, UFO_HUNTER};
     for last_stand in [false, true] {
-        let mut game = harness(GameMode::TwoPlayerCoop, ChaosMode::Normal);
+        let mut game = harness_at_level(
+            GameMode::TwoPlayerCoop,
+            ChaosMode::Normal,
+            crate::levels::LEVEL_STAY_PUFFT,
+        );
         game.context(|game, ctx| {
             ctx.achievements.unlock(UFO_HUNTER);
             assert!(ctx.scores.submit("single", 1234));

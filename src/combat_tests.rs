@@ -18,7 +18,7 @@ fn invader_of(harness: &GameHarness<SpaceInvadersGame>, kind: Toasted) -> Option
 /// A bagel in row 1 with its Sour-Doom straight above, alone on the counter and marching
 /// `direction` at the thinned fleet's pace.
 fn bagel_under_sour_doom(mode: GameMode, direction: f32) -> GameHarness<SpaceInvadersGame> {
-    let mut harness = harness(mode, ChaosMode::Insane);
+    let mut harness = harness_classic_mixed(mode, ChaosMode::Insane);
     clear_field(&mut harness, |invader| invader.row <= 1 && invader.column == 4);
     harness.context(|game, _| game.march_dir = direction);
     step_quietly(&mut harness, 3, &[]);
@@ -58,7 +58,7 @@ fn a_shot_through_the_hole_passes_the_bagel_at_the_fastest_march_both_ways_with_
 /// that passed the bagel strikes the Sour-Doom a 7 px gap above it.
 #[test]
 fn a_shot_through_the_hole_goes_on_to_strike_the_sour_doom_above() {
-    let mut harness = harness(GameMode::SinglePlayer, ChaosMode::Normal);
+    let mut harness = harness_classic_mixed(GameMode::SinglePlayer, ChaosMode::Normal);
     clear_field(&mut harness, |invader| invader.row <= 1);
     step_quietly(&mut harness, 3, &[]);
     let bagel = harness.game().invaders.iter()
@@ -87,7 +87,11 @@ fn a_shot_into_the_ring_busts_the_bagel() {
 
 #[test]
 fn sour_doom_absorbs_its_first_hit_without_touching_the_streak_and_pays_on_its_second() {
-    let mut harness = harness(GameMode::SinglePlayer, ChaosMode::Normal);
+    let mut harness = harness_at_level(
+        GameMode::SinglePlayer,
+        ChaosMode::Normal,
+        crate::levels::LEVEL_SOURDOUGH,
+    );
     clear_field(&mut harness, |invader| invader.row == 0 && invader.column == 0);
     harness.context(|game, _| game.players[0].shot_streak = 5);
     let sour_doom = invader_of(&harness, Toasted::SourDoom).expect("a Sour-Doom");
@@ -105,7 +109,8 @@ fn sour_doom_absorbs_its_first_hit_without_touching_the_streak_and_pays_on_its_s
     shoot_into(&mut harness, 0, Target::Invader(sour_doom), 32.0);
     step_quietly(&mut harness, 3, &[]);
     let game = harness.game();
-    assert!(game.invaders.is_empty());
+    assert!(matches!(game.state, GameState::LevelCard { .. }));
+    assert_eq!(game.current_level, crate::levels::LEVEL_TOASTER_PASTRIES);
     assert_eq!(game.players[0].score, 30);
     assert_eq!(game.players[0].shot_streak, 6);
 }
@@ -266,19 +271,35 @@ fn ice_stops_a_crumb_or_glob_then_disappears() {
 }
 
 #[test]
-fn freezing_the_final_slice_wins_and_restart_removes_the_ice() {
+fn freezing_the_final_slice_advances_the_wave_and_restart_removes_the_ice() {
     let mut harness = harness(GameMode::TwoPlayerCoop, ChaosMode::Normal);
     clear_field(&mut harness, |slice| slice.row == 3 && slice.column == 4);
-    let shield = freeze_bottom_slice(&mut harness);
-    assert_eq!(harness.game().state, GameState::GameOver { won: true });
+    step_quietly(&mut harness, 2, &[]);
+    let bottom = harness
+        .game()
+        .invaders
+        .iter()
+        .find(|slice| slice.row == 3 && slice.column == 4)
+        .expect("bottom slice")
+        .entity;
+    shoot_into(&mut harness, 1, Target::Invader(bottom), 32.0);
+    step_quietly(&mut harness, 2, &[]);
+    assert!(matches!(harness.game().state, GameState::LevelCard { .. }));
+    assert_eq!(harness.game().current_level, crate::levels::LEVEL_RYE);
+    assert!(harness.game().shields.is_empty());
+    assert!(!harness.world().entities().contains(&bottom));
     harness.context(|game, ctx| game.start_game(ctx));
     assert!(harness.game().shields.is_empty());
-    assert!(!harness.world().entities().contains(&shield));
+    assert_eq!(harness.game().current_level, crate::levels::LEVEL_WHITE_BREAD);
 }
 
 #[test]
 fn sour_doom_survives_the_first_drop_and_freezes_on_the_next() {
-    let mut harness = harness(GameMode::TwoPlayerCoop, ChaosMode::Normal);
+    let mut harness = harness_at_level(
+        GameMode::TwoPlayerCoop,
+        ChaosMode::Normal,
+        crate::levels::LEVEL_SOURDOUGH,
+    );
     step_quietly(&mut harness, 2, &[]);
     let target = invader_of(&harness, Toasted::SourDoom).expect("armored slice");
     shoot_into(&mut harness, 1, Target::Invader(target), 32.0);

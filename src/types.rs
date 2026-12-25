@@ -8,6 +8,7 @@ pub(crate) enum GameState {
     TitleScreen { selection: u8 },
     ModeSelect { selection: u8 },
     Achievements,
+    LevelCard { seconds_left: f32 },
     Playing,
     GameOver { won: bool },
 }
@@ -223,6 +224,9 @@ pub(crate) struct Sheets {
     pub(crate) bagelgeist: SpriteSheet,
     pub(crate) rye_i_p: SpriteSheet,
     pub(crate) plain_wraith: SpriteSheet,
+    pub(crate) poptergeist: SpriteSheet,
+    pub(crate) pain_perdu: SpriteSheet,
+    pub(crate) stay_pufft: SpriteSheet,
     pub(crate) saucer: SpriteSheet,
     pub(crate) jammer: SpriteSheet,
     pub(crate) wide: SpriteSheet,
@@ -247,6 +251,9 @@ impl Sheets {
             Toasted::Bagelgeist => &self.bagelgeist,
             Toasted::RyeIP => &self.rye_i_p,
             Toasted::PlainWraith => &self.plain_wraith,
+            Toasted::Poptergeist => &self.poptergeist,
+            Toasted::PainPerdu => &self.pain_perdu,
+            Toasted::StayPufft => &self.stay_pufft,
         }
     }
 
@@ -287,6 +294,9 @@ impl Default for Sheets {
             bagelgeist: SpriteSheet::placeholder(),
             rye_i_p: SpriteSheet::placeholder(),
             plain_wraith: SpriteSheet::placeholder(),
+            poptergeist: SpriteSheet::placeholder(),
+            pain_perdu: SpriteSheet::placeholder(),
+            stay_pufft: SpriteSheet::placeholder(),
             saucer: SpriteSheet::placeholder(),
             jammer: SpriteSheet::placeholder(),
             wide: SpriteSheet::placeholder(),
@@ -348,6 +358,12 @@ pub struct SpaceInvadersGame {
     pub(crate) march_dir: f32,
     /// Formation displacement from the spawn layout (march + descents).
     pub(crate) formation_offset: Vec2,
+    /// Zero-based index into `levels::LEVELS` (0..=6).
+    pub(crate) current_level: usize,
+    /// Wall bounces completed on the active bread wave (drives Poptergeist pop-up).
+    pub(crate) bounce_count: u32,
+    /// Active Stay Pufft finale boss state (`Some` only on Level 7).
+    pub(crate) boss: Option<crate::gameplay::BossState>,
 
     /// F1 toggles magenta collider outlines over the sprites.
     pub(crate) debug_colliders: bool,
@@ -384,6 +400,9 @@ impl Default for SpaceInvadersGame {
             frame_count: 0,
             march_dir: 1.0,
             formation_offset: Vec2::ZERO,
+            current_level: 0,
+            bounce_count: 0,
+            boss: None,
             debug_colliders: false,
             music: crate::music::Music::default(),
         }

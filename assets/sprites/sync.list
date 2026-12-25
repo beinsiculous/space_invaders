@@ -12,7 +12,7 @@
 # quarantined `ai_` prefix stays on the copies: a paid build's check_no_ai_assets.sh gate must
 # still find them until Jesse's cleanup pass.
 #
-# deion_assets e1d0a0adacdd5c3427e2f713976e7a8f52eca5cb
+# deion_assets 885d2dd20abcab3c762b81d0ccb473438291c5b7
 ai/branding/be_insiculous/ai_be_insiculous_320x192.png
 ai/branding/insiculous_2d_cubert/ai_insiculous_2d_cubert_splash_320x192.png
 ai/branding/insiculous_2d_cubert/ai_insiculous_2d_cubert_icon_64x64.png
@@ -20,6 +20,9 @@ ai/sidescroller/sour_doom/ai_sour_doom.png
 ai/sidescroller/bagelgeist/ai_bagelgeist.png
 ai/sidescroller/rye_i_p/ai_rye_i_p.png
 ai/sidescroller/plain_wraith/ai_plain_wraith.png
+ai/sidescroller/poptergeist/ai_poptergeist.png
+ai/sidescroller/pain_perdu/ai_pain_perdu.png
+ai/sidescroller/stay_pufft/ai_stay_pufft.png
 ai/sidescroller/jammer/ai_jammer.png
 ai/sidescroller/ships/maxwell_cake_saucer/ai_maxwell_cake_saucer_96x80.png
 ai/sidescroller/props/butter_bunker/ai_butter_bunker_64x48.png

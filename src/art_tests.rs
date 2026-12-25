@@ -64,6 +64,9 @@ fn every_sheet() -> Vec<(&'static SheetSpec, Vec<&'static str>, Vec<&'static str
         (&BAGELGEIST, vec![MARCH, FROZEN], vec![]),
         (&RYE_I_P, vec![MARCH, FROZEN], vec![]),
         (&PLAIN_WRAITH, vec![MARCH, FROZEN], vec![]),
+        (&POPTERGEIST, vec![MARCH, JUMP], vec![JUMP]),
+        (&PAIN_PERDU, vec![MARCH], vec![]),
+        (&STAY_PUFFT, vec![MARCH, ATTACK], vec![]),
         (&SAUCER, vec![FLY], vec![]),
         (&JAMMER, vec![MARCH], vec![]),
         (&WIDE, vec![IDLE, WALK, FIRE, RAPID, SPREAD, HURT], vec![FIRE, SPREAD, HURT]),
@@ -115,6 +118,9 @@ fn every_measured_box_is_the_union_of_the_frames_its_subject_plays() {
         (&BAGELGEIST, &[MARCH]),
         (&RYE_I_P, &[MARCH]),
         (&PLAIN_WRAITH, &[MARCH]),
+        (&POPTERGEIST, &[MARCH, JUMP]),
+        (&PAIN_PERDU, &[MARCH]),
+        (&STAY_PUFFT, &[MARCH, ATTACK]),
         (&SAUCER, &[FLY]),
         (&JAMMER, &[MARCH]),
         (&JET, &[FLY]),
@@ -202,7 +208,8 @@ fn the_bunker_slice_table_is_the_sheets_own_pixels() {
 fn each_sheet_draws_at_one_depth_nested_from_the_counter_up_under_the_particles() {
     let ladder = [
         COUNTERTOP_DEPTH, BUNKER_DEPTH, JAM_GLOB_DEPTH, PLAIN_WRAITH_DEPTH, RYE_I_P_DEPTH,
-        BAGELGEIST_DEPTH, SOUR_DOOM_DEPTH, SAUCER_DEPTH, JAMMER_DEPTH, WIDE_DEPTH, NARROW_DEPTH,
+        BAGELGEIST_DEPTH, SOUR_DOOM_DEPTH, POPTERGEIST_DEPTH, PAIN_PERDU_DEPTH, STAY_PUFFT_DEPTH,
+        SAUCER_DEPTH, JAMMER_DEPTH, WIDE_DEPTH, NARROW_DEPTH,
         JET_DEPTH, DROP_DEPTH, BURNT_CRUMB_DEPTH, CROUTON_BURST_DEPTH, ICE_BURST_DEPTH,
         BUTTER_SPLASH_DEPTH, JAM_SPLATTER_DEPTH,
     ];

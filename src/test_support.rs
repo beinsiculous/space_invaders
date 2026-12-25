@@ -14,7 +14,7 @@ use engine_core::test_support::{DrawCommand, GameHarness, InputEvent};
 
 use crate::art::{half_size, Toasted};
 use crate::constants::{player_shot_half_collider, FLYER_SPEED, PLAYER_SHOT_SPEED};
-use crate::spawning::invader_home;
+use crate::spawning::invader_home_for_kind;
 use crate::types::*;
 
 pub(crate) const FRAME: f32 = 1.0 / 60.0;
@@ -42,14 +42,39 @@ pub(crate) fn title_harness() -> GameHarness<SpaceInvadersGame> {
     harness
 }
 
-/// A match started as the mode select does it, in `mode` and `chaos`.
+/// A match started at Level 1 directly in `GameState::Playing`, in `mode` and `chaos`.
 pub(crate) fn harness(mode: GameMode, chaos: ChaosMode) -> GameHarness<SpaceInvadersGame> {
+    harness_at_level(mode, chaos, crate::levels::LEVEL_WHITE_BREAD)
+}
+
+/// A match started at `level_index` (0..=6) directly in `GameState::Playing`.
+pub(crate) fn harness_at_level(
+    mode: GameMode,
+    chaos: ChaosMode,
+    level_index: usize,
+) -> GameHarness<SpaceInvadersGame> {
     let mut harness = title_harness();
     harness.context(|game, ctx| {
         game.mode = mode;
         game.chaos_mode = chaos;
         ctx.chaos_mode = chaos;
-        game.start_game(ctx);
+        game.start_level_immediately(ctx, level_index);
+    });
+    harness
+}
+
+/// A match in `GameState::Playing` whose formation uses the classic 4-row mixed `ROSTER`
+/// (Sour-Doom / Bagelgeist / Rye.I.P. / Plain Wraith), for cross-kind combat & music tests.
+pub(crate) fn harness_classic_mixed(
+    mode: GameMode,
+    chaos: ChaosMode,
+) -> GameHarness<SpaceInvadersGame> {
+    let mut harness = harness(mode, chaos);
+    harness.context(|game, ctx| {
+        for invader in game.invaders.drain(..) {
+            game.physics.destroy_entity(ctx.world, invader.entity);
+        }
+        game.invaders = crate::spawning::spawn_invaders(ctx.world, &game.sheets);
     });
     harness
 }
@@ -182,7 +207,12 @@ impl Target {
         match self {
             Target::Invader(entity) => {
                 let invader = game.invaders.iter().find(|invader| invader.entity == entity).expect("alive");
-                (invader_home(invader.row, invader.column) + game.formation_offset, invader.kind.spec().sheet)
+                let body = if invader.kind == Toasted::StayPufft {
+                    position_of(harness, entity)
+                } else {
+                    invader_home_for_kind(invader.kind, invader.row, invader.column) + game.formation_offset
+                };
+                (body, invader.kind.spec().sheet)
             }
             Target::Flyer(entity) => {
                 let flyer = game.flyer.as_ref().expect("a flyer");

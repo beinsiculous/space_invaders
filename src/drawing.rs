@@ -19,6 +19,10 @@ impl SpaceInvadersGame {
                 GameState::TitleScreen { selection } => self.draw_title(ctx, *selection),
                 GameState::ModeSelect { selection } => self.draw_mode_select(ctx, *selection),
                 GameState::Achievements => self.draw_achievements(ctx),
+                GameState::LevelCard { .. } => {
+                    self.draw_hud(ctx);
+                    self.draw_level_card(ctx);
+                }
                 _ => self.draw_gameplay(ctx),
             }
         }
@@ -130,6 +134,9 @@ impl SpaceInvadersGame {
     fn draw_gameplay(&self, ctx: &mut GameContext) {
         let centre = ctx.window_size / 2.0;
         self.draw_hud(ctx);
+        if self.state == GameState::Playing && self.is_boss_level() {
+            self.draw_boss_bar(ctx);
+        }
 
         if let GameState::GameOver { won } = &self.state {
             let message = if *won { "ALL RIGHT, THIS SLICE IS TOAST!" } else { "TOASTED" };
@@ -220,6 +227,16 @@ impl SpaceInvadersGame {
         }
 
         let theme = ChaosTheme::for_mode(self.chaos_mode);
+        let stage_tag = format!("L{}/{}", self.current_level + 1, crate::levels::LEVEL_COUNT);
+        let banner_label = match theme.banner_text {
+            Some(banner) => format!("{stage_tag} {banner}"),
+            None => stage_tag,
+        };
+        let banner_color = if theme.banner_text.is_some() {
+            Color::from(theme.banner_color)
+        } else {
+            HUD_TEXT_COLOR
+        };
         if scaled {
             if let Some((notice, _)) = self.notice {
                 draw_in_box(
@@ -231,21 +248,19 @@ impl SpaceInvadersGame {
                     notice_color(notice),
                     font_size,
                 );
-            } else if let Some(banner) = theme.banner_text {
+            } else {
                 draw_in_box(
                     ctx,
                     &layout,
                     hud::phone_banner_box(),
                     TextAlign::Center,
-                    banner,
-                    Color::from(theme.banner_color),
+                    &banner_label,
+                    banner_color,
                     font_size,
                 );
             }
         } else {
-            if let Some(banner) = theme.banner_text {
-                draw_in_slot(ctx, &layout, Slot::Banner, banner, Color::from(theme.banner_color));
-            }
+            draw_in_slot(ctx, &layout, Slot::Banner, &banner_label, banner_color);
             if let Some((notice, _)) = self.notice {
                 draw_in_slot(ctx, &layout, Slot::Transient, &notice_text(notice, self.mode), notice_color(notice));
             }

@@ -113,9 +113,9 @@ impl Music {
         let counts = &mut self.counts;
         let (binding, entity, count) = match moment {
             Moment::Shot(cannon) => (SHOT_BINDING, Some(cannon), &mut counts.shots),
-            Moment::Bust(Toasted::SourDoom) => (SOUR_DOOM_BINDING, None, &mut counts.busted),
-            Moment::Bust(Toasted::Bagelgeist) => (BAGELGEIST_BINDING, None, &mut counts.busted),
-            Moment::Bust(Toasted::RyeIP) => (RYE_IP_BINDING, None, &mut counts.busted),
+            Moment::Bust(Toasted::SourDoom | Toasted::StayPufft) => (SOUR_DOOM_BINDING, None, &mut counts.busted),
+            Moment::Bust(Toasted::Bagelgeist | Toasted::Poptergeist) => (BAGELGEIST_BINDING, None, &mut counts.busted),
+            Moment::Bust(Toasted::RyeIP | Toasted::PainPerdu) => (RYE_IP_BINDING, None, &mut counts.busted),
             Moment::Bust(Toasted::PlainWraith) => (PLAIN_WRAITH_BINDING, None, &mut counts.busted),
             Moment::Singe(slice) => (SINGE_BINDING, Some(slice), &mut counts.singes),
             Moment::Flyer(flyer) => (FLYER_BINDING, Some(flyer), &mut counts.flyers),

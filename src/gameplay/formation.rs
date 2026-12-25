@@ -4,9 +4,10 @@
 
 use engine_core::prelude::*;
 
-use crate::art::half_size;
+use crate::art::{half_size, JUMP};
 use crate::constants::*;
-use crate::spawning::invader_home;
+use crate::levels::{bounce_vertical_step, level_def};
+use crate::spawning::invader_home_for_kind;
 use crate::types::*;
 
 use super::{entity_position, rects_overlap};
@@ -71,21 +72,31 @@ impl SpaceInvadersGame {
         let live_min = self.invaders.iter().map(|invader| invader.column).min().map(column_cell_x).unwrap_or(0.0);
         let live_max = self.invaders.iter().map(|invader| invader.column).max().map(column_cell_x).unwrap_or(0.0);
 
+        let level = level_def(self.current_level);
         let speed = march_speed(
             self.invaders.len(),
-            ROW_CELL_Y.len() * FORMATION_COLUMNS,
+            level.rows * level.columns,
             self.chaos_mode.is_insane(),
-        );
+        ) * level.march_speed_mult;
         let outcome = march_step(
             self.formation_offset.x, self.march_dir, speed * ctx.delta_time, live_min, live_max);
         self.formation_offset.x = outcome.offset_x;
         self.march_dir = outcome.dir;
+        let mut popped_up = false;
         if outcome.descended {
-            self.formation_offset.y -= DESCEND_STEP;
+            self.bounce_count = self.bounce_count.saturating_add(1);
+            let (next_y, did_pop) =
+                bounce_vertical_step(level.kind, self.bounce_count, self.formation_offset.y);
+            self.formation_offset.y = next_y;
+            popped_up = did_pop;
         }
 
         for invader in &self.invaders {
-            let target = invader_home(invader.row, invader.column) + self.formation_offset;
+            if popped_up && invader.kind == crate::art::Toasted::Poptergeist {
+                set_clip_state(ctx.world, invader.entity, JUMP);
+            }
+            let target =
+                invader_home_for_kind(invader.kind, invader.row, invader.column) + self.formation_offset;
             self.physics.set_kinematic_target(invader.entity, target, 0.0);
         }
 
