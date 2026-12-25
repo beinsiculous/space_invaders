@@ -149,6 +149,32 @@ pub(crate) fn life_icon_box(player: usize, index: u32) -> Rect {
     Rect::new(x, row_center - LIFE_ICON_SIZE / 2.0, LIFE_ICON_SIZE, LIFE_ICON_SIZE)
 }
 
+const PHONE_SCORE_WIDTH: f32 = 180.0;
+const PHONE_ROW: (f32, f32) = (4.0, 40.0);
+
+/// Wider single-row score box used when the playfield is scaled down on a phone,
+/// staying strictly inside the 45 px HUD band above the saucer flyby lane.
+pub(crate) fn phone_score_box(player: usize) -> Rect {
+    row_rect(column_x(player, HUD_TEXT_MARGIN, PHONE_SCORE_WIDTH), PHONE_SCORE_WIDTH, PHONE_ROW)
+}
+
+pub(crate) fn phone_banner_box() -> Rect {
+    row_rect((WIN_W - HUD_BANNER_WIDTH) / 2.0, HUD_BANNER_WIDTH, PHONE_ROW)
+}
+
+pub(crate) fn phone_life_icon_box(player: usize, index: u32) -> Rect {
+    let score = phone_score_box(player);
+    let icon_size = 20.0;
+    let step = icon_size + LIFE_ICON_GAP;
+    let x = if is_right_side(player) {
+        score.x - LIFE_ICON_GAP - icon_size - index as f32 * step
+    } else {
+        score.x + score.width + LIFE_ICON_GAP + index as f32 * step
+    };
+    let row_center = (PHONE_ROW.0 + PHONE_ROW.1) / 2.0;
+    Rect::new(x, row_center - icon_size / 2.0, icon_size, icon_size)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

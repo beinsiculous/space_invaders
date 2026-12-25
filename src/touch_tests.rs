@@ -133,3 +133,49 @@ fn the_touch_pad_and_a_guest_can_move_and_fire_their_own_jars() {
     assert!(harness.game().players[1].x > second);
     assert!(!harness.game().players[1].shots.is_empty());
 }
+
+#[test]
+fn portrait_phone_score_stays_at_least_twelve_css_px_inside_the_hud_band() {
+    use engine_core::test_support::DrawCommand;
+
+    for mode in [GameMode::SinglePlayer, GameMode::TwoPlayerCoop] {
+        let mut run = crate::test_support::harness(mode, ChaosMode::Normal);
+        run.use_phone(PhoneScreen::Portrait);
+        run.steps(2, FRAME);
+        let (scale, view) = run.context(|_, ctx| (ctx.touch.menu_scale(), ctx.game_ui_bounds()));
+        let expected: &[&str] = match mode {
+            GameMode::SinglePlayer => &["SCORE "],
+            GameMode::TwoPlayerCoop => &["P1 ", "P2 "],
+        };
+        for prefix in expected {
+            let label = run
+                .ui_commands()
+                .iter()
+                .find_map(|command| match command {
+                    DrawCommand::Text { data, .. } if data.text.starts_with(prefix) => Some(data),
+                    _ => None,
+                })
+                .unwrap_or_else(|| panic!("missing {prefix} in {mode:?}"));
+            assert!(
+                label.height / scale >= 12.0,
+                "{mode:?} {prefix} is {} CSS px",
+                label.height / scale
+            );
+            let bounds = label.glyph_bounds().expect("HUD glyphs");
+            assert!(bounds.left() >= view.left() && bounds.right() <= view.right());
+            assert!(bounds.bottom() <= view.top() + 45.0, "stays above saucer flyby lane");
+        }
+    }
+
+    // Active notices replace the chaos banner on phones rather than overlapping it.
+    let mut run = crate::test_support::harness(GameMode::SinglePlayer, ChaosMode::Insane);
+    run.use_phone(PhoneScreen::Portrait);
+    run.context(|game, _| game.notice = Some((Notice::SaucerBonus(100), 1.0)));
+    run.steps(2, FRAME);
+    let banner = ChaosTheme::for_mode(ChaosMode::Insane).banner_text.expect("Insane banner");
+    assert!(run.draws_text("SAUCER +100"), "active notice renders on phone");
+    assert!(!run.draws_text(banner), "chaos banner yields while a notice is active");
+    run.context(|game, _| game.notice = None);
+    run.steps(2, FRAME);
+    assert!(run.draws_text(banner), "chaos banner returns once the notice clears");
+}

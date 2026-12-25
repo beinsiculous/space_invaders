@@ -75,6 +75,7 @@ pub fn game_config(asset_base: &str) -> GameConfig {
         .with_clear_color(0.0, 0.0, 0.0, 1.0)
         .with_fps(60)
         .with_pixel_snap(true)
+        .with_min_playfield_size()
         .with_startup_splashes(STARTUP_CARDS)
         .with_window_icon(WINDOW_ICON)
         .with_asset_base_path(asset_base)
@@ -158,5 +159,27 @@ impl Game for SpaceInvadersGame {
 
         self.update_entity_visibility(ctx);
         self.draw_ui(ctx);
+    }
+
+    fn on_play_stopped(&mut self, ctx: &mut GameContext) {
+        self.pause.close();
+        self.settings_menu.close();
+        if let Some(wardrobe) = &mut self.wardrobe {
+            wardrobe.close(ctx);
+        }
+        self.physics.clear();
+        self.invaders.clear();
+        self.shields.clear();
+        self.flyer = None;
+        self.notice = None;
+        self.bunkers = [Bunker::FRESH; BUNKER_COUNT];
+        self.bunker_blocks.clear();
+        self.enemy_shots.clear();
+        self.passing.clear();
+        self.transient_visuals.clear();
+        self.players = vec![PlayerState::fresh(Hero::Wide, 0.0)];
+        self.march_dir = 1.0;
+        self.formation_offset = Vec2::ZERO;
+        self.state = GameState::TitleScreen { selection: 0 };
     }
 }

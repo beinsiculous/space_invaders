@@ -171,18 +171,35 @@ impl SpaceInvadersGame {
             let plates = hud::seat_markers(ctx.game_ui_bounds(), &ctx.game_ui_camera(), positions);
             engine_core::players_menu::markers::draw(ctx.ui, plates);
         }
+        let scaled = ctx.touch.menu_scale() > 1.0;
+        let font_size = ctx.touch.hud_font_size(HUD_FONT_SIZE, 12.0);
         let icon_sheet = &self.sheets.life_icon;
         for (player, state) in self.players.iter().enumerate() {
             let score = match self.mode {
                 GameMode::SinglePlayer => format!("SCORE {}", state.score),
                 GameMode::TwoPlayerCoop => format!("P{} {}", player + 1, state.score),
             };
-            draw_in_slot(ctx, &layout, Slot::Score { player }, &score, HUD_TEXT_COLOR);
-            if state.shot_streak >= 3 {
+            let score_box = if scaled {
+                hud::phone_score_box(player)
+            } else {
+                hud::slot_box(Slot::Score { player })
+            };
+            draw_in_box(
+                ctx,
+                &layout,
+                score_box,
+                hud::slot_alignment(Slot::Score { player }),
+                &score,
+                HUD_TEXT_COLOR,
+                font_size,
+            );
+            if !scaled && state.shot_streak >= 3 {
                 draw_in_slot(ctx, &layout, Slot::Streak { player }, &format!("STREAK x{}", state.shot_streak), HUD_TEXT_COLOR);
             }
-            if let Some(name) = self.wardrobe.as_ref().and_then(|wardrobe| wardrobe.label(player)) {
-                draw_in_slot(ctx, &layout, Slot::Name { player }, &name, HUD_TEXT_COLOR);
+            if !scaled {
+                if let Some(name) = self.wardrobe.as_ref().and_then(|wardrobe| wardrobe.label(player)) {
+                    draw_in_slot(ctx, &layout, Slot::Name { player }, &name, HUD_TEXT_COLOR);
+                }
             }
             let icon = self.wardrobe.as_ref().map_or(state.hero.spec().life_icon_clip, |wardrobe| wardrobe.equipped(player).icon(player));
             if let Some(frame) = icon_sheet.clips.iter()
@@ -191,18 +208,47 @@ impl SpaceInvadersGame {
             {
                 let region = icon_sheet.grid.uv_rect(*frame);
                 for index in 0..state.lives {
-                    let bounds = layout.place(hud::life_icon_box(player, index));
+                    let box_rect = if scaled {
+                        hud::phone_life_icon_box(player, index)
+                    } else {
+                        hud::life_icon_box(player, index)
+                    };
+                    let bounds = layout.place(box_rect);
                     ctx.ui.image_region(bounds, icon_sheet.texture.id, Color::WHITE, region);
                 }
             }
         }
 
         let theme = ChaosTheme::for_mode(self.chaos_mode);
-        if let Some(banner) = theme.banner_text {
-            draw_in_slot(ctx, &layout, Slot::Banner, banner, Color::from(theme.banner_color));
-        }
-        if let Some((notice, _)) = self.notice {
-            draw_in_slot(ctx, &layout, Slot::Transient, &notice_text(notice, self.mode), notice_color(notice));
+        if scaled {
+            if let Some((notice, _)) = self.notice {
+                draw_in_box(
+                    ctx,
+                    &layout,
+                    hud::phone_banner_box(),
+                    TextAlign::Center,
+                    &notice_text(notice, self.mode),
+                    notice_color(notice),
+                    font_size,
+                );
+            } else if let Some(banner) = theme.banner_text {
+                draw_in_box(
+                    ctx,
+                    &layout,
+                    hud::phone_banner_box(),
+                    TextAlign::Center,
+                    banner,
+                    Color::from(theme.banner_color),
+                    font_size,
+                );
+            }
+        } else {
+            if let Some(banner) = theme.banner_text {
+                draw_in_slot(ctx, &layout, Slot::Banner, banner, Color::from(theme.banner_color));
+            }
+            if let Some((notice, _)) = self.notice {
+                draw_in_slot(ctx, &layout, Slot::Transient, &notice_text(notice, self.mode), notice_color(notice));
+            }
         }
     }
 
@@ -225,11 +271,23 @@ const HUD_TEXT_COLOR: Color = Color::new(0.96, 0.92, 0.84, 1.0);
 
 /// Draw `text` in `slot`'s box, aligned as the slot reads.
 fn draw_in_slot(ctx: &mut GameContext, layout: &HudLayout, slot: Slot, text: &str, color: Color) {
-    let bounds = layout.place(hud::slot_box(slot));
-    let size = HUD_FONT_SIZE * layout.scale;
+    draw_in_box(ctx, layout, hud::slot_box(slot), hud::slot_alignment(slot), text, color, HUD_FONT_SIZE);
+}
+
+fn draw_in_box(
+    ctx: &mut GameContext,
+    layout: &HudLayout,
+    slot_rect: Rect,
+    align: TextAlign,
+    text: &str,
+    color: Color,
+    font_size: f32,
+) {
+    let bounds = layout.place(slot_rect);
+    let size = font_size * layout.scale;
     let width = ctx.ui.measure_text_styled(text, size).x;
     let fitted = size * (bounds.width / width.max(1.0)).min(1.0);
-    ctx.ui.label_in_bounds_styled(text, bounds, hud::slot_alignment(slot), color, fitted, 0.0);
+    ctx.ui.label_in_bounds_styled(text, bounds, align, color, fitted, 0.0);
 }
 
 /// What the transient slot says. A jam reads as the jammed player's own complaint solo,

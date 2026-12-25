@@ -420,4 +420,60 @@ fn cannon_roles_preserve_their_travel_limits_and_mirrored_launch_geometry() {
     }
 }
 
+#[cfg(feature = "editor")]
+#[test]
+fn editor_stop_then_play_runs_two_clean_coop_cycles() {
+    use editor_integration::EditorGame;
+    use engine_core::test_support::{GameHarness, InputEvent};
+
+    let assets = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("assets");
+    let config = crate::game_config(assets.to_str().expect("the asset path is UTF-8"));
+    let prefs = std::env::temp_dir().join("insiculous_space_invaders_editor_stop_play_test.json");
+    let editor = EditorGame::new(SpaceInvadersGame::default()).with_prefs_path(prefs);
+    let mut harness = GameHarness::new(editor, config);
+    harness.step(FRAME, &[]);
+
+    let tap = |harness: &mut GameHarness<EditorGame<SpaceInvadersGame>>, key: KeyCode| {
+        harness.step(FRAME, &[InputEvent::KeyPressed(key)]);
+        harness.step(FRAME, &[InputEvent::KeyReleased(key)]);
+    };
+
+    for cycle in 1..=2 {
+        tap(&mut harness, KeyCode::F5);
+        harness.steps(2, FRAME);
+        assert_eq!(harness.game().inner().state, GameState::TitleScreen { selection: 0 }, "cycle {cycle}");
+        tap(&mut harness, KeyCode::ArrowDown);
+        tap(&mut harness, KeyCode::Enter);
+        tap(&mut harness, KeyCode::Enter);
+        harness.steps(4, FRAME);
+        assert_eq!(harness.game().inner().state, GameState::Playing, "cycle {cycle} entered match");
+        assert_eq!(harness.game().inner().players.len(), 2, "cycle {cycle} spawned two cannons");
+        assert!(!harness.game().inner().invaders.is_empty(), "cycle {cycle} spawned fleet");
+        for player in &harness.game().inner().players {
+            let entity = player.entity.expect("live cannon");
+            assert!(harness.world().validate_entity(&entity).is_ok());
+        }
+
+        harness.step(
+            FRAME,
+            &[
+                InputEvent::KeyPressed(KeyCode::ControlLeft),
+                InputEvent::KeyPressed(KeyCode::ShiftLeft),
+            ],
+        );
+        harness.step(FRAME, &[InputEvent::KeyPressed(KeyCode::KeyP)]);
+        harness.step(
+            FRAME,
+            &[
+                InputEvent::KeyReleased(KeyCode::KeyP),
+                InputEvent::KeyReleased(KeyCode::ShiftLeft),
+                InputEvent::KeyReleased(KeyCode::ControlLeft),
+            ],
+        );
+        harness.step(FRAME, &[]);
+        assert_eq!(harness.game().inner().state, GameState::TitleScreen { selection: 0 });
+        assert!(harness.game().inner().invaders.is_empty());
+    }
+}
+
 mod wardrobe;
