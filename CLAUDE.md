@@ -18,7 +18,7 @@ The game depends on the `insiculous_2d` engine by relative path (`../../insiculo
 ## Architecture
 
 The player markers use the engine's `game_ui_camera` and `players_menu::markers`.
-Publish the matching engine first. The verified engine revision is `647bb27`.
+Publish the matching engine first. The verified engine revision is `21df3be`.
 Use the world projection for the lids and the screen layout for the score band.
 
 This is a single-crate game (`insiculous_space_invaders`), shipped as **Toast Busters** — Space Invaders re-skinned into the Deion world. `SpaceInvadersGame` (in `src/types.rs`) implements the engine's `Game` trait in `src/lib.rs` — `init()` loads the sheets and spawns the countertop, which stays up under the menus; achievements register in `register_achievements()`, which the engine calls before the window opens; `cargo run -- --achievements-manifest <path>` exports the list; the cannons, the fleet and the bunkers spawn fresh in `start_game()` (`gameplay/flow.rs`) once the menus pick a mode. `main.rs` and `web_entry.rs` are thin entry points. With `--features editor` the identical game runs inside the engine's scene editor via `editor_integration::run_game_with_editor`, and at `/playground/toast-busters/` in the browser (the same feature, built by the engine's `build_wasm.sh --kind editor` and served from the site); no game code changes between the modes. The bare native window is fixed at 800×600 (`main.rs`): the game world is authored for that size. The HUD lays out its score and life icons together inside the visible game area.
@@ -173,7 +173,7 @@ build/install/audition instructions live in `music-source/README.md`.
   slot and the `toast-busters` game slot. The title's Settings row answers to this machine's
   devices only (`MenuInput::read_local_title_confirm`), never to a Party Room guest. `settings_tests.rs`
   holds it.
-- The new game build uses `/games/toast-busters/v16/`. The local editor with jar
+- The new game build uses `/games/toast-busters/v17/`. The local editor with jar
   art uses `/playground/invaders/v11/`. The site's editor stays on v10 with its own
   matching assets until a separate editor rollout in `insiculous_web`.
   Keep the current and previous versions on the site for deploy overlap and rollback; older releases live in Git history. The four-place checklists in
