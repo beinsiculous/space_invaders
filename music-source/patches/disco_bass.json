@@ -2,27 +2,43 @@
   "name": "disco_bass",
   "sample_rate": 32000,
   "seed": 11700,
-  "gain": 0.25,
+  "gain": 0.24,
   "duration_seconds": 1.0,
   "pitch_tracking": true,
+  "envelope": {
+    "attack_seconds": 0.002,
+    "decay_seconds": 0.17,
+    "sustain_level": 0.14,
+    "release_seconds": 0.05
+  },
+  "oscillator_mode": "mix",
   "oscillators": [
     {
       "waveform": "saw",
       "start_frequency_hz": 440.0,
       "end_frequency_hz": 440.0,
-      "amplitude": 1.0
+      "amplitude": 1.0,
+      "detune_cents": 0.0
     }
   ],
-  "envelope": {
-    "attack_seconds": 0.001,
-    "decay_seconds": 0.13,
-    "sustain_level": 0.0,
+  "filter": {
+    "mode": "low_pass",
+    "cutoff_hz": 1350.0,
+    "envelope_amount": 1.15,
+    "resonance": 0.54,
+    "stages": 4,
+    "key_tracking": true,
+    "key_tracking_ratio": 0.85
+  },
+  "filter_envelope": {
+    "attack_seconds": 0.002,
+    "decay_seconds": 0.16,
+    "sustain_level": 0.18,
     "release_seconds": 0.05
   },
-  "filter": {
-    "cutoff_hz": 700.0,
-    "envelope_amount": 1.2,
-    "resonance": 0.18,
-    "stages": 2
+  "waveshaper": {
+    "drive": 2.4,
+    "contour": 0.0,
+    "level": 0.58
   }
 }

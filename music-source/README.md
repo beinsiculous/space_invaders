@@ -13,28 +13,39 @@ and cues use C/Eb/G/Bb, avoiding semitone/tritone collisions across every sectio
 extends it. Background names Nightwalk/Spectre/Answers/Kick/Snare/Hat select no part.
 Production BeatPulse still owns the art bob; only the obsolete test meter changed.
 
-`midnight_toast.evil` and the ten original patch JSON files are editable MIDI Evil
+`midnight_toast.evil` and the seven original synth patch JSON files (plus built-in
+`chiptune` drum-kit instruments for kick, snare, and hat) are editable MIDI Evil
 sources. **Running compose.py replaces hand-edited project and patch sources.**
 Do so only when intentionally regenerating from the composition recipe.
 
 The eleven actions and their source ownership/order are unchanged. Four legacy
-instrument names remain stable map identifiers: xylophone13 is glass bones,
-clarinet71 is filtered spectral reed, bells14 is halo triangles, bass32 is dry
-filtered toast thud. Four enemy types walk the shared bones motif on these distinct
-timbres. Sour-Doom bust and singe intentionally retain the same timbre/motif;
-their game versus slice sources distinguish lifetime. Shot is bass32 at velocity54,
-a dry positional pluck; its 120-tick units tile the entire loop without rests.
-Bones velocity118 and high-register three/four-note bonus/clear chords are stronger
-than the shot. Hurt is a low two-note reed stab. Flyer and pause-menu cues remain.
-Selectors bones/pluck/chime/bonus/hurt/stinger/jam, pluck AtSongPosition and all
-others Loop, all quantize Off; no gameplay or routing rewrite.
+instrument names remain stable map identifiers: xylophone13 is glass bones
+(`Ring2` `FmCrystal` x `Pulse30`, descending pitch envelope), clarinet71 is
+filtered spectral reed (`Ring` `SquareTriangle` x `SawOdd` with drive), bells14
+is halo bells (`Ring2` `Sine3` x `SquareTriangle` with key-reset `RandomStep`
+warble), bass32 is toast thud (single-slave hard-sync `Square` with waveshaper).
+Backing instruments use a 4-stage `nano-303`-style saw bass (`disco_bass`), a
+single-slave hard-sync `wah-sync` lead (`spectral_lead`), a detuned
+`pulse30`/`triangle` stab (`chord_answer`), and MIDI Evil's built-in `chiptune`
+drum kit (`BD 8b`, `Snare 8b`, `HH-CL 8b`). Four enemy types walk the shared bones
+motif on these distinct timbres. Sour-Doom bust and singe intentionally retain
+the same timbre/motif; their game versus slice sources distinguish lifetime. Shot
+is bass32 at velocity54, a dry positional pluck; its 120-tick units tile the
+entire loop without rests. Bones velocity118 and high-register three/four-note
+bonus/clear chords are stronger than the shot. Hurt is a low two-note reed stab.
+Flyer and pause-menu cues remain. Selectors
+bones/pluck/chime/bonus/hurt/stinger/jam, pluck AtSongPosition and all others
+Loop, all quantize Off; no gameplay or routing rewrite.
 
 Render recipe: seed11700 plus instrument index, 32000 Hz, velocity127, mastergain0.8,
-720-tick gates. All 50 WAVs are finite exact-key samples, 21600 frames/0.675 seconds,
-with no resampling or loop points. SF2 zones declare 50ms release and longest gate
-0.42s (actual maximum480ticks =0.416667s). Every root and render path matches exactly.
-Four triggered slots (<8), one layer/key (<6), 2,168,820-byte bank (<4MiB), 12,003-byte
-MIDI (<256KiB). Peak backing is seven voices; the declared slots load independently.
+720-tick gates. All 50 WAVs are finite exact-key samples (pitched voices 21600
+frames/0.675 seconds; `chiptune` drums at their natural one-shot lengths), with
+no resampling or loop points. Pitched SF2 zones declare 50ms release and longest
+gate 0.42s (actual maximum 480 ticks = 0.416667s); percussion zones match each
+pad's natural length (`0.08/0.05`, `0.07/0.11`, `0.04/0.05`). Every root and
+render path matches exactly. Four triggered slots (<8), one layer/key (<6),
+2,073,252-byte bank (<4MiB), 12,003-byte MIDI (<256KiB). Peak backing is seven
+voices; the declared slots load independently.
 
 ## Rebuild and install
 
