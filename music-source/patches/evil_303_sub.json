@@ -1,0 +1,51 @@
+{
+  "name": "evil_303_sub",
+  "sample_rate": 32000,
+  "seed": 11702,
+  "gain": 0.22,
+  "duration_seconds": 1.0,
+  "pitch_tracking": true,
+  "envelope": {
+    "attack_seconds": 0.006,
+    "decay_seconds": 0.32,
+    "sustain_level": 0.82,
+    "release_seconds": 0.05
+  },
+  "oscillator_mode": "mix",
+  "oscillators": [
+    {
+      "waveform": "saw",
+      "start_frequency_hz": 440.0,
+      "end_frequency_hz": 440.0,
+      "amplitude": 0.34,
+      "detune_cents": -1189.0
+    },
+    {
+      "waveform": "sine",
+      "start_frequency_hz": 440.0,
+      "end_frequency_hz": 440.0,
+      "amplitude": 0.86,
+      "detune_cents": -1200.0
+    }
+  ],
+  "filter": {
+    "mode": "low_pass",
+    "cutoff_hz": 190.0,
+    "envelope_amount": 0.35,
+    "resonance": 0.2,
+    "stages": 4,
+    "key_tracking": true,
+    "key_tracking_ratio": 0.8
+  },
+  "filter_envelope": {
+    "attack_seconds": 0.004,
+    "decay_seconds": 0.22,
+    "sustain_level": 0.3,
+    "release_seconds": 0.05
+  },
+  "waveshaper": {
+    "drive": 1.6,
+    "contour": 0.0,
+    "level": 0.62
+  }
+}

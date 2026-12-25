@@ -34,7 +34,7 @@ This is a single-crate game (`insiculous_space_invaders`), shipped as **Toast Bu
 - `spawning.rs` — every entity recipe and the clip machines; `hud.rs` — the HUD band's map in board space
 - `gameplay/` — `mod.rs` (frame orchestration, the pause gate, the F1 overlay, visibility), `formation.rs` (the march, the body-edge landing, the fleet chomping bunkers), `combat.rs` (the Toasted's fire, Bagelgeist's hole, Sour-Doom's two hits, enemy shots, cancels, culling), `bunkers.rs` (`damage_bunker` and the melt), `flyers.rs` (the saucer and Jammer), `players.rs` (movement, facing, fire, jams, hits, the respawn), `flow.rs` (start, finish, title, what a restart clears)
 - `drawing.rs` — all UI; `menu.rs` — menu input; `effects.rs` — particle presets; `achievements.rs`
-- `music.rs` — Midnight Toast: the eleven bindings, the moments that trigger them, the game's counts and the fleet's bob, over the engine's `GameMusic` (§ Music below)
+- `music.rs` — RU-D2: the eleven bindings, the moments that trigger them, the game's counts and the fleet's bob, over the engine's `GameMusic` (§ Music below)
 
 **Formation march is an offset, not per-entity AI.** Each `Invader` keeps its fixed `(row, column)` slot; `spawning::invader_home` is where its body stands before any march (the slot's whole-pixel cell centre, minus the sheet's measured offset). The whole fleet shares one `formation_offset` + `march_dir`. Pure `march_step()` bounces the offset off `MARCH_BOUND_X` using the outermost **live** columns' cell centres (dead columns widen the march span) and reports `descended`; each bounce drops the offset by `DESCEND_STEP` (16). `march_speed()` ramps linearly from `MARCH_SPEED_BASE` to `MARCH_SPEED_MAX`. **The landing reads body edges**: the fleet lands when a live Toasted's bottom edge reaches `INVASION_Y` (−235, the top of the wide jar's envelope), the only landing rule — it lies above every cannon.
 
@@ -89,18 +89,22 @@ The fifth of the Phase G Deion re-skins (`coordination/art-revamp/plan.md` § Ba
 - **Next: Toast Busters' levels** (`space_invaders#3`) — one bread per level, the level cards, Poptergeist's pop-up and Pain Perdu, the toast shading by chaos tier, and Stay Pufft's finale; its own plan revision.
 - Style SSOT: `deion_assets/DEION_STYLE.md`. Sheet clip names (the `.sheet.ron` sidecars) are the stable API between art and code; `art.rs` spells each one once.
 
-## Music (Midnight Toast)
+## Music (RU-D2)
 
-Toast Busters plays original AI-authored C-minor synth-disco through the engine's
-`GameMusic` and conductor. The editable project, patches, recipes and complete
-build/install/audition instructions live in `music-source/README.md`.
+Toast Busters plays the 32-bar loopable arcade arrangement of **RU-D2** (D# minor)
+through the engine's `GameMusic` and conductor. The editable project, patches,
+recipes and complete build/install/audition instructions live in `music-source/README.md`.
 
 - **The song** is `assets/ai/music/ai_toast_busters.mid` and its native-save sidecar:
-  32 bars, explicit 4/4, 144 BPM, 480 PPQ. Integer tempo 416667 us gives a
-  53.333376-second loop ending on the actual bass note-off at tick 61440.
-  C/Eb/G/Bb throughout supports asynchronous cues across A/B/break/reprise sections.
-  The spectral lead, staccato bass, chord answers and disco drums play from `init`,
-  through menus and game over. Background names never select action parts.
+  32 bars, explicit 4/4, 120 BPM, 480 PPQ (`500000` us/quarter = `64.0`-second loop
+  ending on the actual `Drop 303 Sub` and `Drop Max Nasty` note-offs at tick `61440`).
+  Backing spans D# minor `[0, 1, 3, 5, 6, 8, 10]` across `Intro Wah Sync` (bars 1–4),
+  `Main` (`Max Nasty` bass + `Evil-303` melody, bars 5–12), solo 303 break (bars 13–16),
+  octave-up `Wah Sync` break (bars 17–20), `Droid Riser` noise build (bars 21–24), and
+  role-flipped `Drop` (`Evil-303` sub + screaming `Drop Max Nasty`, bars 25–32) over
+  `chiptune` drums. All seven cue tracks stay in `{D#, G#, A#}` (`[3, 8, 10]`),
+  avoiding semitones and tritones against every backing note. Background track names
+  never select action parts.
 - **AI quarantine remains**: `ai/music` and `ai_` prefixes stay until a human pass.
   Never hand-edit the map/fingerprint: the engine's native SongDocument remapper
   owns saving and verifies all declared presets and exact key coverage.

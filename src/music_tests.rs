@@ -466,15 +466,15 @@ fn without_its_bank_the_game_runs_silent_and_counts_every_trigger_it_refuses() {
 
 
 #[test]
-fn midnight_toast_has_compatible_harmony_exact_loop_end_and_nonzero_action_pcm() {
+fn ru_d2_has_compatible_harmony_exact_loop_end_and_nonzero_action_pcm() {
     let assets = repository_assets();
-    let file = music_midi::parse_song_file("Midnight Toast", &std::fs::read_to_string(assets.join(format!("{SONG_PATH}.ron"))).unwrap()).unwrap();
+    let file = music_midi::parse_song_file("RU-D2", &std::fs::read_to_string(assets.join(format!("{SONG_PATH}.ron"))).unwrap()).unwrap();
     let bank = std::fs::read(assets.join(&file.soundfont)).unwrap();
     let song = std::sync::Arc::new(music_midi::Song::new(file.clone(), committed_song(), &[(&file.soundfont, &bank)], &[]).unwrap());
     assert_eq!(song.background().end_tick(), 61440);
     assert_eq!(song.data().ticks_per_quarter(), 480);
-    assert!((song.data().tempo_map().seconds_at_tick(61440) - 53.333376).abs() < 0.000001);
-    let bass = song.data().tracks().iter().find(|track| track.name() == Some("Nightwalk")).unwrap();
+    assert!((song.data().tempo_map().seconds_at_tick(61440) - 64.0).abs() < 0.000001);
+    let bass = song.data().tracks().iter().find(|track| track.name() == Some("Drop 303 Sub")).unwrap();
     assert!(bass.units().iter().any(|unit| unit.notes.iter().any(|note| unit.tick + note.duration_ticks == 61440)));
     assert!(bank.len() <= 4 * 1024 * 1024);
     assert_eq!(file.instruments.len(), 4);
@@ -500,8 +500,8 @@ fn midnight_toast_has_compatible_harmony_exact_loop_end_and_nonzero_action_pcm()
             }
         }
     }
-    assert_eq!(backing, [0, 3, 7, 10].into_iter().collect());
-    assert_eq!(cues, backing);
+    assert_eq!(backing, [0, 1, 3, 5, 6, 8, 10].into_iter().collect());
+    assert_eq!(cues, [3, 8, 10].into_iter().collect());
     for cue in cues { for background in &backing {
         assert!(![1, 6, 11].contains(&((cue + 12 - background) % 12)));
     } }

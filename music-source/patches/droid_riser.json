@@ -1,0 +1,58 @@
+{
+  "name": "droid_riser",
+  "sample_rate": 32000,
+  "seed": 11705,
+  "gain": 0.15,
+  "duration_seconds": 7.8,
+  "pitch_tracking": true,
+  "envelope": {
+    "attack_seconds": 0.05,
+    "decay_seconds": 0.4,
+    "sustain_level": 0.95,
+    "release_seconds": 0.1
+  },
+  "oscillator_mode": "mix",
+  "oscillators": [
+    {
+      "waveform": "noise",
+      "start_frequency_hz": 440.0,
+      "end_frequency_hz": 440.0,
+      "amplitude": 0.95,
+      "detune_cents": 0.0
+    }
+  ],
+  "filter": {
+    "mode": "low_pass",
+    "cutoff_hz": 780.0,
+    "envelope_amount": 3.6,
+    "resonance": 0.6,
+    "stages": 4,
+    "key_tracking": false,
+    "key_tracking_ratio": 0.0
+  },
+  "filter_envelope": {
+    "attack_seconds": 7.35,
+    "decay_seconds": 0.2,
+    "sustain_level": 1.0,
+    "release_seconds": 0.1
+  },
+  "lfo": {
+    "rate_hz": 2.0,
+    "beats_per_cycle": 1.0,
+    "phase_sync": "beat",
+    "destination": "amplitude",
+    "waveform": "saw_up",
+    "amplitude_depth": 0.52,
+    "amplitude_transition_seconds": 0.008
+  },
+  "modulation": [
+    {
+      "rate_hz": 2.0,
+      "beats_per_cycle": 1.0,
+      "phase_sync": "beat",
+      "destination": "filter_cutoff",
+      "waveform": "saw_up",
+      "filter_cutoff_depth": 0.55
+    }
+  ]
+}
