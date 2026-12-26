@@ -14,7 +14,7 @@ use music_midi::{BackgroundScore, PartMode, PositionSnapshot, Quantize, SongData
 use crate::art::{Toasted, ROSTER};
 use crate::gameplay::flyer_spawn_rolls;
 use crate::music::{BEAT_BOB_BAR_PIXELS, BEAT_BOB_BEAT_PIXELS, BEAT_BOB_SECONDS, SONG_PATH};
-use crate::spawning::invader_home;
+use crate::spawning::invader_home_for_kind;
 use crate::test_support::*;
 use crate::types::*;
 
@@ -132,13 +132,13 @@ fn the_song_plays_after_init() {
 }
 
 #[test]
-fn a_fire_plucks_once_on_the_cannons_source_and_a_five_icicle_volley_is_one_fire() {
+fn a_fire_plucks_once_on_the_cannons_source_and_a_five_jet_volley_is_one_fire() {
     let mut harness = settled(GameMode::SinglePlayer, ChaosMode::Ridiculous);
     let cannon = harness.game().players[0].entity.expect("the cannon");
     let before = conductor(&harness);
     step_with(&mut harness, &[press(KeyCode::Space)], &[]);
     assert_eq!(harness.game().music.triggered, ["shot"]);
-    assert_eq!(harness.game().players[0].shots.len(), 5, "five icicles left the crest");
+    assert_eq!(harness.game().players[0].shots.len(), 5, "five jets left the crest");
     step_with(&mut harness, &[release(KeyCode::Space)], &[]);
     assert_eq!(harness.game().music.counts.shots, 1);
     assert!(source_of(&harness, cannon).is_some(), "the cannon's own activation");
@@ -149,7 +149,8 @@ fn a_fire_plucks_once_on_the_cannons_source_and_a_five_icicle_volley_is_one_fire
 
 #[test]
 fn each_kind_busted_rattles_the_bones_on_its_own_binding_and_a_singe_ends_with_its_sour_doom() {
-    let mut harness = settled(GameMode::SinglePlayer, ChaosMode::Normal);
+    let mut harness = harness_classic_mixed(GameMode::SinglePlayer, ChaosMode::Normal);
+    settle(&mut harness);
     clear_field(&mut harness, |invader| invader.column == 4 || (invader.column == 0 && invader.row == 3));
     let (before, mut traces) = (conductor(&harness), Vec::new());
     for (row, &kind) in ROSTER.iter().enumerate() {
@@ -191,7 +192,7 @@ fn a_flyer_strikes_midnight_on_its_own_source_and_leaving_the_screen_ends_it() {
 }
 
 #[test]
-fn a_flyer_busted_by_an_icicle_rings_the_bonus_on_the_games_source() {
+fn a_flyer_busted_by_an_jet_rings_the_bonus_on_the_games_source() {
     let mut harness = settled(GameMode::SinglePlayer, ChaosMode::Normal);
     let before = conductor(&harness);
     let flyer = send_a_flyer(&mut harness);
@@ -221,7 +222,7 @@ fn the_cannons_last_life_ends_its_source() {
 }
 
 #[test]
-fn a_fire_on_the_frame_an_earlier_icicle_lands_plucks_before_the_bust() {
+fn a_fire_on_the_frame_an_earlier_jet_lands_plucks_before_the_bust() {
     let mut harness = settled(GameMode::SinglePlayer, ChaosMode::Insane);
     clear_field(&mut harness, |invader| invader.row == 3 && (invader.column == 4 || invader.column == 0));
     let wraith = slice(&harness, 3, 4);
@@ -231,8 +232,9 @@ fn a_fire_on_the_frame_an_earlier_icicle_lands_plucks_before_the_bust() {
 }
 
 #[test]
-fn two_icicles_landing_in_one_frame_trigger_in_the_cannons_shot_order() {
-    let mut harness = settled(GameMode::SinglePlayer, ChaosMode::Insane);
+fn two_jets_landing_in_one_frame_trigger_in_the_cannons_shot_order() {
+    let mut harness = harness_classic_mixed(GameMode::SinglePlayer, ChaosMode::Insane);
+    settle(&mut harness);
     clear_field(&mut harness, |invader| (invader.row == 0 && invader.column == 4) || invader.row == 3);
     let (sour_doom, wraith) = (slice(&harness, 0, 4), slice(&harness, 3, 0));
     harness.context(|game, _| game.invaders.iter_mut().for_each(|invader| invader.hits_left = 1));
@@ -252,7 +254,7 @@ fn the_last_slice_busts_then_clears_on_one_frame_and_the_last_chord_is_held_and_
     assert_eq!(before.pending_events, 0, "nothing else has triggered");
     shoot_into(&mut harness, 0, Target::Invader(wraith), aim_for(Toasted::PlainWraith));
     assert_eq!(next_trace(&mut harness, &[]), ["plain_wraith", "clear"]);
-    assert_eq!(harness.game().state, GameState::GameOver { won: true });
+    assert!(matches!(harness.game().state, GameState::LevelCard { .. }));
     poll(&mut harness, DRAINED, "the bust and the stinger accepted, the chord held", |harness| {
         let now = conductor(harness);
         now.accepted_triggers == before.accepted_triggers + 2 && now.pending_events > 0
@@ -315,7 +317,8 @@ fn wait_for_a_dip(harness: &mut GameHarness<SpaceInvadersGame>) -> f32 {
         assert!(dips(harness).iter().all(|&dip| dip == peak), "read on the beat's own frame, every slice dips {peak} px");
         for invader in &harness.game().invaders {
             let body = position_of(harness, invader.entity);
-            let target = invader_home(invader.row, invader.column) + marched;
+            let target =
+                invader_home_for_kind(invader.kind, invader.row, invader.column) + marched;
             assert!((body - target).length() < 0.01, "the body stands where the march put it, untouched by the bob");
         }
         return peak;
@@ -376,7 +379,7 @@ fn a_pause_a_restart_or_a_loss_on_a_dipped_frame_leaves_the_fleet_at_rest() {
     assert!(harness.game().music.game.pulsed() == pulsed && at_rest(&harness), "no beat bobs a frozen fleet");
     key(&mut harness, KeyCode::Escape);
     wait_for_a_dip(&mut harness);
-    harness.context(|game, ctx| game.start_game(ctx));
+    harness.context(|game, ctx| game.start_level_immediately(ctx, crate::levels::LEVEL_WHITE_BREAD));
     assert_eq!((harness.game().music.bob_pixels, harness.game().music.bob_peak), (0.0, 0.0), "a restart forgets the dip");
     step_quietly(&mut harness, 1, &[]);
     assert!(harness.game().music.bobbed_at.is_some() || at_rest(&harness), "no old dip decays over the new fleet");
@@ -404,12 +407,12 @@ fn a_match_start_requests_the_song_into_an_empty_slot_and_takes_its_own_back_to_
     let mut harness = title_harness();
     let own = format!("{}/{SONG_PATH}", repository_assets().display());
     harness.audio_mut().stop_song();
-    harness.context(|game, ctx| game.start_game(ctx));
+    harness.context(|game, ctx| game.start_level_immediately(ctx, crate::levels::LEVEL_WHITE_BREAD));
     assert_eq!(harness.audio().song_label(), Some(own.as_str()), "an empty slot is requested into");
     hold_the_match(&mut harness);
     poll(&mut harness, DRAINED, "the song past its first beat", |harness| beats_into_the_song(harness) >= 1);
     let seeks = conductor(&harness).reconstructions;
-    harness.context(|game, ctx| game.start_game(ctx));
+    harness.context(|game, ctx| game.start_level_immediately(ctx, crate::levels::LEVEL_WHITE_BREAD));
     hold_the_match(&mut harness);
     settle(&mut harness);
     assert_eq!(conductor(&harness).reconstructions, seeks + 1, "the match start seeks the song to its top, once");
@@ -453,7 +456,7 @@ fn without_its_bank_the_game_runs_silent_and_counts_every_trigger_it_refuses() {
     let config = crate::game_config(assets.to_str().expect("UTF-8"));
     let mut harness = GameHarness::new(SpaceInvadersGame::default(), config);
     harness.step(FRAME, &[]);
-    harness.context(|game, ctx| game.start_game(ctx));
+    harness.context(|game, ctx| game.start_level_immediately(ctx, crate::levels::LEVEL_WHITE_BREAD));
     assert!(harness.game().music.game.song_failed(), "the song failed at init");
     assert_eq!(harness.game().music.game.failures(), 2, "and again at the match start");
     assert_eq!(harness.audio().song_label(), None);
@@ -466,15 +469,15 @@ fn without_its_bank_the_game_runs_silent_and_counts_every_trigger_it_refuses() {
 
 
 #[test]
-fn midnight_toast_has_compatible_harmony_exact_loop_end_and_nonzero_action_pcm() {
+fn ru_d2_has_compatible_harmony_exact_loop_end_and_nonzero_action_pcm() {
     let assets = repository_assets();
-    let file = music_midi::parse_song_file("Midnight Toast", &std::fs::read_to_string(assets.join(format!("{SONG_PATH}.ron"))).unwrap()).unwrap();
+    let file = music_midi::parse_song_file("RU-D2", &std::fs::read_to_string(assets.join(format!("{SONG_PATH}.ron"))).unwrap()).unwrap();
     let bank = std::fs::read(assets.join(&file.soundfont)).unwrap();
     let song = std::sync::Arc::new(music_midi::Song::new(file.clone(), committed_song(), &[(&file.soundfont, &bank)], &[]).unwrap());
     assert_eq!(song.background().end_tick(), 61440);
     assert_eq!(song.data().ticks_per_quarter(), 480);
-    assert!((song.data().tempo_map().seconds_at_tick(61440) - 53.333376).abs() < 0.000001);
-    let bass = song.data().tracks().iter().find(|track| track.name() == Some("Nightwalk")).unwrap();
+    assert!((song.data().tempo_map().seconds_at_tick(61440) - 64.0).abs() < 0.000001);
+    let bass = song.data().tracks().iter().find(|track| track.name() == Some("Drop 303 Sub")).unwrap();
     assert!(bass.units().iter().any(|unit| unit.notes.iter().any(|note| unit.tick + note.duration_ticks == 61440)));
     assert!(bank.len() <= 4 * 1024 * 1024);
     assert_eq!(file.instruments.len(), 4);
@@ -500,8 +503,8 @@ fn midnight_toast_has_compatible_harmony_exact_loop_end_and_nonzero_action_pcm()
             }
         }
     }
-    assert_eq!(backing, [0, 3, 7, 10].into_iter().collect());
-    assert_eq!(cues, backing);
+    assert_eq!(backing, [0, 1, 3, 5, 6, 8, 10].into_iter().collect());
+    assert_eq!(cues, [3, 8, 10].into_iter().collect());
     for cue in cues { for background in &backing {
         assert!(![1, 6, 11].contains(&((cue + 12 - background) % 12)));
     } }

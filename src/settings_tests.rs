@@ -30,7 +30,7 @@ fn booted_in(directory: &std::path::Path) -> Harness {
 fn start_two_player_match(harness: &mut Harness) {
     harness.context(|game, ctx| {
         game.mode = GameMode::TwoPlayerCoop;
-        game.start_game(ctx);
+        game.start_level_immediately(ctx, crate::levels::LEVEL_WHITE_BREAD);
     });
     harness.step(FRAME, &[]);
 }
@@ -61,6 +61,7 @@ fn open_from_title(harness: &mut Harness) {
 
 fn open_from_pause(harness: &mut Harness) {
     harness.tap(KeyCode::Escape);
+    harness.tap(KeyCode::ArrowDown);
     harness.tap(KeyCode::ArrowDown);
     harness.tap(KeyCode::Enter);
 }
@@ -207,7 +208,7 @@ fn f1_pressed_inside_settings_leaves_the_collider_overlay_alone() {
 fn start_one_player_match(harness: &mut Harness) {
     harness.context(|game, ctx| {
         game.mode = GameMode::SinglePlayer;
-        game.start_game(ctx);
+        game.start_level_immediately(ctx, crate::levels::LEVEL_WHITE_BREAD);
     });
     harness.step(FRAME, &[]);
 }
@@ -255,4 +256,50 @@ fn a_swapped_out_key_restarts_a_match_for_two_and_not_for_one() {
     assert!(harness.draws_text("SPACE or W to play again"));
     harness.tap(KeyCode::KeyW);
     assert!(!matches!(harness.game().state, GameState::GameOver { .. }));
+}
+
+#[test]
+fn party_room_input_cannot_open_players_or_change_local_gear() {
+    let mut harness = title_harness();
+    highlight(&mut harness, TitleItem::Players);
+    harness.tap_remote(PlayerId::P2, REMOTE_ACTION_1);
+    assert!(!harness.game().wardrobe.as_ref().unwrap().is_open());
+    start_two_player_match(&mut harness);
+    harness.tap(KeyCode::Escape);
+    harness.tap(KeyCode::ArrowDown);
+    harness.tap(KeyCode::Enter);
+    assert!(harness.game().wardrobe.as_ref().unwrap().is_open());
+    harness.tap_remote(PlayerId::P2, REMOTE_ACTION_1);
+    assert!(harness.draws_text("<  Look   Strawberry  >"));
+    harness.tap(KeyCode::Escape);
+    assert!(harness.game().pause.is_active());
+}
+
+#[test]
+fn controller_names_a_local_player_and_returns_to_the_same_title_row() {
+    use GamepadButton::{DPadDown, DPadRight, DPadUp, A};
+
+    let mut harness = title_harness();
+    let row = title_index(TitleItem::Players);
+    let mut tap = |button| {
+        harness.step(FRAME, &[InputEvent::GamepadButtonPressed(0, button)]);
+        harness.step(FRAME, &[InputEvent::GamepadButtonReleased(0, button)]);
+    };
+    for _ in 0..row {
+        tap(DPadDown);
+    }
+    tap(A);
+    // Pick B with the on-screen letters, then apply and acknowledge session-only play.
+    for button in [
+        DPadDown, DPadDown, A, DPadDown, DPadRight, DPadDown, A, DPadDown, DPadDown, A,
+        DPadUp, DPadUp, A, A,
+    ] {
+        tap(button);
+    }
+    let game = harness.game();
+    let wardrobe = game.wardrobe.as_ref().unwrap();
+    assert_eq!(wardrobe.label(0).as_deref(), Some("B (1)"));
+    assert_eq!(wardrobe.label(1), None);
+    assert!(!wardrobe.is_open());
+    assert_eq!(game.state, GameState::TitleScreen { selection: row });
 }

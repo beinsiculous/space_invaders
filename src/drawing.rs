@@ -12,24 +12,48 @@ impl SpaceInvadersGame {
     }
 
     pub(crate) fn draw_ui(&self, ctx: &mut GameContext) {
-        match &self.state {
-            GameState::TitleScreen { selection } => self.draw_title(ctx, *selection),
-            GameState::ModeSelect { selection } => self.draw_mode_select(ctx, *selection),
-            GameState::Achievements => self.draw_achievements(ctx),
-            _ => self.draw_gameplay(ctx),
+        if let Some(wardrobe) = self.wardrobe.as_ref().filter(|wardrobe| wardrobe.is_open()) {
+            wardrobe.draw(ctx, crate::wardrobe::Jar::preview);
+        } else {
+            match &self.state {
+                GameState::TitleScreen { selection } => self.draw_title(ctx, *selection),
+                GameState::ModeSelect { selection } => self.draw_mode_select(ctx, *selection),
+                GameState::Achievements => self.draw_achievements(ctx),
+                GameState::LevelCard { .. } => {
+                    self.draw_hud(ctx);
+                    self.draw_level_card(ctx);
+                }
+                _ => self.draw_gameplay(ctx),
+            }
+        }
+        #[cfg(not(feature = "editor"))]
+        {
+            use engine_core::players_menu::{route_page_tab, TabUse};
+            // Both keyboard layouts also drive a solo match.
+            let controls = if matches!(self.state, GameState::Playing | GameState::GameOver { .. }) {
+                TabUse::Actions(&[PlayerId::P1, PlayerId::P2])
+            } else {
+                TabUse::Menu
+            };
+            route_page_tab(ctx, &self.settings_menu, &self.pause, controls);
         }
     }
 
     fn draw_title(&self, ctx: &mut GameContext, selection: u8) {
         let style = self.menu_style();
-        let layout = title_layout("TOAST BUSTERS", ctx.window_size, self.title_art.as_ref(), &crate::constants::TITLE_MENU);
+        let layout = title_layout("TOAST BUSTERS", ctx.window_size, self.title_art.as_ref(), &crate::constants::TITLE_MENU, ctx.touch.menu_scale());
         draw_title_art(ctx.ui, ctx.window_size, &layout, self.title_art.as_ref());
         let panel = layout.panel;
         let mut y = panel.begin(ctx.ui, &style);
         for (i, &item) in TITLE_ITEMS.iter().enumerate() {
-            y = panel.item(ctx.ui, y, title_label(item), i as u8 == selection, &style);
+            let label = if item == crate::menu::TitleItem::Players {
+                ctx.strings.tr_or("players.title", title_label(item))
+            } else if item == crate::menu::TitleItem::TwoPlayerCoop {
+                ctx.touch.wording(title_label(item), "Co-op (P2 on pad or keys)")
+            } else { title_label(item) };
+            y = panel.item(ctx.ui, y, label, i as u8 == selection, &style);
         }
-        panel.hint(ctx.ui, "W/S or D-Pad navigate - SPACE/ENTER, (A), or click confirm", &style);
+        panel.hint(ctx.ui, ctx.touch.wording("W/S or D-Pad navigate - SPACE/ENTER, (A), or click confirm", ""), &style);
         if self.settings_menu.is_open() {
             self.settings_menu.draw_in_context(ctx, &style);
         }
@@ -37,7 +61,7 @@ impl SpaceInvadersGame {
 
     fn draw_mode_select(&self, ctx: &mut GameContext, selection: u8) {
         let style = self.menu_style();
-        let panel = mode_select_panel("SELECT CHAOS MODE", ctx.window_size);
+        let panel = mode_select_panel("SELECT CHAOS MODE", ctx.window_size, ctx.touch.menu_scale());
         let mut y = panel.begin(ctx.ui, &style);
         for (i, &mode) in ChaosMode::ALL.iter().enumerate() {
             // Each entry glows in its chaos mode's banner color.
@@ -47,7 +71,7 @@ impl SpaceInvadersGame {
         panel.hint(
             ctx.ui,
             if self.mode == GameMode::TwoPlayerCoop && selection == 0 {
-                "Cubert freezes toast into shields. Shoot through them!"
+                "P2 freezes toast into shields. Shoot through them!"
             } else {
                 mode_hint(ChaosMode::ALL[selection as usize % ChaosMode::ALL.len()])
             },
@@ -104,24 +128,30 @@ impl SpaceInvadersGame {
             y += 6.0;
         }
 
-        panel.hint(ctx.ui, "ESC, SPACE, or click to go back", &style);
+        panel.hint(ctx.ui, ctx.touch.wording("ESC, SPACE, or click to go back", "Tap to go back"), &style);
     }
 
     fn draw_gameplay(&self, ctx: &mut GameContext) {
         let centre = ctx.window_size / 2.0;
         self.draw_hud(ctx);
+        if self.state == GameState::Playing && self.is_boss_level() {
+            self.draw_boss_bar(ctx);
+        }
 
         if let GameState::GameOver { won } = &self.state {
             let message = if *won { "ALL RIGHT, THIS SLICE IS TOAST!" } else { "TOASTED" };
             let style = self.menu_style();
-            let panel = MenuPanel::new(message, centre, 400.0, 2);
+            let panel = MenuPanel::new(message, centre, 400.0, 2).scaled(ctx.touch.menu_scale());
             let mut y = panel.begin(ctx.ui, &style);
             y = panel.line(ctx.ui, y, &self.final_score_line(), &style);
             let players = ctx.players.for_match(self.mode == GameMode::SinglePlayer);
             let fire = |player| players.prompt_label(player, GameAction::Action1);
-            let again = format!("{} or {} to play again", fire(PlayerId::P1), fire(PlayerId::P2));
+            let again = match ctx.touch.label(GameAction::Action1) {
+                Some(button) => format!("{button} to play again"),
+                None => format!("{} or {} to play again", fire(PlayerId::P1), fire(PlayerId::P2)),
+            };
             panel.line(ctx.ui, y, &again, &style);
-            panel.hint(ctx.ui, "ESC for title screen", &style);
+            panel.hint(ctx.ui, ctx.touch.wording("ESC for title screen", "Menu for title screen"), &style);
         }
 
         if self.pause.is_active() {
@@ -136,34 +166,104 @@ impl SpaceInvadersGame {
         if layout.scale == 0.0 {
             return;
         }
+        if let [wide, narrow] = &self.players[..] {
+            let positions = [wide, narrow].map(|player| {
+                // A one-shot can finish just before the respawn timer.
+                let position = |actor| crate::gameplay::entity_position(ctx.world, actor);
+                player
+                    .hurt_entity
+                    .and_then(position)
+                    .or_else(|| player.entity.and_then(position))
+            });
+            let plates = hud::seat_markers(ctx.game_ui_bounds(), &ctx.game_ui_camera(), positions);
+            engine_core::players_menu::markers::draw(ctx.ui, plates);
+        }
+        let scaled = ctx.touch.menu_scale() > 1.0;
+        let font_size = ctx.touch.hud_font_size(HUD_FONT_SIZE, 12.0);
         let icon_sheet = &self.sheets.life_icon;
         for (player, state) in self.players.iter().enumerate() {
             let score = match self.mode {
                 GameMode::SinglePlayer => format!("SCORE {}", state.score),
                 GameMode::TwoPlayerCoop => format!("P{} {}", player + 1, state.score),
             };
-            draw_in_slot(ctx, &layout, Slot::Score { player }, &score, HUD_TEXT_COLOR);
-            if state.shot_streak >= 3 {
+            let score_box = if scaled {
+                hud::phone_score_box(player)
+            } else {
+                hud::slot_box(Slot::Score { player })
+            };
+            draw_in_box(
+                ctx,
+                &layout,
+                score_box,
+                hud::slot_alignment(Slot::Score { player }),
+                &score,
+                HUD_TEXT_COLOR,
+                font_size,
+            );
+            if !scaled && state.shot_streak >= 3 {
                 draw_in_slot(ctx, &layout, Slot::Streak { player }, &format!("STREAK x{}", state.shot_streak), HUD_TEXT_COLOR);
             }
+            if !scaled {
+                if let Some(name) = self.wardrobe.as_ref().and_then(|wardrobe| wardrobe.label(player)) {
+                    draw_in_slot(ctx, &layout, Slot::Name { player }, &name, HUD_TEXT_COLOR);
+                }
+            }
+            let icon = self.wardrobe.as_ref().map_or(state.hero.spec().life_icon_clip, |wardrobe| wardrobe.equipped(player).icon(player));
             if let Some(frame) = icon_sheet.clips.iter()
-                .find(|(name, _)| name == state.hero.spec().life_icon_clip)
+                .find(|(name, _)| name == icon)
                 .and_then(|(_, clip)| clip.frame_indices.first())
             {
                 let region = icon_sheet.grid.uv_rect(*frame);
                 for index in 0..state.lives {
-                    let bounds = layout.place(hud::life_icon_box(player, index));
+                    let box_rect = if scaled {
+                        hud::phone_life_icon_box(player, index)
+                    } else {
+                        hud::life_icon_box(player, index)
+                    };
+                    let bounds = layout.place(box_rect);
                     ctx.ui.image_region(bounds, icon_sheet.texture.id, Color::WHITE, region);
                 }
             }
         }
 
         let theme = ChaosTheme::for_mode(self.chaos_mode);
-        if let Some(banner) = theme.banner_text {
-            draw_in_slot(ctx, &layout, Slot::Banner, banner, Color::from(theme.banner_color));
-        }
-        if let Some((notice, _)) = self.notice {
-            draw_in_slot(ctx, &layout, Slot::Transient, &notice_text(notice, self.mode), notice_color(notice));
+        let stage_tag = format!("L{}/{}", self.current_level + 1, crate::levels::LEVEL_COUNT);
+        let banner_label = match theme.banner_text {
+            Some(banner) => format!("{stage_tag} {banner}"),
+            None => stage_tag,
+        };
+        let banner_color = if theme.banner_text.is_some() {
+            Color::from(theme.banner_color)
+        } else {
+            HUD_TEXT_COLOR
+        };
+        if scaled {
+            if let Some((notice, _)) = self.notice {
+                draw_in_box(
+                    ctx,
+                    &layout,
+                    hud::phone_banner_box(),
+                    TextAlign::Center,
+                    &notice_text(notice, self.mode),
+                    notice_color(notice),
+                    font_size,
+                );
+            } else {
+                draw_in_box(
+                    ctx,
+                    &layout,
+                    hud::phone_banner_box(),
+                    TextAlign::Center,
+                    &banner_label,
+                    banner_color,
+                    font_size,
+                );
+            }
+        } else {
+            draw_in_slot(ctx, &layout, Slot::Banner, &banner_label, banner_color);
+            if let Some((notice, _)) = self.notice {
+                draw_in_slot(ctx, &layout, Slot::Transient, &notice_text(notice, self.mode), notice_color(notice));
+            }
         }
     }
 
@@ -186,8 +286,23 @@ const HUD_TEXT_COLOR: Color = Color::new(0.96, 0.92, 0.84, 1.0);
 
 /// Draw `text` in `slot`'s box, aligned as the slot reads.
 fn draw_in_slot(ctx: &mut GameContext, layout: &HudLayout, slot: Slot, text: &str, color: Color) {
-    let bounds = layout.place(hud::slot_box(slot));
-    ctx.ui.label_in_bounds_styled(text, bounds, hud::slot_alignment(slot), color, HUD_FONT_SIZE * layout.scale, 0.0);
+    draw_in_box(ctx, layout, hud::slot_box(slot), hud::slot_alignment(slot), text, color, HUD_FONT_SIZE);
+}
+
+fn draw_in_box(
+    ctx: &mut GameContext,
+    layout: &HudLayout,
+    slot_rect: Rect,
+    align: TextAlign,
+    text: &str,
+    color: Color,
+    font_size: f32,
+) {
+    let bounds = layout.place(slot_rect);
+    let size = font_size * layout.scale;
+    let width = ctx.ui.measure_text_styled(text, size).x;
+    let fitted = size * (bounds.width / width.max(1.0)).min(1.0);
+    ctx.ui.label_in_bounds_styled(text, bounds, align, color, fitted, 0.0);
 }
 
 /// What the transient slot says. A jam reads as the jammed player's own complaint solo,

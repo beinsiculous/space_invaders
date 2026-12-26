@@ -8,8 +8,8 @@ use crate::types::*;
 /// drawing half (`drawing.rs`) — the geometry must match or clicks land
 /// beside the drawn rows. Titles only affect the label, never the layout. The
 /// title screen's own layout is the engine's `title_layout`, shared the same way.
-pub(crate) fn mode_select_panel(title: &str, window_size: Vec2) -> MenuPanel {
-    MenuPanel::new(title, window_size / 2.0, 400.0, ChaosMode::ALL.len())
+pub(crate) fn mode_select_panel(title: &str, window_size: Vec2, menu_scale: f32) -> MenuPanel {
+    MenuPanel::new(title, window_size / 2.0, 400.0, ChaosMode::ALL.len()).scaled(menu_scale)
 }
 pub(crate) fn achievements_panel(title: &str, window_size: Vec2) -> MenuPanel {
     MenuPanel::new(title, window_size / 2.0, window_size.x - 120.0, 15)
@@ -25,6 +25,7 @@ pub(crate) enum TitleItem {
     OnePlayer,
     TwoPlayerCoop,
     Achievements,
+    Players,
     Settings,
     Exit,
 }
@@ -34,6 +35,7 @@ pub(crate) const TITLE_ITEMS: &[TitleItem] = &[
     TitleItem::OnePlayer,
     TitleItem::TwoPlayerCoop,
     TitleItem::Achievements,
+    TitleItem::Players,
     TitleItem::Settings,
     TitleItem::Exit,
 ];
@@ -41,6 +43,7 @@ pub(crate) const TITLE_ITEMS: &[TitleItem] = &[
 pub(crate) const TITLE_ITEMS: &[TitleItem] = &[
     TitleItem::OnePlayer,
     TitleItem::TwoPlayerCoop,
+    TitleItem::Players,
     TitleItem::Settings,
     TitleItem::Exit,
 ];
@@ -50,6 +53,7 @@ pub(crate) fn title_label(item: TitleItem) -> &'static str {
         TitleItem::OnePlayer => "1 Player",
         TitleItem::TwoPlayerCoop => "2 Player Co-op",
         TitleItem::Achievements => "Achievements",
+        TitleItem::Players => "Players",
         TitleItem::Settings => "Settings",
         TitleItem::Exit => "Exit",
     }
@@ -65,9 +69,9 @@ pub(crate) fn title_index(item: TitleItem) -> u8 {
 pub(crate) fn mode_hint(mode: ChaosMode) -> &'static str {
     match mode {
         ChaosMode::Normal => "The classic: hold the counter against the Toasted.",
-        ChaosMode::Insane => "Faster march - hold fire for rapid icicles.",
-        ChaosMode::Ridiculous => "Faster enemy fire - Deion fans out five icicles.",
-        ChaosMode::Insiculous => "Fast and relentless - stack five-icicle fans.",
+        ChaosMode::Insane => "Faster march - hold fire for rapid jelly jets.",
+        ChaosMode::Ridiculous => "Faster enemy fire - P1 fans out five jets.",
+        ChaosMode::Insiculous => "Fast and relentless - stack five-jet fans.",
     }
 }
 
@@ -91,7 +95,7 @@ impl SpaceInvadersGame {
         // unchanged, so an out-of-range stored value must not reach the match.
         let selection = selection.min(count - 1);
         let input = MenuInput::read(ctx.input);
-        let mouse = title_layout("", ctx.window_size, self.title_art.as_ref(), &crate::constants::TITLE_MENU)
+        let mouse = title_layout("", ctx.window_size, self.title_art.as_ref(), &crate::constants::TITLE_MENU, ctx.touch.menu_scale())
             .panel
             .mouse_select(ctx.input);
         let selection = mouse.hovered.unwrap_or(selection);
@@ -115,6 +119,8 @@ impl SpaceInvadersGame {
                     self.state = GameState::ModeSelect { selection: 0 };
                 }
                 TitleItem::Achievements => self.state = GameState::Achievements,
+                TitleItem::Players if local_confirm => { self.open_players(ctx, engine_core::players_menu::Entry::Title); }
+                TitleItem::Players => {}
                 TitleItem::Settings if local_confirm => {
                     self.settings_menu.open();
                     // From this frame on, so the editor's own shortcuts never act behind it.
@@ -143,7 +149,7 @@ impl SpaceInvadersGame {
 
     pub(crate) fn update_mode_select_input(&mut self, ctx: &mut GameContext, selection: u8) {
         let input = MenuInput::read(ctx.input);
-        let mouse = mode_select_panel("", ctx.window_size).mouse_select(ctx.input);
+        let mouse = mode_select_panel("", ctx.window_size, ctx.touch.menu_scale()).mouse_select(ctx.input);
         let count = ChaosMode::ALL.len() as u8;
         let selection = mouse.hovered.unwrap_or(selection);
         let mut selection = input.navigate(selection, count);

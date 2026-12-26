@@ -2,27 +2,60 @@
   "name": "glass_bones",
   "sample_rate": 32000,
   "seed": 11706,
-  "gain": 0.84,
+  "gain": 0.82,
   "duration_seconds": 1.0,
   "pitch_tracking": true,
-  "oscillators": [
-    {
-      "waveform": "sine",
-      "start_frequency_hz": 440.0,
-      "end_frequency_hz": 440.0,
-      "amplitude": 1.0
-    },
-    {
-      "waveform": "sine",
-      "start_frequency_hz": 1320.0,
-      "end_frequency_hz": 1320.0,
-      "amplitude": 0.28
-    }
-  ],
   "envelope": {
-    "attack_seconds": 0.001,
-    "decay_seconds": 0.12,
+    "attack_seconds": 0.002,
+    "decay_seconds": 0.16,
     "sustain_level": 0.0,
     "release_seconds": 0.05
+  },
+  "oscillator_mode": "ring2",
+  "oscillators": [
+    {
+      "waveform": "fm_crystal",
+      "start_frequency_hz": 440.0,
+      "end_frequency_hz": 440.0,
+      "amplitude": 0.88,
+      "detune_cents": 0.0
+    },
+    {
+      "waveform": "pulse30",
+      "start_frequency_hz": 440.0,
+      "end_frequency_hz": 440.0,
+      "amplitude": 0.84,
+      "detune_cents": 700.0
+    }
+  ],
+  "filter": {
+    "mode": "low_pass",
+    "cutoff_hz": 2800.0,
+    "envelope_amount": 1.45,
+    "resonance": 0.34,
+    "stages": 4,
+    "key_tracking": true,
+    "key_tracking_ratio": 0.6
+  },
+  "filter_envelope": {
+    "attack_seconds": 0.002,
+    "decay_seconds": 0.16,
+    "sustain_level": 0.15,
+    "release_seconds": 0.05
+  },
+  "aux_envelope": {
+    "envelope": {
+      "attack_seconds": 0.006,
+      "decay_seconds": 0.16,
+      "sustain_level": 0.0,
+      "release_seconds": 0.05
+    },
+    "pitch_depth_cents": -420.0
+  },
+  "lfo": {
+    "rate_hz": 8.82,
+    "destination": "pitch",
+    "waveform": "sine",
+    "depth_cents": 150.0
   }
 }

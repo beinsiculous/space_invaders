@@ -14,10 +14,19 @@ impl SpaceInvadersGame {
         self.physics.set_kinematic_target(slice.entity, position, 0.0);
         if let Some(sprite) = ctx.world.get_mut::<Sprite>(slice.entity) {
             sprite.offset = spec.sheet.sprite_offset();
+            sprite.color = if slice.kind.has_frozen_clip() {
+                Vec4::ONE
+            } else {
+                Vec4::new(0.62, 0.90, 1.0, 1.0)
+            };
         }
         // A frozen Sour-Doom keeps its entity after the singe ends.
         ctx.sources.end(slice.entity, ctx.audio);
-        set_clip_state(ctx.world, slice.entity, FROZEN);
+        if slice.kind.has_frozen_clip() {
+            set_clip_state(ctx.world, slice.entity, FROZEN);
+        } else if let Some(animation) = ctx.world.get_mut::<SpriteAnimation>(slice.entity) {
+            animation.playing = false;
+        }
         self.shields.push(IceShield {
             entity: slice.entity,
             owner,
@@ -48,7 +57,7 @@ impl SpaceInvadersGame {
         }
     }
 
-    /// A glob can already overlap a marching slice when the snowball lands.
+    /// A glob can already overlap a marching slice when the drop lands.
     /// Freezing reuses the same body, so Rapier will not start a new contact.
     pub(super) fn block_enemy_shots(&mut self, ctx: &mut GameContext, collisions: &[CollisionData]) {
         for index in (0..self.shields.len()).rev() {

@@ -22,12 +22,25 @@ impl SpaceInvadersGame {
         }
     }
 
-    /// Build a fresh roster for the chosen mode, rebuild the fleet, the bunkers and the
-    /// cannons, and start the march. Called from the mode select and from a restart.
+    /// Build a fresh roster for the chosen mode, spawn Level 1's bread wave and butter
+    /// bunkers, and open the Level 1 card. Called from mode select and game-over restart.
     pub(crate) fn start_game(&mut self, ctx: &mut GameContext) {
+        self.start_run_at_level(ctx, crate::levels::LEVEL_WHITE_BREAD, true);
+    }
+
+    /// Immediate Level 1 restart from the pause menu without replaying the opening card.
+    pub(crate) fn restart_match(&mut self, ctx: &mut GameContext) {
+        self.start_run_at_level(ctx, crate::levels::LEVEL_WHITE_BREAD, false);
+    }
+
+    #[cfg(test)]
+    pub(crate) fn start_level_immediately(&mut self, ctx: &mut GameContext, level_index: usize) {
+        self.start_run_at_level(ctx, level_index, false);
+    }
+
+    fn start_run_at_level(&mut self, ctx: &mut GameContext, level_index: usize, show_card: bool) {
         self.clear_match(ctx.world);
-        self.march_dir = 1.0;
-        self.formation_offset = Vec2::ZERO;
+        self.current_level = level_index.min(crate::levels::LEVEL_COUNT - 1);
 
         let count = self.mode.player_count();
         self.players = (0..count)
@@ -39,14 +52,73 @@ impl SpaceInvadersGame {
             self.players[index].entity = Some(entity);
         }
 
-        self.invaders = spawning::spawn_invaders(ctx.world, &self.sheets);
-        self.bunker_blocks = spawning::spawn_bunkers(ctx.world, &self.sheets.butter_bunker);
-        self.state = GameState::Playing;
+        self.refresh_actors(ctx);
+        self.spawn_current_wave(ctx.world);
+        self.state = if show_card {
+            GameState::LevelCard {
+                seconds_left: crate::level_card::LEVEL_CARD_SECONDS,
+            }
+        } else {
+            GameState::Playing
+        };
         self.music.restart(ctx, &self.invaders);
-        ctx.emit_room_cue(&RoomCue::identity(PlayerId::P1, "Player 1 — Deion", "#3DFA7E"));
+        ctx.emit_room_cue(&RoomCue::identity(PlayerId::P1, "Player 1 — Wide jar", "#3DFA7E"));
         if self.mode == GameMode::TwoPlayerCoop {
-            ctx.emit_room_cue(&RoomCue::identity(PlayerId::P2, "Player 2 — Cubert", "#F5C451"));
+            ctx.emit_room_cue(&RoomCue::identity(PlayerId::P2, "Player 2 — Narrow jar", "#F5C451"));
         }
+    }
+
+    /// Advance to the next bread wave (or Stay Pufft finale) while preserving surviving
+    /// cannons, scores, lives, and streaks.
+    pub(crate) fn advance_to_next_level(&mut self, ctx: &mut GameContext) {
+        self.clear_wave_transients(ctx.world);
+        self.current_level = (self.current_level + 1).min(crate::levels::LEVEL_COUNT - 1);
+        self.spawn_current_wave(ctx.world);
+        self.state = GameState::LevelCard {
+            seconds_left: crate::level_card::LEVEL_CARD_SECONDS,
+        };
+    }
+
+    /// Reconcile live wave entities and preserved cannon timers between stages so
+    /// transition-cancelled shots never count as misses or leak shot-cap slots.
+    fn clear_wave_transients(&mut self, world: &mut World) {
+        self.destroy_all_shots(world);
+        self.destroy_flyer(world);
+        self.music.rest_bob(world, &self.invaders);
+        self.clear_transient_visuals(world);
+        self.notice = None;
+        for index in 0..self.players.len() {
+            if self.players[index].respawn_in.is_some() {
+                self.respawn_cannon(world, index);
+            }
+            self.players[index].jammed_for = 0.0;
+            self.players[index].fire_cooldown = 0.0;
+        }
+        let wave_bodies: Vec<EntityId> = self
+            .shields
+            .drain(..)
+            .map(|shield| shield.entity)
+            .chain(self.invaders.drain(..).map(|invader| invader.entity))
+            .chain(self.bunker_blocks.drain(..).map(|block| block.entity))
+            .collect();
+        for entity in wave_bodies {
+            self.physics.destroy_entity(world, entity);
+        }
+        self.bunkers = [Bunker::FRESH; BUNKER_COUNT];
+    }
+
+    fn spawn_current_wave(&mut self, world: &mut World) {
+        self.march_dir = 1.0;
+        self.formation_offset = Vec2::ZERO;
+        self.bounce_count = 0;
+        let level = crate::levels::level_def(self.current_level);
+        self.boss = if level.is_boss {
+            Some(crate::gameplay::BossState::new(self.chaos_mode))
+        } else {
+            None
+        };
+        self.invaders = spawning::spawn_level_invaders(world, &self.sheets, level, self.chaos_mode);
+        self.bunker_blocks = spawning::spawn_bunkers(world, &self.sheets.butter_bunker);
     }
 
     /// End the match, win or lose. The scene stays on screen behind the game-over panel;
@@ -85,6 +157,7 @@ impl SpaceInvadersGame {
         self.music.rest_bob(world, &self.invaders);
         self.clear_transient_visuals(world);
         self.notice = None;
+        self.boss = None;
         self.state = GameState::TitleScreen { selection: 0 };
     }
 
@@ -96,6 +169,8 @@ impl SpaceInvadersGame {
         self.clear_transient_visuals(world);
         self.notice = None;
         self.passing.clear();
+        self.boss = None;
+        self.bounce_count = 0;
         let bodies: Vec<EntityId> = self.players.iter_mut().filter_map(|player| player.entity.take())
             .chain(self.shields.drain(..).map(|shield| shield.entity))
             .chain(self.invaders.drain(..).map(|invader| invader.entity))
@@ -121,6 +196,9 @@ impl SpaceInvadersGame {
 
     /// End every burst, splash and hurt still playing or holding.
     pub(crate) fn clear_transient_visuals(&mut self, world: &mut World) {
+        for player in &mut self.players {
+            player.hurt_entity = None;
+        }
         for entity in self.transient_visuals.drain(..) {
             world.remove_entity(&entity).ok();
         }

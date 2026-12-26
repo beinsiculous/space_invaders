@@ -2,27 +2,62 @@
   "name": "halo_bells",
   "sample_rate": 32000,
   "seed": 11708,
-  "gain": 0.9,
+  "gain": 0.82,
   "duration_seconds": 1.0,
   "pitch_tracking": true,
+  "envelope": {
+    "attack_seconds": 0.002,
+    "decay_seconds": 0.26,
+    "sustain_level": 0.2,
+    "release_seconds": 0.05
+  },
+  "oscillator_mode": "ring2",
   "oscillators": [
     {
-      "waveform": "triangle",
+      "waveform": "sine3",
       "start_frequency_hz": 440.0,
       "end_frequency_hz": 440.0,
-      "amplitude": 1.0
+      "amplitude": 0.86,
+      "detune_cents": 1200.0
     },
     {
-      "waveform": "sine",
-      "start_frequency_hz": 1320.0,
-      "end_frequency_hz": 1320.0,
-      "amplitude": 0.28
+      "waveform": "square_triangle",
+      "start_frequency_hz": 440.0,
+      "end_frequency_hz": 440.0,
+      "amplitude": 0.82,
+      "detune_cents": 700.0
     }
   ],
-  "envelope": {
-    "attack_seconds": 0.001,
+  "filter": {
+    "mode": "low_pass",
+    "cutoff_hz": 2600.0,
+    "envelope_amount": 1.6,
+    "resonance": 0.44,
+    "stages": 4,
+    "key_tracking": true,
+    "key_tracking_ratio": 0.7
+  },
+  "filter_envelope": {
+    "attack_seconds": 0.003,
     "decay_seconds": 0.24,
-    "sustain_level": 0.0,
+    "sustain_level": 0.25,
     "release_seconds": 0.05
+  },
+  "aux_envelope": {
+    "envelope": {
+      "attack_seconds": 0.012,
+      "decay_seconds": 0.22,
+      "sustain_level": 0.0,
+      "release_seconds": 0.05
+    },
+    "pitch_depth_cents": 520.0,
+    "filter_cutoff_depth_octaves": 0.9
+  },
+  "lfo": {
+    "rate_hz": 12.5,
+    "phase_sync": "key",
+    "destination": "pitch",
+    "waveform": "random_step",
+    "depth_cents": 360.0
   }
 }

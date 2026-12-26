@@ -1,10 +1,12 @@
-//! Toast Busters' music: the original *Midnight Toast*, which the engine's conductor
+//! Toast Busters' music: the original *RU-D2*, which the engine's conductor
 //! plays as a song.
 //!
-//! The background — a spectral hook over staccato disco bass and drums — plays by
-//! itself from `init` on, through the menus and under the pause menu. Ten moments trigger the
-//! song's bindings, each on the source [`Music::play`] names for it; a move in the pause menu
-//! jams the `jam` counter-line; the fleet bobs on the song's bars and beats, in its art only.
+//! The background — a 32-bar 120 BPM D-sharp-minor electro arrangement with `Wah Sync`
+//! intro, `Max Nasty` bass / `Evil-303` acid melody, `Droid Riser` noise build, and role-
+//! flipped drop over `chiptune` drums — plays by itself from `init` on, through the menus
+//! and under the pause menu. Ten moments trigger the song's bindings, each on the source
+//! [`Music::play`] names for it; a move in the pause menu jams the `jam` counter-line; the
+//! fleet bobs on the song's bars and beats, in its art only.
 //! The rules every game's song shares are the engine's `GameMusic` (its `start` is called on
 //! `game`); what is here is the game's moments, counts and bob. A frame sends its shots, its
 //! flyer, its busts and singes (each cannon's shots in order), its bonus, its hits, its clear.
@@ -111,9 +113,9 @@ impl Music {
         let counts = &mut self.counts;
         let (binding, entity, count) = match moment {
             Moment::Shot(cannon) => (SHOT_BINDING, Some(cannon), &mut counts.shots),
-            Moment::Bust(Toasted::SourDoom) => (SOUR_DOOM_BINDING, None, &mut counts.busted),
-            Moment::Bust(Toasted::Bagelgeist) => (BAGELGEIST_BINDING, None, &mut counts.busted),
-            Moment::Bust(Toasted::RyeIP) => (RYE_IP_BINDING, None, &mut counts.busted),
+            Moment::Bust(Toasted::SourDoom | Toasted::StayPufft) => (SOUR_DOOM_BINDING, None, &mut counts.busted),
+            Moment::Bust(Toasted::Bagelgeist | Toasted::Poptergeist) => (BAGELGEIST_BINDING, None, &mut counts.busted),
+            Moment::Bust(Toasted::RyeIP | Toasted::PainPerdu) => (RYE_IP_BINDING, None, &mut counts.busted),
             Moment::Bust(Toasted::PlainWraith) => (PLAIN_WRAITH_BINDING, None, &mut counts.busted),
             Moment::Singe(slice) => (SINGE_BINDING, Some(slice), &mut counts.singes),
             Moment::Flyer(flyer) => (FLYER_BINDING, Some(flyer), &mut counts.flyers),

@@ -1,4 +1,4 @@
-//! The defending cannons — Deion, and Cubert in co-op: movement and facing, the
+//! The defending cannons — Wide, and Narrow in co-op: movement and facing, the
 //! trigger, being jammed, and taking a hit. Everything is parameterized by player index,
 //! so single player (one cannon) and co-op (two) share one code path.
 
@@ -104,6 +104,7 @@ impl SpaceInvadersGame {
         let spawn_x = cannon_spawn_x(self.players.len(), index);
         let player = &mut self.players[index];
         player.respawn_in = None;
+        player.hurt_entity = None;
         player.x = spawn_x;
         player.facing = Facing::Right;
         self.physics.reset_body(entity, Vec2::new(spawn_x, cannon_y(hero)));
@@ -139,8 +140,7 @@ impl SpaceInvadersGame {
         }
     }
 
-    /// Where cannon `index`'s shot leaves from: the top of the mohawk or of the cube,
-    /// mirrored with the facing.
+    /// Jelly leaves the same point on the glass in either facing.
     pub(crate) fn muzzle(&self, index: usize) -> Vec2 {
         let player = &self.players[index];
         let offset = player.hero.muzzle_offset();
@@ -169,8 +169,8 @@ impl SpaceInvadersGame {
         let Some(entity) = player.entity else { return };
 
         let clip = match (player.hero, self.chaos_mode) {
-            (Hero::Deion, ChaosMode::Insane) => RAPID,
-            (Hero::Deion, ChaosMode::Ridiculous | ChaosMode::Insiculous) => SPREAD,
+            (Hero::Wide, ChaosMode::Insane) => RAPID,
+            (Hero::Wide, ChaosMode::Ridiculous | ChaosMode::Insiculous) => SPREAD,
             _ => FIRE,
         };
         // Regrowth is the reload timer. Only the classic clip needs extra recovery.
@@ -180,11 +180,11 @@ impl SpaceInvadersGame {
         let muzzle = self.muzzle(index);
         if clip == SPREAD {
             let facing = player.facing.sign();
-            let origin = player.x + DEION.sprite_offset().x * facing;
+            let origin = player.x + WIDE.sprite_offset().x * facing;
             let first = player.shots.len();
             let top = muzzle.y + player.hero.spec().muzzle_in_cell.y;
             for (tip, speed) in FAN {
-                let start = Vec2::new(origin + (tip.x - DEION.cell.x / 2.0) * facing, top - tip.y);
+                let start = Vec2::new(origin + (tip.x - WIDE.cell.x / 2.0) * facing, top - tip.y);
                 self.launch_shot(ctx.world, index, start, speed * facing);
             }
             let player = &mut self.players[index];
@@ -216,7 +216,7 @@ impl SpaceInvadersGame {
         let hero = self.players[index].hero;
         let spec = hero.spec();
         let recipe = ShotRecipe {
-            name: if hero == Hero::Deion { "Icicle" } else { "Snowball" },
+            name: if hero == Hero::Wide { "Jet" } else { "Drop" },
             spec: spec.shot,
             sheet: self.sheets.hero_shot(hero),
             depth: spec.shot_depth,
@@ -241,7 +241,10 @@ impl SpaceInvadersGame {
         let facing = self.players[index].facing;
         let position = entity_position(ctx.world, entity).unwrap_or(Vec2::new(self.players[index].x, cannon_y(hero)));
         let theme = ChaosTheme::for_mode(self.chaos_mode);
-        ctx.particles.spawn_burst(position, &crate::effects::player_hit_burst(&theme, self.sheets.white));
+        let filling = self.wardrobe.as_ref().map_or(STRAWBERRY, |jars| jars.equipped(index).filling);
+        crate::effects::player_hit_burst(
+            ctx.particles, position, half_size(hero.spec().sheet).x, filling, &theme, self.sheets.white,
+        );
 
         self.destroy_all_shots(ctx.world);
         let player = &mut self.players[index];
@@ -255,6 +258,7 @@ impl SpaceInvadersGame {
             name: "Hurt", spec: spec.sheet, sheet: self.sheets.hero(hero), depth: spec.depth,
             clip: HURT, position, facing,
         }, last_life);
+        player.hurt_entity = Some(hurt);
         self.transient_visuals.push(hurt);
         self.music.play(ctx, Moment::Hit);
         ctx.emit_room_cue(&RoomCue::haptic(PlayerId(index as u8), "eliminate"));

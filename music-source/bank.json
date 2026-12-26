@@ -1,223 +1,584 @@
 {
   "version": 1,
-  "name": "Midnight Toast",
+  "name": "RU-D2",
   "copyright": "Original AI synthesis; Be Insiculous; CC0-1.0",
   "presets": [
     {
-      "name": "disco_bass",
+      "name": "intro_wah_sync",
       "bank": 0,
-      "program": 0,
+      "program": 81,
       "zones": [
         {
-          "wav": "rendered/disco_bass_36.wav",
+          "wav": "rendered/intro_wah_sync_39.wav",
           "keys": [
-            36,
-            36
+            39,
+            39
           ],
-          "root": 36,
+          "root": 39,
           "release_seconds": 0.05,
-          "longest_note_seconds": 0.42
+          "longest_note_seconds": 0.52
         },
         {
-          "wav": "rendered/disco_bass_43.wav",
+          "wav": "rendered/intro_wah_sync_41.wav",
           "keys": [
-            43,
-            43
+            41,
+            41
           ],
-          "root": 43,
+          "root": 41,
           "release_seconds": 0.05,
-          "longest_note_seconds": 0.42
+          "longest_note_seconds": 0.77
         },
         {
-          "wav": "rendered/disco_bass_46.wav",
-          "keys": [
-            46,
-            46
-          ],
-          "root": 46,
-          "release_seconds": 0.05,
-          "longest_note_seconds": 0.42
-        },
-        {
-          "wav": "rendered/disco_bass_48.wav",
-          "keys": [
-            48,
-            48
-          ],
-          "root": 48,
-          "release_seconds": 0.05,
-          "longest_note_seconds": 0.42
-        }
-      ]
-    },
-    {
-      "name": "spectral_lead",
-      "bank": 0,
-      "program": 1,
-      "zones": [
-        {
-          "wav": "rendered/spectral_lead_67.wav",
-          "keys": [
-            67,
-            67
-          ],
-          "root": 67,
-          "release_seconds": 0.05,
-          "longest_note_seconds": 0.42
-        },
-        {
-          "wav": "rendered/spectral_lead_70.wav",
-          "keys": [
-            70,
-            70
-          ],
-          "root": 70,
-          "release_seconds": 0.05,
-          "longest_note_seconds": 0.42
-        },
-        {
-          "wav": "rendered/spectral_lead_72.wav",
-          "keys": [
-            72,
-            72
-          ],
-          "root": 72,
-          "release_seconds": 0.05,
-          "longest_note_seconds": 0.42
-        },
-        {
-          "wav": "rendered/spectral_lead_75.wav",
-          "keys": [
-            75,
-            75
-          ],
-          "root": 75,
-          "release_seconds": 0.05,
-          "longest_note_seconds": 0.42
-        },
-        {
-          "wav": "rendered/spectral_lead_79.wav",
-          "keys": [
-            79,
-            79
-          ],
-          "root": 79,
-          "release_seconds": 0.05,
-          "longest_note_seconds": 0.42
-        },
-        {
-          "wav": "rendered/spectral_lead_82.wav",
-          "keys": [
-            82,
-            82
-          ],
-          "root": 82,
-          "release_seconds": 0.05,
-          "longest_note_seconds": 0.42
-        },
-        {
-          "wav": "rendered/spectral_lead_84.wav",
-          "keys": [
-            84,
-            84
-          ],
-          "root": 84,
-          "release_seconds": 0.05,
-          "longest_note_seconds": 0.42
-        },
-        {
-          "wav": "rendered/spectral_lead_87.wav",
-          "keys": [
-            87,
-            87
-          ],
-          "root": 87,
-          "release_seconds": 0.05,
-          "longest_note_seconds": 0.42
-        }
-      ]
-    },
-    {
-      "name": "chord_answer",
-      "bank": 0,
-      "program": 2,
-      "zones": [
-        {
-          "wav": "rendered/chord_answer_60.wav",
-          "keys": [
-            60,
-            60
-          ],
-          "root": 60,
-          "release_seconds": 0.05,
-          "longest_note_seconds": 0.42
-        },
-        {
-          "wav": "rendered/chord_answer_63.wav",
-          "keys": [
-            63,
-            63
-          ],
-          "root": 63,
-          "release_seconds": 0.05,
-          "longest_note_seconds": 0.42
-        },
-        {
-          "wav": "rendered/chord_answer_67.wav",
-          "keys": [
-            67,
-            67
-          ],
-          "root": 67,
-          "release_seconds": 0.05,
-          "longest_note_seconds": 0.42
-        },
-        {
-          "wav": "rendered/chord_answer_70.wav",
-          "keys": [
-            70,
-            70
-          ],
-          "root": 70,
-          "release_seconds": 0.05,
-          "longest_note_seconds": 0.42
-        }
-      ]
-    },
-    {
-      "name": "Midnight drums",
-      "bank": 128,
-      "program": 0,
-      "zones": [
-        {
-          "wav": "rendered/midnight_kick_36.wav",
-          "keys": [
-            36,
-            36
-          ],
-          "root": 36,
-          "release_seconds": 0.05,
-          "longest_note_seconds": 0.42
-        },
-        {
-          "wav": "rendered/midnight_snare_38.wav",
-          "keys": [
-            38,
-            38
-          ],
-          "root": 38,
-          "release_seconds": 0.05,
-          "longest_note_seconds": 0.42
-        },
-        {
-          "wav": "rendered/disco_hat_42.wav",
+          "wav": "rendered/intro_wah_sync_42.wav",
           "keys": [
             42,
             42
           ],
           "root": 42,
           "release_seconds": 0.05,
-          "longest_note_seconds": 0.42
+          "longest_note_seconds": 0.395
+        },
+        {
+          "wav": "rendered/intro_wah_sync_44.wav",
+          "keys": [
+            44,
+            44
+          ],
+          "root": 44,
+          "release_seconds": 0.05,
+          "longest_note_seconds": 0.77
+        },
+        {
+          "wav": "rendered/intro_wah_sync_46.wav",
+          "keys": [
+            46,
+            46
+          ],
+          "root": 46,
+          "release_seconds": 0.05,
+          "longest_note_seconds": 0.52
+        },
+        {
+          "wav": "rendered/intro_wah_sync_48.wav",
+          "keys": [
+            48,
+            48
+          ],
+          "root": 48,
+          "release_seconds": 0.05,
+          "longest_note_seconds": 0.27
+        },
+        {
+          "wav": "rendered/intro_wah_sync_49.wav",
+          "keys": [
+            49,
+            49
+          ],
+          "root": 49,
+          "release_seconds": 0.05,
+          "longest_note_seconds": 0.395
+        },
+        {
+          "wav": "rendered/intro_wah_sync_51.wav",
+          "keys": [
+            51,
+            51
+          ],
+          "root": 51,
+          "release_seconds": 0.05,
+          "longest_note_seconds": 0.52
+        },
+        {
+          "wav": "rendered/intro_wah_sync_53.wav",
+          "keys": [
+            53,
+            53
+          ],
+          "root": 53,
+          "release_seconds": 0.05,
+          "longest_note_seconds": 0.145
+        },
+        {
+          "wav": "rendered/intro_wah_sync_54.wav",
+          "keys": [
+            54,
+            54
+          ],
+          "root": 54,
+          "release_seconds": 0.05,
+          "longest_note_seconds": 0.27
+        },
+        {
+          "wav": "rendered/intro_wah_sync_56.wav",
+          "keys": [
+            56,
+            56
+          ],
+          "root": 56,
+          "release_seconds": 0.05,
+          "longest_note_seconds": 0.395
+        },
+        {
+          "wav": "rendered/intro_wah_sync_58.wav",
+          "keys": [
+            58,
+            58
+          ],
+          "root": 58,
+          "release_seconds": 0.05,
+          "longest_note_seconds": 0.52
+        },
+        {
+          "wav": "rendered/intro_wah_sync_63.wav",
+          "keys": [
+            63,
+            63
+          ],
+          "root": 63,
+          "release_seconds": 0.05,
+          "longest_note_seconds": 0.145
+        }
+      ]
+    },
+    {
+      "name": "nasty_bass",
+      "bank": 0,
+      "program": 80,
+      "zones": [
+        {
+          "wav": "rendered/nasty_bass_39.wav",
+          "keys": [
+            39,
+            39
+          ],
+          "root": 39,
+          "release_seconds": 0.05,
+          "longest_note_seconds": 1.52
+        },
+        {
+          "wav": "rendered/nasty_bass_41.wav",
+          "keys": [
+            41,
+            41
+          ],
+          "root": 41,
+          "release_seconds": 0.05,
+          "longest_note_seconds": 1.02
+        },
+        {
+          "wav": "rendered/nasty_bass_42.wav",
+          "keys": [
+            42,
+            42
+          ],
+          "root": 42,
+          "release_seconds": 0.05,
+          "longest_note_seconds": 1.02
+        },
+        {
+          "wav": "rendered/nasty_bass_44.wav",
+          "keys": [
+            44,
+            44
+          ],
+          "root": 44,
+          "release_seconds": 0.05,
+          "longest_note_seconds": 1.52
+        },
+        {
+          "wav": "rendered/nasty_bass_46.wav",
+          "keys": [
+            46,
+            46
+          ],
+          "root": 46,
+          "release_seconds": 0.05,
+          "longest_note_seconds": 0.52
+        }
+      ]
+    },
+    {
+      "name": "evil_303_sub",
+      "bank": 0,
+      "program": 39,
+      "zones": [
+        {
+          "wav": "rendered/evil_303_sub_39.wav",
+          "keys": [
+            39,
+            39
+          ],
+          "root": 39,
+          "release_seconds": 0.05,
+          "longest_note_seconds": 2.02
+        },
+        {
+          "wav": "rendered/evil_303_sub_41.wav",
+          "keys": [
+            41,
+            41
+          ],
+          "root": 41,
+          "release_seconds": 0.05,
+          "longest_note_seconds": 2.02
+        },
+        {
+          "wav": "rendered/evil_303_sub_42.wav",
+          "keys": [
+            42,
+            42
+          ],
+          "root": 42,
+          "release_seconds": 0.05,
+          "longest_note_seconds": 2.02
+        },
+        {
+          "wav": "rendered/evil_303_sub_44.wav",
+          "keys": [
+            44,
+            44
+          ],
+          "root": 44,
+          "release_seconds": 0.05,
+          "longest_note_seconds": 1.52
+        },
+        {
+          "wav": "rendered/evil_303_sub_46.wav",
+          "keys": [
+            46,
+            46
+          ],
+          "root": 46,
+          "release_seconds": 0.05,
+          "longest_note_seconds": 2.02
+        }
+      ]
+    },
+    {
+      "name": "lead_303",
+      "bank": 0,
+      "program": 82,
+      "zones": [
+        {
+          "wav": "rendered/lead_303_58.wav",
+          "keys": [
+            58,
+            58
+          ],
+          "root": 58,
+          "release_seconds": 0.05,
+          "longest_note_seconds": 0.52
+        },
+        {
+          "wav": "rendered/lead_303_61.wav",
+          "keys": [
+            61,
+            61
+          ],
+          "root": 61,
+          "release_seconds": 0.05,
+          "longest_note_seconds": 0.52
+        },
+        {
+          "wav": "rendered/lead_303_63.wav",
+          "keys": [
+            63,
+            63
+          ],
+          "root": 63,
+          "release_seconds": 0.05,
+          "longest_note_seconds": 1.02
+        },
+        {
+          "wav": "rendered/lead_303_65.wav",
+          "keys": [
+            65,
+            65
+          ],
+          "root": 65,
+          "release_seconds": 0.05,
+          "longest_note_seconds": 0.52
+        },
+        {
+          "wav": "rendered/lead_303_66.wav",
+          "keys": [
+            66,
+            66
+          ],
+          "root": 66,
+          "release_seconds": 0.05,
+          "longest_note_seconds": 0.52
+        },
+        {
+          "wav": "rendered/lead_303_68.wav",
+          "keys": [
+            68,
+            68
+          ],
+          "root": 68,
+          "release_seconds": 0.05,
+          "longest_note_seconds": 0.52
+        },
+        {
+          "wav": "rendered/lead_303_70.wav",
+          "keys": [
+            70,
+            70
+          ],
+          "root": 70,
+          "release_seconds": 0.05,
+          "longest_note_seconds": 0.52
+        },
+        {
+          "wav": "rendered/lead_303_72.wav",
+          "keys": [
+            72,
+            72
+          ],
+          "root": 72,
+          "release_seconds": 0.05,
+          "longest_note_seconds": 0.52
+        },
+        {
+          "wav": "rendered/lead_303_73.wav",
+          "keys": [
+            73,
+            73
+          ],
+          "root": 73,
+          "release_seconds": 0.05,
+          "longest_note_seconds": 0.52
+        },
+        {
+          "wav": "rendered/lead_303_75.wav",
+          "keys": [
+            75,
+            75
+          ],
+          "root": 75,
+          "release_seconds": 0.05,
+          "longest_note_seconds": 1.02
+        }
+      ]
+    },
+    {
+      "name": "drop_nasty",
+      "bank": 0,
+      "program": 83,
+      "zones": [
+        {
+          "wav": "rendered/drop_nasty_51.wav",
+          "keys": [
+            51,
+            51
+          ],
+          "root": 51,
+          "release_seconds": 0.05,
+          "longest_note_seconds": 2.02
+        },
+        {
+          "wav": "rendered/drop_nasty_53.wav",
+          "keys": [
+            53,
+            53
+          ],
+          "root": 53,
+          "release_seconds": 0.05,
+          "longest_note_seconds": 2.02
+        },
+        {
+          "wav": "rendered/drop_nasty_54.wav",
+          "keys": [
+            54,
+            54
+          ],
+          "root": 54,
+          "release_seconds": 0.05,
+          "longest_note_seconds": 2.02
+        },
+        {
+          "wav": "rendered/drop_nasty_56.wav",
+          "keys": [
+            56,
+            56
+          ],
+          "root": 56,
+          "release_seconds": 0.05,
+          "longest_note_seconds": 1.02
+        },
+        {
+          "wav": "rendered/drop_nasty_58.wav",
+          "keys": [
+            58,
+            58
+          ],
+          "root": 58,
+          "release_seconds": 0.05,
+          "longest_note_seconds": 2.02
+        }
+      ]
+    },
+    {
+      "name": "droid_riser",
+      "bank": 0,
+      "program": 122,
+      "zones": [
+        {
+          "wav": "rendered/droid_riser_63.wav",
+          "keys": [
+            63,
+            63
+          ],
+          "root": 63,
+          "release_seconds": 0.1,
+          "longest_note_seconds": 7.645
+        }
+      ]
+    },
+    {
+      "name": "RU-D2 drums",
+      "bank": 128,
+      "program": 0,
+      "zones": [
+        {
+          "wav": "rendered/chiptune_drums_36.wav",
+          "keys": [
+            36,
+            36
+          ],
+          "root": 36,
+          "release_seconds": 0.04,
+          "longest_note_seconds": 0.08
+        },
+        {
+          "wav": "rendered/chiptune_drums_37.wav",
+          "keys": [
+            37,
+            37
+          ],
+          "root": 37,
+          "release_seconds": 0.08,
+          "longest_note_seconds": 0.08
+        },
+        {
+          "wav": "rendered/chiptune_drums_38.wav",
+          "keys": [
+            38,
+            38
+          ],
+          "root": 38,
+          "release_seconds": 0.05,
+          "longest_note_seconds": 0.06
+        },
+        {
+          "wav": "rendered/chiptune_drums_39.wav",
+          "keys": [
+            39,
+            39
+          ],
+          "root": 39,
+          "release_seconds": 0.08,
+          "longest_note_seconds": 0.1
+        },
+        {
+          "wav": "rendered/chiptune_drums_41.wav",
+          "keys": [
+            41,
+            41
+          ],
+          "root": 41,
+          "release_seconds": 0.05,
+          "longest_note_seconds": 0.07
+        },
+        {
+          "wav": "rendered/chiptune_drums_42.wav",
+          "keys": [
+            42,
+            42
+          ],
+          "root": 42,
+          "release_seconds": 0.03,
+          "longest_note_seconds": 0.04
+        },
+        {
+          "wav": "rendered/chiptune_drums_43.wav",
+          "keys": [
+            43,
+            43
+          ],
+          "root": 43,
+          "release_seconds": 0.04,
+          "longest_note_seconds": 0.05
+        },
+        {
+          "wav": "rendered/chiptune_drums_44.wav",
+          "keys": [
+            44,
+            44
+          ],
+          "root": 44,
+          "release_seconds": 0.08,
+          "longest_note_seconds": 0.09
+        },
+        {
+          "wav": "rendered/chiptune_drums_45.wav",
+          "keys": [
+            45,
+            45
+          ],
+          "root": 45,
+          "release_seconds": 0.015,
+          "longest_note_seconds": 0.02
+        },
+        {
+          "wav": "rendered/chiptune_drums_46.wav",
+          "keys": [
+            46,
+            46
+          ],
+          "root": 46,
+          "release_seconds": 0.2,
+          "longest_note_seconds": 0.4
+        },
+        {
+          "wav": "rendered/chiptune_drums_48.wav",
+          "keys": [
+            48,
+            48
+          ],
+          "root": 48,
+          "release_seconds": 0.08,
+          "longest_note_seconds": 0.1
+        },
+        {
+          "wav": "rendered/chiptune_drums_49.wav",
+          "keys": [
+            49,
+            49
+          ],
+          "root": 49,
+          "release_seconds": 0.1,
+          "longest_note_seconds": 0.16
+        },
+        {
+          "wav": "rendered/chiptune_drums_50.wav",
+          "keys": [
+            50,
+            50
+          ],
+          "root": 50,
+          "release_seconds": 0.02,
+          "longest_note_seconds": 0.025
+        },
+        {
+          "wav": "rendered/chiptune_drums_51.wav",
+          "keys": [
+            51,
+            51
+          ],
+          "root": 51,
+          "release_seconds": 0.05,
+          "longest_note_seconds": 0.07
         }
       ]
     },
@@ -227,16 +588,6 @@
       "program": 13,
       "zones": [
         {
-          "wav": "rendered/glass_bones_72.wav",
-          "keys": [
-            72,
-            72
-          ],
-          "root": 72,
-          "release_seconds": 0.05,
-          "longest_note_seconds": 0.42
-        },
-        {
           "wav": "rendered/glass_bones_75.wav",
           "keys": [
             75,
@@ -244,17 +595,17 @@
           ],
           "root": 75,
           "release_seconds": 0.05,
-          "longest_note_seconds": 0.42
+          "longest_note_seconds": 0.1346
         },
         {
-          "wav": "rendered/glass_bones_79.wav",
+          "wav": "rendered/glass_bones_80.wav",
           "keys": [
-            79,
-            79
+            80,
+            80
           ],
-          "root": 79,
+          "root": 80,
           "release_seconds": 0.05,
-          "longest_note_seconds": 0.42
+          "longest_note_seconds": 0.1346
         },
         {
           "wav": "rendered/glass_bones_82.wav",
@@ -264,7 +615,17 @@
           ],
           "root": 82,
           "release_seconds": 0.05,
-          "longest_note_seconds": 0.42
+          "longest_note_seconds": 0.1346
+        },
+        {
+          "wav": "rendered/glass_bones_87.wav",
+          "keys": [
+            87,
+            87
+          ],
+          "root": 87,
+          "release_seconds": 0.05,
+          "longest_note_seconds": 0.1346
         }
       ]
     },
@@ -274,24 +635,24 @@
       "program": 71,
       "zones": [
         {
-          "wav": "rendered/spectral_reed_36.wav",
+          "wav": "rendered/spectral_reed_39.wav",
           "keys": [
-            36,
-            36
+            39,
+            39
           ],
-          "root": 36,
+          "root": 39,
           "release_seconds": 0.05,
-          "longest_note_seconds": 0.42
+          "longest_note_seconds": 0.395
         },
         {
-          "wav": "rendered/spectral_reed_43.wav",
+          "wav": "rendered/spectral_reed_46.wav",
           "keys": [
-            43,
-            43
+            46,
+            46
           ],
-          "root": 43,
+          "root": 46,
           "release_seconds": 0.05,
-          "longest_note_seconds": 0.42
+          "longest_note_seconds": 0.395
         },
         {
           "wav": "rendered/spectral_reed_70.wav",
@@ -301,17 +662,7 @@
           ],
           "root": 70,
           "release_seconds": 0.05,
-          "longest_note_seconds": 0.42
-        },
-        {
-          "wav": "rendered/spectral_reed_72.wav",
-          "keys": [
-            72,
-            72
-          ],
-          "root": 72,
-          "release_seconds": 0.05,
-          "longest_note_seconds": 0.42
+          "longest_note_seconds": 0.1242
         },
         {
           "wav": "rendered/spectral_reed_75.wav",
@@ -321,17 +672,17 @@
           ],
           "root": 75,
           "release_seconds": 0.05,
-          "longest_note_seconds": 0.42
+          "longest_note_seconds": 0.52
         },
         {
-          "wav": "rendered/spectral_reed_79.wav",
+          "wav": "rendered/spectral_reed_80.wav",
           "keys": [
-            79,
-            79
+            80,
+            80
           ],
-          "root": 79,
+          "root": 80,
           "release_seconds": 0.05,
-          "longest_note_seconds": 0.42
+          "longest_note_seconds": 0.52
         },
         {
           "wav": "rendered/spectral_reed_82.wav",
@@ -341,17 +692,7 @@
           ],
           "root": 82,
           "release_seconds": 0.05,
-          "longest_note_seconds": 0.42
-        },
-        {
-          "wav": "rendered/spectral_reed_84.wav",
-          "keys": [
-            84,
-            84
-          ],
-          "root": 84,
-          "release_seconds": 0.05,
-          "longest_note_seconds": 0.42
+          "longest_note_seconds": 0.52
         },
         {
           "wav": "rendered/spectral_reed_87.wav",
@@ -361,27 +702,7 @@
           ],
           "root": 87,
           "release_seconds": 0.05,
-          "longest_note_seconds": 0.42
-        },
-        {
-          "wav": "rendered/spectral_reed_91.wav",
-          "keys": [
-            91,
-            91
-          ],
-          "root": 91,
-          "release_seconds": 0.05,
-          "longest_note_seconds": 0.42
-        },
-        {
-          "wav": "rendered/spectral_reed_94.wav",
-          "keys": [
-            94,
-            94
-          ],
-          "root": 94,
-          "release_seconds": 0.05,
-          "longest_note_seconds": 0.42
+          "longest_note_seconds": 0.52
         }
       ]
     },
@@ -391,24 +712,14 @@
       "program": 14,
       "zones": [
         {
-          "wav": "rendered/halo_bells_48.wav",
+          "wav": "rendered/halo_bells_51.wav",
           "keys": [
-            48,
-            48
+            51,
+            51
           ],
-          "root": 48,
+          "root": 51,
           "release_seconds": 0.05,
-          "longest_note_seconds": 0.42
-        },
-        {
-          "wav": "rendered/halo_bells_72.wav",
-          "keys": [
-            72,
-            72
-          ],
-          "root": 72,
-          "release_seconds": 0.05,
-          "longest_note_seconds": 0.42
+          "longest_note_seconds": 0.395
         },
         {
           "wav": "rendered/halo_bells_75.wav",
@@ -418,17 +729,17 @@
           ],
           "root": 75,
           "release_seconds": 0.05,
-          "longest_note_seconds": 0.42
+          "longest_note_seconds": 0.1346
         },
         {
-          "wav": "rendered/halo_bells_79.wav",
+          "wav": "rendered/halo_bells_80.wav",
           "keys": [
-            79,
-            79
+            80,
+            80
           ],
-          "root": 79,
+          "root": 80,
           "release_seconds": 0.05,
-          "longest_note_seconds": 0.42
+          "longest_note_seconds": 0.395
         },
         {
           "wav": "rendered/halo_bells_82.wav",
@@ -438,17 +749,7 @@
           ],
           "root": 82,
           "release_seconds": 0.05,
-          "longest_note_seconds": 0.42
-        },
-        {
-          "wav": "rendered/halo_bells_84.wav",
-          "keys": [
-            84,
-            84
-          ],
-          "root": 84,
-          "release_seconds": 0.05,
-          "longest_note_seconds": 0.42
+          "longest_note_seconds": 0.395
         },
         {
           "wav": "rendered/halo_bells_87.wav",
@@ -458,17 +759,7 @@
           ],
           "root": 87,
           "release_seconds": 0.05,
-          "longest_note_seconds": 0.42
-        },
-        {
-          "wav": "rendered/halo_bells_91.wav",
-          "keys": [
-            91,
-            91
-          ],
-          "root": 91,
-          "release_seconds": 0.05,
-          "longest_note_seconds": 0.42
+          "longest_note_seconds": 0.395
         }
       ]
     },
@@ -478,16 +769,6 @@
       "program": 32,
       "zones": [
         {
-          "wav": "rendered/toast_thud_48.wav",
-          "keys": [
-            48,
-            48
-          ],
-          "root": 48,
-          "release_seconds": 0.05,
-          "longest_note_seconds": 0.42
-        },
-        {
           "wav": "rendered/toast_thud_51.wav",
           "keys": [
             51,
@@ -495,17 +776,17 @@
           ],
           "root": 51,
           "release_seconds": 0.05,
-          "longest_note_seconds": 0.42
+          "longest_note_seconds": 0.145
         },
         {
-          "wav": "rendered/toast_thud_55.wav",
+          "wav": "rendered/toast_thud_56.wav",
           "keys": [
-            55,
-            55
+            56,
+            56
           ],
-          "root": 55,
+          "root": 56,
           "release_seconds": 0.05,
-          "longest_note_seconds": 0.42
+          "longest_note_seconds": 0.145
         },
         {
           "wav": "rendered/toast_thud_58.wav",
@@ -515,17 +796,7 @@
           ],
           "root": 58,
           "release_seconds": 0.05,
-          "longest_note_seconds": 0.42
-        },
-        {
-          "wav": "rendered/toast_thud_72.wav",
-          "keys": [
-            72,
-            72
-          ],
-          "root": 72,
-          "release_seconds": 0.05,
-          "longest_note_seconds": 0.42
+          "longest_note_seconds": 0.145
         },
         {
           "wav": "rendered/toast_thud_75.wav",
@@ -535,17 +806,17 @@
           ],
           "root": 75,
           "release_seconds": 0.05,
-          "longest_note_seconds": 0.42
+          "longest_note_seconds": 0.1346
         },
         {
-          "wav": "rendered/toast_thud_79.wav",
+          "wav": "rendered/toast_thud_80.wav",
           "keys": [
-            79,
-            79
+            80,
+            80
           ],
-          "root": 79,
+          "root": 80,
           "release_seconds": 0.05,
-          "longest_note_seconds": 0.42
+          "longest_note_seconds": 0.1346
         },
         {
           "wav": "rendered/toast_thud_82.wav",
@@ -555,7 +826,17 @@
           ],
           "root": 82,
           "release_seconds": 0.05,
-          "longest_note_seconds": 0.42
+          "longest_note_seconds": 0.1346
+        },
+        {
+          "wav": "rendered/toast_thud_87.wav",
+          "keys": [
+            87,
+            87
+          ],
+          "root": 87,
+          "release_seconds": 0.05,
+          "longest_note_seconds": 0.1346
         }
       ]
     }

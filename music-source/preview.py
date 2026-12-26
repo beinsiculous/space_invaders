@@ -20,11 +20,11 @@ def render(tool, recipe, seconds, name):
     report = (PREVIEWS/f'{name}.log').read_text()
     for counter in ['clipped','limited_samples']:
         if f'{counter}=0 ' not in report:
-            raise RuntimeError(f'{name}: {counter} must be zero')
+            raise RuntimeError(f'{name}: {counter} must be zero\n{report}')
     for counter in ['non_finite_samples','commands_rejected','rejected_triggers',
                     'late_triggers','stale_triggers','silent_triggers']:
         if f'{counter}: 0,' not in report:
-            raise RuntimeError(f'{name}: {counter} must be zero')
+            raise RuntimeError(f'{name}: {counter} must be zero\n{report}')
 
 
 def read_audio(name):
@@ -49,7 +49,7 @@ def main():
     # Validate every authored demo before any render or onset-window analysis.
     event_times = {action: demo_times(SOURCE/f'{action}.tsv') for action in ACTIONS}
     dense = []
-    for step in range(2140):
+    for step in range(2580):
         second = step/20
         if step%100<70:
             dense.extend([(second,'shot',1),(second,'shot',2)])
@@ -64,7 +64,7 @@ def main():
     subprocess.run(['cargo','build','--manifest-path',str(ENGINE/'Cargo.toml'),'-p','music_midi','--example','audition'],check=True)
     tool = ENGINE/'target/debug/examples/audition'
     for name in ['idle','sparse','dense']:
-        render(tool,dense_path if name=='dense' else SOURCE/f'{name}.tsv',108,name)
+        render(tool,dense_path if name=='dense' else SOURCE/f'{name}.tsv',129,name)
     render(tool,SOURCE/'idle.tsv',8,'demo-idle')
     parameters,idle = read_audio('demo-idle')
     for action in ACTIONS:
@@ -77,7 +77,7 @@ def main():
         isolated = array.array('h',(sample-background for sample,background in zip(mixed,idle)))
         peak = max(abs(sample) for sample in isolated)/32768
         if not 0<rms(isolated)<peak<0.8913:
-            raise RuntimeError(f'{action}: invalid isolated signal level')
+            raise RuntimeError(f'{action}: invalid isolated signal level (rms={rms(isolated):.6f}, peak={peak:.6f})')
         with wave.open(str(PREVIEWS/f'isolated-{action}.wav'),'wb') as recording:
             recording.setparams(parameters)
             recording.writeframes(isolated.tobytes())

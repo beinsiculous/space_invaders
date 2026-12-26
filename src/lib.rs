@@ -1,4 +1,4 @@
-//! Toast Busters — game crate: space invaders, re-skinned as Deion and Cubert holding
+//! Toast Busters — game crate: space invaders, re-skinned as two jelly jars holding
 //! the counter against the Toasted.
 //!
 //! The library owns the whole game (`SpaceInvadersGame` + its `Game` impl) so
@@ -23,6 +23,10 @@ mod gameplay_tests;
 #[cfg(test)]
 mod flow_tests;
 mod hud;
+mod level_card;
+mod levels;
+#[cfg(test)]
+mod levels_tests;
 mod menu;
 mod music;
 #[cfg(test)]
@@ -34,7 +38,10 @@ mod settings_tests;
 mod test_support;
 #[cfg(test)]
 mod title_screen_tests;
+#[cfg(test)]
+mod touch_tests;
 mod types;
+mod wardrobe;
 
 #[cfg(target_arch = "wasm32")]
 mod web_entry;
@@ -72,9 +79,14 @@ pub fn game_config(asset_base: &str) -> GameConfig {
         .with_clear_color(0.0, 0.0, 0.0, 1.0)
         .with_fps(60)
         .with_pixel_snap(true)
+        .with_min_playfield_size()
         .with_startup_splashes(STARTUP_CARDS)
         .with_window_icon(WINDOW_ICON)
         .with_asset_base_path(asset_base)
+        .with_touch_controls(
+            TouchControls::new(TouchLayout::HorizontalPaddle)
+                .with_button(GameAction::Action1, "Fire"),
+        )
 }
 
 impl Game for SpaceInvadersGame {
@@ -103,12 +115,15 @@ impl Game for SpaceInvadersGame {
             (&mut sheets.bagelgeist, &BAGELGEIST),
             (&mut sheets.rye_i_p, &RYE_I_P),
             (&mut sheets.plain_wraith, &PLAIN_WRAITH),
+            (&mut sheets.poptergeist, &POPTERGEIST),
+            (&mut sheets.pain_perdu, &PAIN_PERDU),
+            (&mut sheets.stay_pufft, &STAY_PUFFT),
             (&mut sheets.saucer, &SAUCER),
             (&mut sheets.jammer, &JAMMER),
-            (&mut sheets.deion, &DEION),
-            (&mut sheets.cubert, &CUBERT),
-            (&mut sheets.icicle, &ICICLE),
-            (&mut sheets.snowball, &SNOWBALL),
+            (&mut sheets.wide, &WIDE),
+            (&mut sheets.narrow, &NARROW),
+            (&mut sheets.jet, &JET),
+            (&mut sheets.drop, &DROP),
             (&mut sheets.burnt_crumb, &BURNT_CRUMB),
             (&mut sheets.jam_glob, &JAM_GLOB),
             (&mut sheets.crouton_burst, &CROUTON_BURST),
@@ -125,6 +140,7 @@ impl Game for SpaceInvadersGame {
         // The countertop stays up under the menus; the cannons, the fleet and the bunkers
         // spawn fresh in `start_game()` once the menus pick a mode. No lattice draws over it:
         // its grout is the grid, and a second one over it read as two.
+        self.wardrobe = Some(wardrobe::load(ctx, &self.sheets));
         self.countertop = Some(spawn_countertop(ctx.world, &self.sheets.countertop));
         self.music.game.start(ctx);
         log::info!("toast busters: init complete");
@@ -134,14 +150,47 @@ impl Game for SpaceInvadersGame {
         self.frame_count = self.frame_count.wrapping_add(1);
         self.music.update(ctx);
 
-        match self.state.clone() {
-            GameState::TitleScreen { selection } => self.update_title_input(ctx, selection),
-            GameState::ModeSelect { selection } => self.update_mode_select_input(ctx, selection),
-            GameState::Achievements => self.update_achievements_input(ctx),
-            _ => self.update_gameplay(ctx),
+        if self.update_players(ctx) {
+            if self.state == GameState::Playing {
+                ctx.time_scale = self.pause.time_scale();
+                self.emit_collider_overlay(ctx);
+            }
+        } else {
+            match self.state.clone() {
+                GameState::TitleScreen { selection } => self.update_title_input(ctx, selection),
+                GameState::ModeSelect { selection } => self.update_mode_select_input(ctx, selection),
+                GameState::Achievements => self.update_achievements_input(ctx),
+                GameState::LevelCard { seconds_left } => self.update_level_card(ctx, seconds_left),
+                _ => self.update_gameplay(ctx),
+            }
         }
 
         self.update_entity_visibility(ctx);
         self.draw_ui(ctx);
+    }
+
+    fn on_play_stopped(&mut self, ctx: &mut GameContext) {
+        self.pause.close();
+        self.settings_menu.close();
+        if let Some(wardrobe) = &mut self.wardrobe {
+            wardrobe.close(ctx);
+        }
+        self.physics.clear();
+        self.invaders.clear();
+        self.shields.clear();
+        self.flyer = None;
+        self.notice = None;
+        self.bunkers = [Bunker::FRESH; BUNKER_COUNT];
+        self.bunker_blocks.clear();
+        self.enemy_shots.clear();
+        self.passing.clear();
+        self.transient_visuals.clear();
+        self.players = vec![PlayerState::fresh(Hero::Wide, 0.0)];
+        self.march_dir = 1.0;
+        self.formation_offset = Vec2::ZERO;
+        self.current_level = 0;
+        self.bounce_count = 0;
+        self.boss = None;
+        self.state = GameState::TitleScreen { selection: 0 };
     }
 }

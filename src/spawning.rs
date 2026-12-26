@@ -19,14 +19,21 @@ pub(crate) fn art_components(sheet: &SpriteSheet, spec: &SheetSpec, depth: f32) 
     (sheet.sprite().with_offset(spec.sprite_offset()).with_depth(depth), sheet.animation())
 }
 
-/// A Toasted marches; Sour-Doom's first hit plays `hurt` once and marches on.
+/// A Toasted marches; Sour-Doom winces through `hurt`, Poptergeist pops up on `jump`,
+/// and Stay Pufft alternates `march` and `attack`.
 pub(crate) fn toasted_machine(kind: Toasted) -> ClipStateMachine {
-    let mut states = vec![
-        (MARCH.to_string(), ClipState::staying(MARCH)),
-        (FROZEN.to_string(), ClipState::staying(FROZEN)),
-    ];
-    if kind == Toasted::SourDoom {
+    let mut states = vec![(MARCH.to_string(), ClipState::staying(MARCH))];
+    if kind.has_frozen_clip() {
+        states.push((FROZEN.to_string(), ClipState::staying(FROZEN)));
+    }
+    if kind.has_hurt_clip() {
         states.push((HURT.to_string(), ClipState::new(HURT, OnFinished::Next(MARCH.to_string()))));
+    }
+    if kind == Toasted::Poptergeist {
+        states.push((JUMP.to_string(), ClipState::new(JUMP, OnFinished::Next(MARCH.to_string()))));
+    }
+    if kind == Toasted::StayPufft {
+        states.push((ATTACK.to_string(), ClipState::staying(ATTACK)));
     }
     ClipStateMachine::new(MARCH, states)
 }
@@ -39,7 +46,7 @@ pub(crate) fn hero_machine(hero: Hero) -> ClipStateMachine {
         (IDLE.to_string(), ClipState::staying(IDLE)),
         (WALK.to_string(), ClipState::staying(WALK)),
     ];
-    let firing = if hero == Hero::Deion { &[FIRE, RAPID, SPREAD][..] } else { &[FIRE][..] };
+    let firing = if hero == Hero::Wide { &[FIRE, RAPID, SPREAD][..] } else { &[FIRE][..] };
     for &clip in firing {
         states.push((clip.to_string(), ClipState::new(clip, OnFinished::Next(IDLE.to_string()))));
     }
@@ -111,15 +118,86 @@ pub(crate) fn invader_home_cell(row: usize, column: usize) -> Vec2 {
     Vec2::new(column_cell_x(column), ROW_CELL_Y[row.min(ROW_CELL_Y.len() - 1)])
 }
 
-/// Where the Toasted in slot (`row`, `column`) stands before any march: its body's
-/// centre, with its cell centred on the slot's whole pixel.
-pub(crate) fn invader_home(row: usize, column: usize) -> Vec2 {
-    Toasted::for_row(row).spec().sheet.position_for_cell(invader_home_cell(row, column))
+/// Where a Toasted of `kind` stands in formation slot (`row`, `column`) before any march.
+pub(crate) fn invader_home_for_kind(kind: Toasted, row: usize, column: usize) -> Vec2 {
+    kind.spec().sheet.position_for_cell(invader_home_cell(row, column))
 }
 
-/// Spawn the full formation, the roster by row: kinematic bodies colliding as their
-/// measured body boxes, each marching on its own sheet. The formation moves as one —
-/// each frame gameplay retargets every body to its home plus the shared offset.
+/// Where the classic roster's Toasted in slot (`row`, `column`) stands before any march.
+#[cfg(test)]
+pub(crate) fn invader_home(row: usize, column: usize) -> Vec2 {
+    invader_home_for_kind(Toasted::for_row(row), row, column)
+}
+
+/// Spawn the bread formation or Stay Pufft finale for `level`, tinted by `chaos_mode`.
+pub(crate) fn spawn_level_invaders(
+    world: &mut World,
+    sheets: &Sheets,
+    level: &crate::levels::LevelDef,
+    chaos_mode: ChaosMode,
+) -> Vec<Invader> {
+    let tint = crate::levels::toast_shade(chaos_mode);
+    let kind = level.kind;
+    let spec = kind.spec();
+    let size = spec.sheet.bounds.1 - spec.sheet.bounds.0;
+    if level.is_boss {
+        let (mut sprite, animation) = art_components(sheets.toasted(kind), spec.sheet, spec.depth);
+        sprite.color = tint;
+        let position = spec
+            .sheet
+            .position_for_cell(Vec2::new(0.0, crate::gameplay::STAY_PUFFT_CELL_Y));
+        let entity = world
+            .spawn()
+            .with(Name::new(spec.name))
+            .with(Transform2D::from_parts(position, 0.0, spec.sheet.scale()))
+            .with(sprite)
+            .with(animation)
+            .with(toasted_machine(kind))
+            .with(RigidBody::new_kinematic().with_rotation_locked(true))
+            .with(Collider::box_collider(size.x, size.y).with_friction(0.0))
+            .id();
+        return vec![Invader {
+            entity,
+            row: 0,
+            column: 0,
+            kind,
+            hits_left: crate::gameplay::boss_max_hp(chaos_mode),
+        }];
+    }
+
+    let mut invaders = Vec::with_capacity(level.rows * level.columns);
+    for row in 0..level.rows {
+        for column in 0..level.columns {
+            let (mut sprite, animation) = art_components(sheets.toasted(kind), spec.sheet, spec.depth);
+            sprite.color = tint;
+            let entity = world
+                .spawn()
+                .with(Name::new(format!("{} r{row} c{column}", spec.name)))
+                .with(Transform2D::from_parts(
+                    invader_home_for_kind(kind, row, column),
+                    0.0,
+                    spec.sheet.scale(),
+                ))
+                .with(sprite)
+                .with(animation)
+                .with(toasted_machine(kind))
+                .with(RigidBody::new_kinematic().with_rotation_locked(true))
+                .with(Collider::box_collider(size.x, size.y).with_friction(0.0))
+                .id();
+            invaders.push(Invader {
+                entity,
+                row,
+                column,
+                kind,
+                hits_left: spec.hits,
+            });
+        }
+    }
+    invaders
+}
+
+/// Spawn the classic four-row mixed formation (retained for unit tests of row layout).
+#[cfg(test)]
 pub(crate) fn spawn_invaders(world: &mut World, sheets: &Sheets) -> Vec<Invader> {
     let mut invaders = Vec::with_capacity(ROSTER.len() * FORMATION_COLUMNS);
     for (row, &kind) in ROSTER.iter().enumerate() {
@@ -201,7 +279,7 @@ pub(crate) fn spawn_bunkers(world: &mut World, sheet: &SpriteSheet) -> Vec<Bunke
 }
 
 /// The idle and walk envelope stays fixed as the hero turns and shoots.
-/// Detached icicles outside it must never make Deion easier to hit.
+/// Detached jets outside it must never make Wide easier to hit.
 pub(crate) fn spawn_cannon(world: &mut World, sheet: &SpriteSheet, hero: Hero, x: f32) -> EntityId {
     let spec = hero.spec();
     let size = hero.half_envelope() * 2.0;
@@ -209,7 +287,7 @@ pub(crate) fn spawn_cannon(world: &mut World, sheet: &SpriteSheet, hero: Hero, x
     // Each accepted shot owns one cycle. A jam, release or full cap must stop the loop.
     for (name, clip) in &mut animation.clips {
         // The moving projectiles own the flight. Stretch the regrowth poses over
-        // the full cycle so turning never mirrors a second set of airborne icicles.
+        // the full cycle so turning never mirrors a second set of airborne jets.
         let first_recovery = match name.as_str() {
             RAPID => 3,
             SPREAD => 5,

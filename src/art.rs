@@ -9,6 +9,7 @@
 use engine_core::prelude::*;
 
 const TOASTED_CELL: Vec2 = Vec2::new(64.0, 64.0);
+const STAY_PUFFT_CELL: Vec2 = Vec2::new(128.0, 96.0);
 const SAUCER_CELL: Vec2 = Vec2::new(96.0, 80.0);
 const HERO_CELL: Vec2 = Vec2::new(64.0, 64.0);
 const SHOT_CELL: Vec2 = Vec2::new(16.0, 16.0);
@@ -48,6 +49,24 @@ pub(crate) const PLAIN_WRAITH: SheetSpec = SheetSpec {
     cell: TOASTED_CELL,
     bounds: (Vec2::new(14.0, 10.0), Vec2::new(49.0, 55.0)),
 };
+/// Toaster pastry ghost: union of `march` and `jump` frames, 34 x 48.
+pub(crate) const POPTERGEIST: SheetSpec = SheetSpec {
+    path: "sprites/ai_poptergeist.png",
+    cell: TOASTED_CELL,
+    bounds: (Vec2::new(14.0, 7.0), Vec2::new(48.0, 55.0)),
+};
+/// French toast ghost: `march` frames' union, 32 x 46.
+pub(crate) const PAIN_PERDU: SheetSpec = SheetSpec {
+    path: "sprites/ai_pain_perdu.png",
+    cell: TOASTED_CELL,
+    bounds: (Vec2::new(15.0, 10.0), Vec2::new(47.0, 56.0)),
+};
+/// Finale boss croissant: `march` and `attack` frames' union, 105 x 69.
+pub(crate) const STAY_PUFFT: SheetSpec = SheetSpec {
+    path: "sprites/ai_stay_pufft.png",
+    cell: STAY_PUFFT_CELL,
+    bounds: (Vec2::new(10.0, 13.0), Vec2::new(115.0, 82.0)),
+};
 
 /// The columns of Bagelgeist's cell its hole spans at its widest, in every `march`
 /// frame: x 27–35, half-open.
@@ -70,31 +89,31 @@ pub(crate) const JAMMER: SheetSpec = SheetSpec {
 
 // --- the cannons -------------------------------------------------------------------------
 
-/// Deion's collision envelope: the union of his `idle`, `walk` and `fire` boxes, 44 x 55.
-/// The walk is wider and taller than the idle, so the envelope is the walk's box.
-pub(crate) const DEION: SheetSpec = SheetSpec {
-    path: "sprites/ai_deion.png",
+/// Wide's collision envelope: the union of his `idle`, `walk` and `fire` boxes, 46 x 55.
+/// All lids fit the original union including the jet at release.
+pub(crate) const WIDE: SheetSpec = SheetSpec {
+    path: "sprites/ai_strawberry_wide.png",
     cell: HERO_CELL,
-    bounds: (Vec2::new(10.0, 1.0), Vec2::new(54.0, 56.0)),
+    bounds: (Vec2::new(9.0, 1.0), Vec2::new(55.0, 56.0)),
 };
-/// Cubert's collision envelope, the same union: 34 x 49.
-pub(crate) const CUBERT: SheetSpec = SheetSpec {
-    path: "sprites/ai_cubert.png",
+/// Narrow's collision envelope, the same union: 34 x 49.
+pub(crate) const NARROW: SheetSpec = SheetSpec {
+    path: "sprites/ai_strawberry_narrow.png",
     cell: HERO_CELL,
     bounds: (Vec2::new(16.0, 8.0), Vec2::new(50.0, 57.0)),
 };
 
 // --- the shots, each its `fly` frames' union ------------------------------------------
 
-/// Deion's shot: 8 x 12.
-pub(crate) const ICICLE: SheetSpec = SheetSpec {
-    path: "sprites/ai_icicle_16x16.png",
+/// Wide's shot: 8 x 12.
+pub(crate) const JET: SheetSpec = SheetSpec {
+    path: "sprites/ai_strawberry_jet_16x16.png",
     cell: SHOT_CELL,
     bounds: (Vec2::new(4.0, 2.0), Vec2::new(12.0, 14.0)),
 };
-/// Cubert's shot: 8 x 7.
-pub(crate) const SNOWBALL: SheetSpec = SheetSpec {
-    path: "sprites/ai_snowball_16x16.png",
+/// Narrow's shot: 8 x 7.
+pub(crate) const DROP: SheetSpec = SheetSpec {
+    path: "sprites/ai_strawberry_drop_16x16.png",
     cell: SHOT_CELL,
     bounds: (Vec2::new(4.0, 5.0), Vec2::new(12.0, 12.0)),
 };
@@ -148,9 +167,9 @@ pub(crate) const COUNTERTOP: SheetSpec = SheetSpec {
     cell: Vec2::new(COUNTERTOP_TILE_PX, COUNTERTOP_TILE_PX),
     bounds: whole_cell(Vec2::new(COUNTERTOP_TILE_PX, COUNTERTOP_TILE_PX)),
 };
-/// The two heads the HUD counts lives with, one frame each.
+/// The jar looks the HUD counts lives with, one frame each.
 pub(crate) const LIFE_ICON: SheetSpec = SheetSpec {
-    path: "sprites/ai_busters_life_icon_16x16.png",
+    path: "sprites/ai_jar_life_icon_16x16.png",
     cell: LIFE_ICON_CELL,
     bounds: whole_cell(LIFE_ICON_CELL),
 };
@@ -158,6 +177,8 @@ pub(crate) const LIFE_ICON: SheetSpec = SheetSpec {
 // --- the clip names the game types ------------------------------------------------------
 
 pub(crate) const MARCH: &str = "march";
+pub(crate) const JUMP: &str = "jump";
+pub(crate) const ATTACK: &str = "attack";
 pub(crate) const HURT: &str = "hurt";
 pub(crate) const FLY: &str = "fly";
 pub(crate) const IDLE: &str = "idle";
@@ -172,8 +193,8 @@ pub(crate) const SPLAT: &str = "splat";
 /// The bunker's four damage states, intact first: the clip names, and the order
 /// `BunkerState` indexes.
 pub(crate) const BUNKER_STATE_CLIPS: [&str; 4] = ["intact", "damaged", "critical", "melted"];
-pub(crate) const LIFE_ICON_DEION: &str = "deion";
-pub(crate) const LIFE_ICON_CUBERT: &str = "cubert";
+pub(crate) const LIFE_ICON_WIDE: &str = "strawberry_wide";
+pub(crate) const LIFE_ICON_NARROW: &str = "strawberry_narrow";
 
 // --- draw depths ----------------------------------------------------------------------
 // One depth per sheet: the renderer draws each sheet's sprites as one batch, ordered by
@@ -185,16 +206,19 @@ pub(crate) const LIFE_ICON_CUBERT: &str = "cubert";
 pub(crate) const COUNTERTOP_DEPTH: f32 = -2.0;
 pub(crate) const BUNKER_DEPTH: f32 = -1.0;
 pub(crate) const JAM_GLOB_DEPTH: f32 = -0.60;
-pub(crate) const PLAIN_WRAITH_DEPTH: f32 = -0.50;
-pub(crate) const RYE_I_P_DEPTH: f32 = -0.45;
-pub(crate) const BAGELGEIST_DEPTH: f32 = -0.40;
-pub(crate) const SOUR_DOOM_DEPTH: f32 = -0.35;
+pub(crate) const PLAIN_WRAITH_DEPTH: f32 = -0.56;
+pub(crate) const RYE_I_P_DEPTH: f32 = -0.52;
+pub(crate) const BAGELGEIST_DEPTH: f32 = -0.48;
+pub(crate) const SOUR_DOOM_DEPTH: f32 = -0.44;
+pub(crate) const POPTERGEIST_DEPTH: f32 = -0.40;
+pub(crate) const PAIN_PERDU_DEPTH: f32 = -0.36;
+pub(crate) const STAY_PUFFT_DEPTH: f32 = -0.32;
 pub(crate) const SAUCER_DEPTH: f32 = -0.30;
 pub(crate) const JAMMER_DEPTH: f32 = -0.25;
-pub(crate) const DEION_DEPTH: f32 = -0.20;
-pub(crate) const CUBERT_DEPTH: f32 = -0.15;
-pub(crate) const ICICLE_DEPTH: f32 = -0.10;
-pub(crate) const SNOWBALL_DEPTH: f32 = -0.05;
+pub(crate) const WIDE_DEPTH: f32 = -0.20;
+pub(crate) const NARROW_DEPTH: f32 = -0.15;
+pub(crate) const JET_DEPTH: f32 = -0.10;
+pub(crate) const DROP_DEPTH: f32 = -0.05;
 pub(crate) const BURNT_CRUMB_DEPTH: f32 = 0.0;
 pub(crate) const CROUTON_BURST_DEPTH: f32 = 0.10;
 pub(crate) const ICE_BURST_DEPTH: f32 = 0.15;
@@ -208,18 +232,24 @@ pub(crate) const TOAST_CRUST_COLOR: Vec4 = rgb(0xD8A05C);
 pub(crate) const PLAIN_CRUMB_COLOR: Vec4 = rgb(0xF2D6A0);
 /// Maxwell's saucer going down: the cake's frosting red.
 pub(crate) const SAUCER_BURST_COLOR: Vec4 = rgb(0xD33F4C);
-/// A cannon's lost life and a shot's ice: Deion's and Cubert's water.
+/// Match the spray to the jar that was hit.
+pub(crate) const STRAWBERRY: Vec4 = rgb(0xD33F4C);
+pub(crate) const GRAPE: Vec4 = rgb(0xA66FD4);
+/// Ice particles where shots cancel.
 pub(crate) const ICE_WATER_COLOR: Vec4 = rgb(0x29D1EA);
 
 // --- the roster -------------------------------------------------------------------------
 
-/// The four kinds of Toasted in the formation, top row first.
+/// All seven Toasted kinds across the six bread stages and Stay Pufft finale.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Toasted {
     SourDoom,
     Bagelgeist,
     RyeIP,
     PlainWraith,
+    Poptergeist,
+    PainPerdu,
+    StayPufft,
 }
 
 /// What one kind of Toasted is: the sheet it marches on and its depth, what it pays,
@@ -249,8 +279,21 @@ const PLAIN_WRAITH_SPEC: ToastedSpec = ToastedSpec {
     sheet: &PLAIN_WRAITH, depth: PLAIN_WRAITH_DEPTH, points: 10, hits: 1,
     burst_color: PLAIN_CRUMB_COLOR, name: "Plain Wraith",
 };
+const POPTERGEIST_SPEC: ToastedSpec = ToastedSpec {
+    sheet: &POPTERGEIST, depth: POPTERGEIST_DEPTH, points: 25, hits: 1,
+    burst_color: TOAST_CRUST_COLOR, name: "Poptergeist",
+};
+const PAIN_PERDU_SPEC: ToastedSpec = ToastedSpec {
+    sheet: &PAIN_PERDU, depth: PAIN_PERDU_DEPTH, points: 30, hits: 2,
+    burst_color: TOAST_CRUST_COLOR, name: "Pain Perdu",
+};
+const STAY_PUFFT_SPEC: ToastedSpec = ToastedSpec {
+    sheet: &STAY_PUFFT, depth: STAY_PUFFT_DEPTH, points: 500, hits: 24,
+    burst_color: PLAIN_CRUMB_COLOR, name: "Stay Pufft",
+};
 
-/// The formation's rows, top to bottom: the roster by row.
+/// The four original formation kinds that carry a `frozen` sidecar clip.
+#[cfg(test)]
 pub(crate) const ROSTER: [Toasted; 4] =
     [Toasted::SourDoom, Toasted::Bagelgeist, Toasted::RyeIP, Toasted::PlainWraith];
 
@@ -261,10 +304,25 @@ impl Toasted {
             Toasted::Bagelgeist => &BAGELGEIST_SPEC,
             Toasted::RyeIP => &RYE_I_P_SPEC,
             Toasted::PlainWraith => &PLAIN_WRAITH_SPEC,
+            Toasted::Poptergeist => &POPTERGEIST_SPEC,
+            Toasted::PainPerdu => &PAIN_PERDU_SPEC,
+            Toasted::StayPufft => &STAY_PUFFT_SPEC,
         }
     }
 
-    /// The kind marching in formation `row`; a row past the roster is its last kind.
+    pub(crate) fn has_frozen_clip(self) -> bool {
+        matches!(
+            self,
+            Toasted::SourDoom | Toasted::Bagelgeist | Toasted::RyeIP | Toasted::PlainWraith
+        )
+    }
+
+    pub(crate) fn has_hurt_clip(self) -> bool {
+        self == Toasted::SourDoom
+    }
+
+    /// The kind marching in classic formation `row`; a row past the roster is its last kind.
+    #[cfg(test)]
     pub(crate) fn for_row(row: usize) -> Toasted {
         ROSTER[row.min(ROSTER.len() - 1)]
     }
@@ -272,11 +330,11 @@ impl Toasted {
 
 // --- the heroes -------------------------------------------------------------------------
 
-/// The two cannons: Deion defends solo and as player one, Cubert as player two.
+/// The two cannons: Wide defends solo and as player one, Narrow as player two.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Hero {
-    Deion,
-    Cubert,
+    Wide,
+    Narrow,
 }
 
 /// What one hero is: the sheet and depth, the shot it fires, the point of its cell a
@@ -286,33 +344,33 @@ pub(crate) struct HeroSpec {
     pub(crate) depth: f32,
     pub(crate) shot: &'static SheetSpec,
     pub(crate) shot_depth: f32,
-    /// The top of the mohawk or of the cube, in cell pixels, Y down: the middle of the
+    /// The top of the jelly, in cell pixels, Y down: the middle of the
     /// crest's top row of pixels in every `fire` frame, which is when a shot leaves.
     pub(crate) muzzle_in_cell: Vec2,
     pub(crate) life_icon_clip: &'static str,
     pub(crate) name: &'static str,
 }
 
-const DEION_SPEC: HeroSpec = HeroSpec {
-    sheet: &DEION, depth: DEION_DEPTH, shot: &ICICLE, shot_depth: ICICLE_DEPTH,
-    muzzle_in_cell: Vec2::new(38.5, 1.0), life_icon_clip: LIFE_ICON_DEION, name: "Deion",
+const WIDE_SPEC: HeroSpec = HeroSpec {
+    sheet: &WIDE, depth: WIDE_DEPTH, shot: &JET, shot_depth: JET_DEPTH,
+    muzzle_in_cell: Vec2::new(38.5, 1.0), life_icon_clip: LIFE_ICON_WIDE, name: "Wide",
 };
-const CUBERT_SPEC: HeroSpec = HeroSpec {
-    sheet: &CUBERT, depth: CUBERT_DEPTH, shot: &SNOWBALL, shot_depth: SNOWBALL_DEPTH,
-    muzzle_in_cell: Vec2::new(30.5, 17.0), life_icon_clip: LIFE_ICON_CUBERT, name: "Cubert",
+const NARROW_SPEC: HeroSpec = HeroSpec {
+    sheet: &NARROW, depth: NARROW_DEPTH, shot: &DROP, shot_depth: DROP_DEPTH,
+    muzzle_in_cell: Vec2::new(30.5, 17.0), life_icon_clip: LIFE_ICON_NARROW, name: "Narrow",
 };
 
 impl Hero {
     pub(crate) fn spec(self) -> &'static HeroSpec {
         match self {
-            Hero::Deion => &DEION_SPEC,
-            Hero::Cubert => &CUBERT_SPEC,
+            Hero::Wide => &WIDE_SPEC,
+            Hero::Narrow => &NARROW_SPEC,
         }
     }
 
     /// Who defends as player `index`.
     pub(crate) fn for_player(index: usize) -> Hero {
-        if index == 0 { Hero::Deion } else { Hero::Cubert }
+        if index == 0 { Hero::Wide } else { Hero::Narrow }
     }
 
     /// Half the collision envelope's size.

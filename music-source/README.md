@@ -1,44 +1,52 @@
-# Midnight Toast
+# RU-D2 (Toast Busters Arcade Arrangement)
 
-Original AI-authored C-minor spooky synth-disco for Toast Busters, CC0-1.0. No
-borrowed melody, recordings or sample bank. A spectral call leaps from C to G,
-answers through Eb and Bb, and lands over a staccato octave bass and four-on-floor
-kick. Bars 1–8 introduce the four-bar hook, 9–16 expand its register, 17–24 strip
-back alternate lead bars and rhythm, 25–32 reprise; snare fills mark each return.
-This is a distinct composition, not a transposed earlier game. All pitched backing
-and cues use C/Eb/G/Bb, avoiding semitone/tritone collisions across every section.
+32-bar loopable D#-minor arcade arrangement of **RU-D2** for Toast Busters, CC0-1.0.
+Synthesized exclusively with original MIDI Evil synthesis and MIDI Evil's built-in
+synthesized `chiptune` drum kit; no third-party samples or recordings.
 
-144 BPM, explicit 4/4, 480 PPQ, 32 bars. Integer MIDI tempo 416667 us/quarter yields
-53.333376 seconds. The last actual Nightwalk bass note ends at tick 61440; no cue
-extends it. Background names Nightwalk/Spectre/Answers/Kick/Snare/Hat select no part.
-Production BeatPulse still owns the art bob; only the obsolete test meter changed.
+## Structure & Harmony
 
-`midnight_toast.evil` and the ten original patch JSON files are editable MIDI Evil
-sources. **Running compose.py replaces hand-edited project and patch sources.**
-Do so only when intentionally regenerating from the composition recipe.
+- **120 BPM**, explicit **4/4**, **480 PPQ**, **32 bars** (`61440` ticks = `64.0` seconds exact).
+- **Bars 1–4 (`Intro`):** `Intro Wah Sync` motif + `chiptune` `SnareIn` / `HatsIn`.
+- **Bars 5–12 (`Main`):** `Max Nasty` bass line (`D#2→A#2 | F#2→F2 | G#2→F2 | F#2→F2`)
+  paired with `-1200c` `evil_303_sub` reinforcement and `Evil-303` `Lead 303` Patterns A/B.
+- **Bars 13–16 (`Solo 303 Break`):** `Max Nasty` and sub drop out; `Lead 303` solos over
+  `chiptune` break hits (`Crash`, `Rim`, `BeepHi`).
+- **Bars 17–20 (`Wah Break`):** octave-up `Intro Wah Sync` break over `Tamb`/`Ride` rolls
+  and droid `BeepHi`/`BeepLo` callouts.
+- **Bars 21–24 (`Build`):** 4-bar `Droid Riser` (100% resonant 24 dB filtered white noise
+  with 1-beat `SawUp` pumping LFO, triggered on `D#4` with `filter.key_tracking=false`)
+  and `CL Lo`/`CL Hi` interlocking build pulses leading into the drop.
+- **Bars 25–32 (`Drop`):** role flip — sustained `evil_303_sub` takes the low end while
+  screaming `drop_nasty` takes the drop lead over full `chiptune` drums, ending cleanly
+  at tick `61440`.
 
-The eleven actions and their source ownership/order are unchanged. Four legacy
-instrument names remain stable map identifiers: xylophone13 is glass bones,
-clarinet71 is filtered spectral reed, bells14 is halo triangles, bass32 is dry
-filtered toast thud. Four enemy types walk the shared bones motif on these distinct
-timbres. Sour-Doom bust and singe intentionally retain the same timbre/motif;
-their game versus slice sources distinguish lifetime. Shot is bass32 at velocity54,
-a dry positional pluck; its 120-tick units tile the entire loop without rests.
-Bones velocity118 and high-register three/four-note bonus/clear chords are stronger
-than the shot. Hurt is a low two-note reed stab. Flyer and pause-menu cues remain.
-Selectors bones/pluck/chime/bonus/hurt/stinger/jam, pluck AtSongPosition and all
-others Loop, all quantize Off; no gameplay or routing rewrite.
+Backing pitched material uses D# minor `[0, 1, 3, 5, 6, 8, 10]` (note: `droid_riser`
+uses `D#4` so even its noise trigger stays in key). All seven cue tracks (`bones`,
+`pluck`, `chime`, `bonus`, `hurt`, `stinger`, `jam`) stay in `{D#, G#, A#}` (`[3, 8, 10]`),
+avoiding semitone (`1, 11`) and tritone (`6`) clashes against every backing pitch class.
+Background track names never select any action part.
 
-Render recipe: seed11700 plus instrument index, 32000 Hz, velocity127, mastergain0.8,
-720-tick gates. All 50 WAVs are finite exact-key samples, 21600 frames/0.675 seconds,
-with no resampling or loop points. SF2 zones declare 50ms release and longest gate
-0.42s (actual maximum480ticks =0.416667s). Every root and render path matches exactly.
-Four triggered slots (<8), one layer/key (<6), 2,168,820-byte bank (<4MiB), 12,003-byte
-MIDI (<256KiB). Peak backing is seven voices; the declared slots load independently.
+## Sources & Bank
+
+`ru_d2.evil` and the ten synth patches under `patches/` (plus built-in `chiptune` drums)
+are editable MIDI Evil sources. **Running `compose.py` replaces hand-edited project and
+patch sources.** Do so only when intentionally regenerating from the recipe.
+
+The eleven actions, four legacy SoundFont preset slots (`13` `glass_bones`, `71`
+`spectral_reed`, `14` `halo_bells`, `32` `toast_thud`), and source ownership/order are
+unchanged. `pluck` (`AtSongPosition`) tiles ticks `0..61440` with contiguous 120-tick
+notes; all other parts use `Loop`, all `quantize: Off`.
+
+Render recipe: seed `11700` plus instrument index, `32000` Hz, velocity `127`, master
+gain `0.8`, exact per-key `max_ticks` zone sizing (total `76` WAV zones). `chiptune`
+percussion zones use natural pad durations strictly below `CHIP_SPECS` lengths.
+Final bank size: **`4,083,860`** bytes (`ai_toast_busters.sf2`, `< 4 MiB`),
+**`11,081`** bytes (`ai_toast_busters.mid`). Peak backing polyphony: **`5`** voices (`<= 8`).
 
 ## Rebuild and install
 
-From games/space_invaders in the normal sibling layout:
+From `games/space_invaders` in the normal working-set sibling layout:
 
 ```sh
 python3 music-source/compose.py
@@ -53,31 +61,9 @@ cargo run --manifest-path ../../insiculous_2d/Cargo.toml -p editor --example rem
   'Original AI composition and MIDI Evil synthesis for Be Insiculous, 2026' CC0-1.0
 ```
 
-Retain the old .mid.ron through export: native SongDocument remapping owns the map,
-fingerprint and provenance save. It verifies every declared preset/key and loads
-Conductor before installation is accepted. Delete the old bank only after this
-closure passes. The new bank LICENSE records original CC0 synthesis and its hash.
-`build.py` and `scripts/prepare_soundfont.sh` delegate to shared build_music.py;
-default output is ignored music-source/rendered/, never runtime assets.
-
-Shared builder **7c8fed0**, engine HEAD **d6fe15caee2dd1ae9af1fa988d2db8944bfc9fad**
-(the followup only prevents test caches). Engine packer/remap/audition baseline
-3623e73c04906f6a4d601908c366c1bc5b6b6f5d. MIDI Evil exporter baseline46ae908,
-approved revision **3d061afafc64c71266e643271cb25ee88f4e84e8**; actual checkout used
-**fc2713a6c18986b68f53c96305d3ea455f8dbd4a**. Python3.12.3, Rust1.94.0,
-x86_64 Linux; existing Cargo.lock. Two fresh builds match all53 outputs byte-for-byte.
-No cross-platform floating-point identity claim. Runtime uses committed MIDI/map/bank.
-
-Historical editor scores need their original bank and LICENSE restored together,
-not a retarget to new synthesis. Pre-migration a29cb45f2674b0a638ae19226f432d06129e5dee
-retains that closure. Restore it separately, for example:
-
-```sh
-git worktree add --detach /tmp/toast-busters-historical a29cb45f2674b0a638ae19226f432d06129e5dee
-```
-
-Open that worktree's assets with the engine editor/audition; building the old game
-also requires its normal relative engine layout. AI prefixes/quarantine remain.
+Retain the old `.mid.ron` through export: native `SongDocument` remapping owns the map,
+fingerprint, and provenance save. `assets/soundfonts/LICENSE` records CC0 provenance and
+the bank SHA256. Same-platform fresh builds must match byte-for-byte.
 
 ## Auditions
 
@@ -85,30 +71,7 @@ also requires its normal relative engine layout. AI prefixes/quarantine remain.
 python3 music-source/preview.py
 ```
 
-Authored idle/sparse and all eleven action TSVs are editable, read-only inputs to
-preview.py. It generates only ignored previews/dense.tsv. Each action demo must
-have nonempty, finite event timestamps in inclusive0..7.9s; all demos are validated
-before any rendering or onset analysis. First100ms onset windows use actual TSV
-timestamps, including edits. Empty idle.tsv is intentional and exempt.
-
-The real engine conductor and production limiter at unity buses render idle,
-sparse and dense WAVs for108seconds, two full wraps. Dense includes two-player
-20Hz rapidfire bursts with recovery gaps plus every other action. Eight-second
-demo-*.wav and isolated-*.wav cover all eleven actions at final original gain.
-Isolation subtracts identical idle PCM only when no limiting occurred in either
-render (at most one PCM16 quantization step); it is not a replacement synthesizer.
-These are synthetic event mixes, not captured gameplay or human listening approval.
-Logs retain peak/RMS, 100ms cue/backing onset levels and engine counters.
-
-Voice estimate at the dense event rates: two sources firing20Hz each, 104.17ms
-maximum positional gate plus50ms release need at most eight bass voices; overlapping
-bones/singe add two, comfortably below24. Reed has four clear voices plus two hurt,
-one enemy and one menu voice; halo has three bonus, one flyer and one enemy voice.
-Glass needs one. Background channels are independent. Clipping, limiting, nonfinite,
-rejected, late, stale or silent triggers must all stay zero. The closure test also
-renders every action in a fresh Conductor with music0/sfx1 and4096 stereo frames,
-asserting finite unclipped PCM and positive energy, not merely accepted triggers.
-
-Website release bundles use the constants in src/web_entry.rs:
-`toast-busters --kind games --version v8` and `invaders --kind editor --version v7`.
-Matching bundles and content are prepared in insiculous_web for its dev/main merges.
+Renders `129`-second `idle.wav`, `sparse.wav`, and `dense.wav` (two complete 64-second
+loops plus one second) plus 8-second `demo-*.wav` and `isolated-*.wav` cues through the
+real engine `Conductor` and limiter. All renders must report `clipped=0`,
+`limited_samples=0`, zero non-finite/rejected/late/stale/silent triggers.

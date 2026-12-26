@@ -22,13 +22,28 @@ pub(crate) fn crouton_burst(color: Vec4, theme: &ChaosTheme, texture: u32) -> Pa
         .with_drag(2.2)
 }
 
-/// A cannon's lost life: its water spraying out.
-pub(crate) fn player_hit_burst(theme: &ChaosTheme, texture: u32) -> ParticleConfig {
-    radial_burst(ICE_WATER_COLOR, 70.0, theme, texture)
+/// Send the jelly past the sides so the hurt face and lid stay visible.
+pub(crate) fn player_hit_burst(
+    particles: &mut ParticleManager,
+    center: Vec2,
+    half_width: f32,
+    filling: Vec4,
+    theme: &ChaosTheme,
+    texture: u32,
+) {
+    let mut spray = radial_burst(filling, 70.0, theme, texture)
         .with_lifetime(0.4, 0.9)
         .with_speed(120.0, 480.0)
-        .with_scale(8.0, 0.5)
+        .with_scale(4.0, 0.5)
         .with_drag(1.7)
+        .with_emissive(0.7);
+    let total = spray.count;
+    for (side, amount) in [(-1.0, total / 2), (1.0, total - total / 2)] {
+        spray.count = amount;
+        let origin = center + Vec2::X * side * (half_width + 5.0);
+        spray = spray.with_direction(Vec2::new(side, 0.34), 2.2);
+        particles.spawn_burst(origin, &spray);
+    }
 }
 
 /// Maxwell's saucer going down: a shower of frosting.

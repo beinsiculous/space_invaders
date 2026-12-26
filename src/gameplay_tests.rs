@@ -69,16 +69,16 @@ fn the_fleet_reaches_the_bunkers_after_eight_descents_and_lands_after_thirteen()
 }
 
 #[test]
-fn the_landing_reads_body_edges_against_the_top_of_deions_envelope() {
+fn the_landing_reads_body_edges_against_the_top_of_wides_envelope() {
     assert_eq!(INVASION_Y, -235.0);
-    assert_eq!(INVASION_Y, GROUND_Y + 2.0 * Hero::Deion.half_envelope().y, "the taller cannon's top");
+    assert_eq!(INVASION_Y, GROUND_Y + 2.0 * Hero::Wide.half_envelope().y, "the taller cannon's top");
     assert!(fleet_has_landed(&[INVASION_Y]));
     assert!(!fleet_has_landed(&[INVASION_Y + 0.5, 100.0]));
     assert!(!fleet_has_landed(&[]), "an empty fleet never lands");
     // The line lies above every cannon, so no separate cannon-contact rule is needed:
-    // Cubert alone is landed on 6 px above his head.
-    let cubert_top = GROUND_Y + 2.0 * Hero::Cubert.half_envelope().y;
-    assert_eq!(INVASION_Y - cubert_top, 6.0);
+    // Narrow alone is landed on 6 px above his head.
+    let narrow_top = GROUND_Y + 2.0 * Hero::Narrow.half_envelope().y;
+    assert_eq!(INVASION_Y - narrow_top, 6.0);
 }
 
 // --- the roster ---
@@ -122,13 +122,13 @@ fn rects_overlap_detects_touch_and_separation() {
 
 #[test]
 fn player_fire_caps_per_chaos_mode() {
-    assert_eq!(player_fire_caps(ChaosMode::Normal, Hero::Deion), (1, MAX_PLAYER_SHOTS));
-    assert_eq!(player_fire_caps(ChaosMode::Insane, Hero::Deion), (1, INSANE_MAX_PLAYER_SHOTS));
-    assert_eq!(player_fire_caps(ChaosMode::Ridiculous, Hero::Deion), (5, 5));
-    assert_eq!(player_fire_caps(ChaosMode::Insiculous, Hero::Deion), (5, 15));
-    assert_eq!(player_fire_caps(ChaosMode::Insiculous, Hero::Cubert), (2, 6));
+    assert_eq!(player_fire_caps(ChaosMode::Normal, Hero::Wide), (1, MAX_PLAYER_SHOTS));
+    assert_eq!(player_fire_caps(ChaosMode::Insane, Hero::Wide), (1, INSANE_MAX_PLAYER_SHOTS));
+    assert_eq!(player_fire_caps(ChaosMode::Ridiculous, Hero::Wide), (5, 5));
+    assert_eq!(player_fire_caps(ChaosMode::Insiculous, Hero::Wide), (5, 15));
+    assert_eq!(player_fire_caps(ChaosMode::Insiculous, Hero::Narrow), (2, 6));
     for mode in ChaosMode::ALL {
-        let (shots, max_live) = player_fire_caps(mode, Hero::Cubert);
+        let (shots, max_live) = player_fire_caps(mode, Hero::Narrow);
         assert!(shots <= max_live, "{mode:?} volley larger than its cap");
     }
 }
@@ -148,8 +148,8 @@ fn fleet_buffs_split_across_chaos_modes() {
 
 #[test]
 fn a_players_shot_collides_as_its_two_pixel_centre_line_over_the_drawn_height() {
-    assert_eq!(player_shot_half_collider(Hero::Deion), Vec2::new(1.0, 6.0), "the icicle is 12 tall");
-    assert_eq!(player_shot_half_collider(Hero::Cubert), Vec2::new(1.0, 3.5), "the snowball is 7 tall");
+    assert_eq!(player_shot_half_collider(Hero::Wide), Vec2::new(1.0, 6.0), "the jet is 12 tall");
+    assert_eq!(player_shot_half_collider(Hero::Narrow), Vec2::new(1.0, 3.5), "the drop is 7 tall");
 }
 
 #[test]
@@ -168,7 +168,7 @@ fn cannons_spawn_apart_inside_their_clamp_and_stand_on_the_ground() {
     assert_eq!(cannon_spawn_x(1, 0), 0.0, "the solo cannon is centred");
     let (left, right) = (cannon_spawn_x(2, 0), cannon_spawn_x(2, 1));
     assert!(left < 0.0 && right > 0.0 && (left + right).abs() < f32::EPSILON);
-    for (index, hero) in [(0, Hero::Deion), (1, Hero::Cubert)] {
+    for (index, hero) in [(0, Hero::Wide), (1, Hero::Narrow)] {
         assert!(cannon_spawn_x(2, index).abs() < cannon_max_x(hero));
         assert_eq!(cannon_y(hero) - hero.half_envelope().y, GROUND_Y);
         let cell = Vec2::new(0.0, cannon_y(hero)) + hero.spec().sheet.sprite_offset();
@@ -181,7 +181,7 @@ fn coop_ends_only_when_every_cannon_is_out_and_caps_are_per_cannon() {
     assert!(!coop_defeated(&[3]) && coop_defeated(&[0]));
     assert!(!coop_defeated(&[0, 2]) && coop_defeated(&[0, 0]));
     assert!(!coop_defeated(&[]), "no roster is not a defeat");
-    let (shots, max_live) = player_fire_caps(ChaosMode::Ridiculous, Hero::Deion);
+    let (shots, max_live) = player_fire_caps(ChaosMode::Ridiculous, Hero::Wide);
     assert!(!volley_fits(max_live, shots, max_live));
     assert!(volley_fits(0, shots, max_live), "the other cannon fires independently");
 }
@@ -345,8 +345,8 @@ fn a_crumb_and_a_glob_reach_a_cannon() {
     for kind in [EnemyShotKind::Crumb, EnemyShotKind::JamGlob] {
         let mut game = SpaceInvadersGame::default();
         let mut world = World::new();
-        let cannon = spawn_cannon(&mut world, &sheets.deion, Hero::Deion, 0.0);
-        game.spawn_enemy_shot(&mut world, kind, Vec2::new(0.0, cannon_y(Hero::Deion) + 100.0), CRUMB_SPEED);
+        let cannon = spawn_cannon(&mut world, &sheets.wide, Hero::Wide, 0.0);
+        game.spawn_enemy_shot(&mut world, kind, Vec2::new(0.0, cannon_y(Hero::Wide) + 100.0), CRUMB_SPEED);
         let shot = game.enemy_shots[0].entity;
         assert!(shot_reaches(&mut game, &mut world, shot, cannon), "{kind:?}");
     }
