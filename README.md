@@ -3,7 +3,7 @@
 Space Invaders, re-skinned into the Deion world and built on the sibling
 [`insiculous_2d`](../../insiculous_2d) engine. Two jelly jars hold
 the counter against four rows of the **Toasted**: haunted slices of bread marching
-over four butter bunkers, while Maxwell's cake saucer and Jammer cross the lane
+over four butter bunkers, while Maxwell's cake saucer and The Ala-Moan cross the lane
 above them. Everything is pixel art drawn at one art pixel per window pixel.
 
 ## Running
@@ -45,7 +45,8 @@ P1 or P2, then choose a saved player or **New player**. You can keep up to
 press A on **Add letter** and finish with **Use name**. Select a player
 assigned to the other seat to swap places. The controls stay with each seat.
 
-Choose strawberry or grape, then try a gold lid, gingham or bare glass.
+Choose strawberry, grape, choco-nut or peanut butter, then try a gold lid,
+gingham, a crown, frosting or bare glass.
 Change **Pose** to see the jar move, fire or take a hit. Turn **Animate**
 off to step one frame at a time. **Apply** keeps your changes. Wait for
 **Saved** before closing the game. Guests dress for the session.
@@ -75,26 +76,28 @@ replacing it. A newer or unreadable file stays untouched.
   when every cannon runs out of lives (3 each). A hit squashes the jar.
   The cannon reappears at its start a moment later. In co-op a
   cannon out of lives leaves the field and its partner plays on.
-- **Trigger discipline:** one shot in flight in Normal mode. P1 fires jelly jets,
-  P2 fires drops, and the Toasted drop burnt crumbs. A miss or
+- **Trigger discipline:** one shot in flight in Normal mode. Both jars fire
+  the same jelly jets, and the Toasted drop burnt crumbs. A miss or
   cancellation resets your streak.
-- **Ice shields** form when P2 freezes a Toasted in place. Sour-Doom still
-  needs two hits. Both players can shoot through the ice. It shatters on the
-  first crumb or jam glob it blocks, or takes a marching enemy down with it.
-  P2 scores for the freeze and any enemy the shield breaks. Freezing the
-  last Toasted wins the match.
 - **Butter bunkers** chip away block by block — from your shots, the crumbs, and
   the Toasted chomping through them — and every block draws its bunker's damage
   state: intact, damaged, critical, melted.
 - **The flyby lane:** Maxwell's cake saucer pays a mystery 50/100/150/300 bonus.
-  Once in four flybys it is **Jammer** instead, who drops jam globs: a glob on a
-  cannon jams it for a moment — no shot, no life lost. Busting Jammer pays 100.
+  Once in four flybys it is **The Ala-Moan** instead, a Texas toast who shakes down
+  dry crumbs: they clog a jar for a moment — no shot, no life lost. Saving him pays 100.
+- **Nobody eats plain toast**, and that is all that ails them. The hit that would finish
+  a Toasted turns it into a happy toast wearing your spread, who dances and pops away.
+- **The butter pals** turn up once a level, when a bunker is badly melted. The butter
+  stick patches it up and goes home; the butterknife stays and butters any Toasted that
+  gets down to the bunkers. Nothing can hurt them, and nobody scores for what he saves.
+- **Save two neighbours within half a second** and they clap into a sandwich with both
+  spreads inside. Each of them pays its points again to whoever saved it.
 - **Insane** speeds up the march 1.8×. Hold fire to send rapid jets
   as the jar refills. Each player can keep four shots in flight.
-- **Ridiculous** speeds up enemy fire 2.4×. P1 launches five jets in a
-  fan. A fan can chip at most two butter blocks. Each bust counts toward
+- **Ridiculous** speeds up enemy fire 2.4×. Each jar launches five jets
+  in a fan. A fan can chip at most two butter blocks. Each bust counts toward
   Sharpshooter, and only a fan that misses every enemy breaks the streak.
-  P2 fires twin drops. Each player gets one volley in flight.
+  Each player gets one volley in flight.
 - **Insiculous** combines both enemy boosts and lets each player stack volleys.
 - **Achievements** (11): clear and perfect-clear per chaos mode, a 10-bust
   Sharpshooter streak, Last Slice, and Saucer Hunter — persisted to

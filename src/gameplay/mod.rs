@@ -9,13 +9,18 @@ mod combat;
 mod flow;
 mod flyers;
 mod formation;
+mod pals;
 mod players;
-mod shields;
+mod saved;
 
 pub(crate) use boss::{boss_max_hp, BossState, STAY_PUFFT_CELL_Y};
 
 #[cfg(test)]
-pub(crate) use bunkers::{lose_block, Chip};
+pub(crate) use bunkers::lose_block;
+#[cfg(test)]
+pub(crate) use pals::{leap_share, leap_to};
+#[cfg(test)]
+pub(crate) use saved::pop_height;
 #[cfg(test)]
 pub(crate) use combat::{invader_fire_rate, passes_through_hole, pick_shooter_column, player_fire_caps};
 #[cfg(test)]
@@ -96,24 +101,29 @@ impl SpaceInvadersGame {
         let collisions = self.physics.take_collision_events();
         let collisions = self.filter_passing_contacts(ctx.world, collisions);
 
+        // Before this frame's hits, so a toast's age at the next one is the time between the two
+        // whatever the frames' lengths, and on last frame's march, where the bodies now stand.
+        self.update_saved(ctx);
+
         self.handle_state_input(ctx);
         if self.state == GameState::Playing {
             self.tick_notice(ctx.delta_time);
-            self.update_firing(ctx);
+            if self.wave_over_in.is_none() {
+                self.update_firing(ctx);
+            }
             if self.is_boss_level() {
                 self.update_boss(ctx);
-            } else {
+            } else if self.wave_over_in.is_none() {
                 self.update_flyer(ctx);
-                self.shatter_marchers(ctx);
                 self.update_invader_fire(ctx);
                 self.march_formation(ctx);
             }
             self.resolve_player_shots(ctx, &collisions);
             if !self.is_boss_level() {
                 self.check_flyer_hit(ctx, &collisions);
-                self.block_enemy_shots(ctx, &collisions);
             }
             self.resolve_enemy_shots(ctx, &collisions);
+            self.update_pals(ctx);
             self.cancel_crossing_shots(ctx);
             self.cull_stray_shots(ctx);
             if !self.is_boss_level() {
@@ -161,12 +171,13 @@ impl SpaceInvadersGame {
             GameState::LevelCard { .. } | GameState::Playing | GameState::GameOver { .. }
         );
         let entities: Vec<EntityId> = self.invaders.iter().map(|invader| invader.entity)
-            .chain(self.shields.iter().map(|shield| shield.entity))
             .chain(self.flyer.as_ref().map(|flyer| flyer.entity))
             .chain(self.bunker_blocks.iter().map(|block| block.entity))
             .chain(self.players.iter().flat_map(|player| player.shots.iter().copied()))
             .chain(self.enemy_shots.iter().map(|shot| shot.entity))
             .chain(self.transient_visuals.iter().copied())
+            .chain(self.saved.iter().map(|toast| toast.entity))
+            .chain(self.pals.iter().flat_map(ButterPals::entities))
             .collect();
         set_sprites_visible(ctx.world, entities, in_match);
 

@@ -70,7 +70,7 @@ pub(crate) fn mode_hint(mode: ChaosMode) -> &'static str {
     match mode {
         ChaosMode::Normal => "The classic: hold the counter against the Toasted.",
         ChaosMode::Insane => "Faster march - hold fire for rapid jelly jets.",
-        ChaosMode::Ridiculous => "Faster enemy fire - P1 fans out five jets.",
+        ChaosMode::Ridiculous => "Faster enemy fire - each shot fans out five jets.",
         ChaosMode::Insiculous => "Fast and relentless - stack five-jet fans.",
     }
 }

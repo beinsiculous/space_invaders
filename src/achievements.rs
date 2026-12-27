@@ -30,7 +30,7 @@ pub(crate) const UFO_HUNTER:   &str = "ufo_hunter";
 /// Grouped display order for the achievements page. First tuple element is
 /// the section header, second is the list of ids to render under it.
 pub(crate) const DISPLAY_SECTIONS: &[(&str, &[&str])] = &[
-    ("Toast Busted",
+    ("Toast Saved",
         &[CLEAR_NORMAL, CLEAR_INSANE, CLEAR_RIDICULOUS, CLEAR_INSICULOUS]),
     ("Perfect Defenses",
         &[PERFECT_NORMAL, PERFECT_INSANE, PERFECT_RIDICULOUS, PERFECT_INSICULOUS]),
@@ -42,16 +42,16 @@ pub(crate) const DISPLAY_SECTIONS: &[(&str, &[&str])] = &[
 pub(crate) fn register_all(mgr: &mut AchievementManager) {
     mgr.register(Achievement::new(CLEAR_NORMAL,
         "Counter Defender",
-        "Bust every Toasted in Normal mode."));
+        "Save every Toasted in Normal mode."));
     mgr.register(Achievement::new(CLEAR_INSANE,
         "Speed Toaster",
-        "Bust every Toasted in Insane mode."));
+        "Save every Toasted in Insane mode."));
     mgr.register(Achievement::new(CLEAR_RIDICULOUS,
-        "Twin Icicle Commander",
-        "Bust every Toasted in Ridiculous mode."));
+        "Full Spread",
+        "Save every Toasted in Ridiculous mode."));
     mgr.register(Achievement::new(CLEAR_INSICULOUS,
         "Insiculously Toasted",
-        "Bust every Toasted in Insiculous mode."));
+        "Save every Toasted in Insiculous mode."));
 
     mgr.register(Achievement::new(PERFECT_NORMAL,
         "Not a Crumb",
@@ -68,17 +68,17 @@ pub(crate) fn register_all(mgr: &mut AchievementManager) {
 
     mgr.register(Achievement::new(SHARPSHOOTER,
         "Sharpshooter",
-        "Bust 10 in a row without wasting a shot."));
+        "Save 10 in a row without wasting a shot."));
     mgr.register(Achievement::new(LAST_STAND,
         "Last Slice",
-        "Bust the last Toasted on your very last life."));
+        "Save the last Toasted on your very last life."));
     mgr.register(Achievement::new(UFO_HUNTER,
         "Saucer Hunter",
         "Shoot down Maxwell's cake saucer."));
 }
 
 impl SpaceInvadersGame {
-    /// Called from the win path when the last Toasted is busted. Perfect means
+    /// Called from the win path when the last Toasted is saved. Perfect means
     /// no cannon lost a single life; last stand means some cannon repelled
     /// the fleet on its very last life. In single player both reduce to the
     /// lone cannon's tally.

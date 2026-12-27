@@ -86,7 +86,7 @@ pub(crate) fn slot_alignment(slot: Slot) -> TextAlign {
 }
 
 /// The score, streaks, names and transient all end above this row.
-const HUD_BAND_HEIGHT: f32 = 45.0;
+pub(crate) const HUD_BAND_HEIGHT: f32 = 45.0;
 
 /// Both jars sit on the ground. Work in units of the projected gap below
 /// the butter. At high zoom a jar may be taller than the editor panel, but

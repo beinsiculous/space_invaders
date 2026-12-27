@@ -1,7 +1,7 @@
 use engine_core::prelude::*;
 use crate::achievements::DISPLAY_SECTIONS;
-use crate::art::SAUCER_BURST_COLOR;
-use crate::constants::{HUD_FONT_SIZE, JAMMER_POINTS};
+use crate::art::{PLAIN_CRUMB_COLOR, SAUCER_BURST_COLOR};
+use crate::constants::{HUD_FONT_SIZE, ALA_MOAN_POINTS};
 use crate::hud::{self, HudLayout, Slot};
 use crate::menu::{achievements_panel, mode_hint, mode_select_panel, title_label, TITLE_ITEMS};
 use crate::types::*;
@@ -70,11 +70,7 @@ impl SpaceInvadersGame {
         }
         panel.hint(
             ctx.ui,
-            if self.mode == GameMode::TwoPlayerCoop && selection == 0 {
-                "P2 freezes toast into shields. Shoot through them!"
-            } else {
-                mode_hint(ChaosMode::ALL[selection as usize % ChaosMode::ALL.len()])
-            },
+            mode_hint(ChaosMode::ALL[selection as usize % ChaosMode::ALL.len()]),
             &style,
         );
     }
@@ -305,15 +301,17 @@ fn draw_in_box(
     ctx.ui.label_in_bounds_styled(text, bounds, align, color, fitted, 0.0);
 }
 
-/// What the transient slot says. A jam reads as the jammed player's own complaint solo,
+/// What the transient slot says. A clog reads as the jar's own complaint solo,
 /// and names the player in co-op.
 pub(crate) fn notice_text(notice: Notice, mode: GameMode) -> String {
     match notice {
         Notice::SaucerBonus(bonus) => format!("SAUCER +{bonus}"),
-        Notice::JammerBusted => format!("JAMMER +{JAMMER_POINTS}"),
-        Notice::Jammed { player } => match mode {
-            GameMode::SinglePlayer => "HE JAMMED ME!".to_string(),
-            GameMode::TwoPlayerCoop => format!("P{} JAMMED!", player + 1),
+        Notice::AlaMoanSaved => format!("THE ALA-MOAN +{ALA_MOAN_POINTS}"),
+        Notice::Sandwich(bonus) => format!("SANDWICH! +{bonus}"),
+        Notice::ButterPals => "BUTTER TO THE RESCUE!".to_string(),
+        Notice::Clogged { player } => match mode {
+            GameMode::SinglePlayer => "CRUMBS IN THE JAR!".to_string(),
+            GameMode::TwoPlayerCoop => format!("P{} CLOGGED!", player + 1),
         },
     }
 }
@@ -321,9 +319,7 @@ pub(crate) fn notice_text(notice: Notice, mode: GameMode) -> String {
 fn notice_color(notice: Notice) -> Color {
     match notice {
         Notice::SaucerBonus(_) => Color::from(SAUCER_BURST_COLOR),
-        Notice::JammerBusted | Notice::Jammed { .. } => Color::from(JAM_TEXT_COLOR),
+        Notice::AlaMoanSaved | Notice::ButterPals | Notice::Sandwich(_) | Notice::Clogged { .. } => Color::from(PLAIN_CRUMB_COLOR),
     }
 }
 
-/// Grape jam, lightened to read on the dark band.
-const JAM_TEXT_COLOR: Vec4 = Vec4::new(0.78, 0.6, 0.95, 1.0);

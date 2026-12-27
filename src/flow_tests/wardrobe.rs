@@ -75,8 +75,8 @@ fn a_fresh_title_can_dress_the_second_jar_before_coop_is_selected() {
     assert_eq!(game.game().state, GameState::Playing);
     let jars = &game.game().sheets;
     assert_eq!(game.game().players.len(), 2);
-    assert_eq!(jars.wide.path, "sprites/ai_strawberry_wide.png");
-    assert_eq!(jars.narrow.path, "sprites/ai_grape_narrow_gold.png");
+    assert_eq!(jars.wide.path, "sprites/ai_strawberry_wide_3d.png");
+    assert_eq!(jars.narrow.path, "sprites/ai_grape_narrow_gold_3d.png");
     let actual = game.world().get::<Sprite>(cannon(&game, 1)).unwrap();
     assert_eq!(actual.texture_handle, jars.narrow.texture.id);
 }
@@ -90,7 +90,7 @@ fn changing_flavor_keeps_the_live_volley_and_dresses_the_next_one() {
         step_with(&mut game, &[release(key)], &[]);
         game.tap(KeyCode::Escape);
         let mut entities = game.game().players[index].shots.clone();
-        assert_eq!(entities.len(), [5, 2][index]);
+        assert_eq!(entities.len(), 5);
         let actor = cannon(&game, index);
         entities.push(actor);
         let pose = |world: &World, entity| {
@@ -122,7 +122,12 @@ fn changing_flavor_keeps_the_live_volley_and_dresses_the_next_one() {
             assert_eq!(new_texture != old_texture, entity == actor);
             assert_eq!(new_pose, old_pose);
         }
+        for shot in &game.game().players[index].shots {
+            assert_eq!(game.world().get::<Spread>(*shot), Some(&Spread::Strawberry), "a live shot keeps what it left with");
+        }
         assert_eq!(pose(game.world(), other), partner);
+        let worn = game.game().wardrobe.as_ref().unwrap().equipped(index).spread;
+        assert_ne!(worn, Spread::Strawberry);
         let next_flavor = game
             .game()
             .sheets
@@ -134,9 +139,10 @@ fn changing_flavor_keeps_the_live_volley_and_dresses_the_next_one() {
         step_quietly(&mut game, 65, &[]);
         step_with(&mut game, &[press(key)], &[]);
         let next = &game.game().players[index].shots;
-        assert_eq!(next.len(), [5, 2][index]);
+        assert_eq!(next.len(), 5);
         for &shot in next {
             assert_eq!(pose(game.world(), shot).0, next_flavor);
+            assert_eq!(game.world().get::<Spread>(shot), Some(&worn));
         }
     }
 }
@@ -284,7 +290,7 @@ fn last_life_keeps_the_lid_on_the_held_pose_until_an_explicit_change() {
     for apply in [false, true] {
         use KeyCode::{ArrowDown, ArrowRight, ArrowUp, Enter, Escape};
         for key in [
-            Enter, ArrowRight, ArrowDown, ArrowDown, ArrowRight, ArrowRight,
+            Enter, ArrowRight, ArrowDown, ArrowDown, ArrowRight, ArrowRight, ArrowRight, ArrowRight,
         ] {
             game.tap(key);
         }
@@ -331,7 +337,7 @@ fn gear_changes_leave_the_device_scores_and_win_achievements_intact() {
         assert_eq!(game.achievements().unlocked_count(), 1);
         assert!(game.scores().top("coop").is_empty());
         clear_field(&mut game, |_| false);
-        step_quietly(&mut game, 1, &[]);
+        see_the_last_one_off(&mut game);
         assert_eq!(game.game().state, GameState::GameOver { won: true });
         assert_eq!(game.scores().best("single"), Some(1234));
         let scores = game
@@ -358,7 +364,7 @@ fn joining_mid_edit_keeps_the_host_jar_and_its_shot_committed() {
         (
             run.world().get::<Sprite>(wide).unwrap().texture_handle,
             sheets.wide.texture.id,
-            sheets.jet.texture.id,
+            sheets.wide_jet.texture.id,
             run.game()
                 .wardrobe
                 .as_ref()

@@ -89,6 +89,11 @@ pub(crate) fn step_quietly(harness: &mut GameHarness<SpaceInvadersGame>, frames:
     }
 }
 
+/// Step past the wait that shows the last saved toast dancing.
+pub(crate) fn see_the_last_one_off(harness: &mut GameHarness<SpaceInvadersGame>) {
+    step_quietly(harness, (crate::constants::WAVE_OVER_SECONDS / FRAME).ceil() as usize + 6, &[]);
+}
+
 fn sweep_strays(harness: &mut GameHarness<SpaceInvadersGame>, keep: &[EntityId]) {
     harness.context(|game, ctx| {
         let (kept, strays): (Vec<EnemyShot>, Vec<EnemyShot>) =
@@ -160,7 +165,7 @@ pub(crate) fn drop_on_cannon(harness: &mut GameHarness<SpaceInvadersGame>, index
 pub(crate) fn shoot_into(harness: &mut GameHarness<SpaceInvadersGame>, index: usize, target: Target, x_in_cell: f32) -> EntityId {
     let shot = spawn_test_shot(harness, index);
     step_quietly(harness, 1, &target.keep());
-    aim_shot(harness, index, shot, target, x_in_cell);
+    aim_shot(harness, shot, target, x_in_cell);
     shot
 }
 
@@ -173,12 +178,11 @@ pub(crate) fn spawn_test_shot(harness: &mut GameHarness<SpaceInvadersGame>, inde
 }
 
 /// Put `shot`, stepped once since its spawn, under `target` as [`shoot_into`] says.
-pub(crate) fn aim_shot(harness: &mut GameHarness<SpaceInvadersGame>, index: usize, shot: EntityId, target: Target, x_in_cell: f32) {
+pub(crate) fn aim_shot(harness: &mut GameHarness<SpaceInvadersGame>, shot: EntityId, target: Target, x_in_cell: f32) {
     let (body, spec) = target.next_body(harness);
     harness.context(|game, _| {
-        let hero = game.players[index].hero;
         let cell_left = body.x + spec.sprite_offset().x - spec.cell.x / 2.0;
-        let below = body.y - half_size(spec).y - player_shot_half_collider(hero).y - 2.0;
+        let below = body.y - half_size(spec).y - player_shot_half_collider().y - 2.0;
         game.physics.reset_body(shot, Vec2::new(cell_left + x_in_cell, below));
         game.physics.set_velocity(shot, Vec2::new(0.0, PLAYER_SHOT_SPEED), 0.0);
     });

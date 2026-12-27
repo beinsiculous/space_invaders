@@ -54,6 +54,7 @@ impl SpaceInvadersGame {
 
         self.refresh_actors(ctx);
         self.spawn_current_wave(ctx.world);
+        self.load_sandwich(ctx.assets);
         self.state = if show_card {
             GameState::LevelCard {
                 seconds_left: crate::level_card::LEVEL_CARD_SECONDS,
@@ -74,6 +75,7 @@ impl SpaceInvadersGame {
         self.clear_wave_transients(ctx.world);
         self.current_level = (self.current_level + 1).min(crate::levels::LEVEL_COUNT - 1);
         self.spawn_current_wave(ctx.world);
+        self.load_sandwich(ctx.assets);
         self.state = GameState::LevelCard {
             seconds_left: crate::level_card::LEVEL_CARD_SECONDS,
         };
@@ -91,14 +93,13 @@ impl SpaceInvadersGame {
             if self.players[index].respawn_in.is_some() {
                 self.respawn_cannon(world, index);
             }
-            self.players[index].jammed_for = 0.0;
+            self.players[index].clogged_for = 0.0;
             self.players[index].fire_cooldown = 0.0;
         }
         let wave_bodies: Vec<EntityId> = self
-            .shields
+            .invaders
             .drain(..)
-            .map(|shield| shield.entity)
-            .chain(self.invaders.drain(..).map(|invader| invader.entity))
+            .map(|invader| invader.entity)
             .chain(self.bunker_blocks.drain(..).map(|block| block.entity))
             .collect();
         for entity in wave_bodies {
@@ -139,6 +140,15 @@ impl SpaceInvadersGame {
         self.destroy_all_shots(ctx.world);
         self.destroy_flyer(ctx.world);
         self.music.rest_bob(ctx.world, &self.invaders);
+        // A win's went in when the last Toasted was saved.
+        if !won {
+            self.submit_scores(ctx);
+            self.pals_take_it_in(ctx.world, false);
+        }
+        self.state = GameState::GameOver { won };
+    }
+
+    pub(crate) fn submit_scores(&self, ctx: &mut GameContext) {
         let mode = match self.mode {
             GameMode::SinglePlayer => "single",
             GameMode::TwoPlayerCoop => "coop",
@@ -146,7 +156,6 @@ impl SpaceInvadersGame {
         for player in &self.players {
             let _ = ctx.scores.submit(mode, u64::from(player.score));
         }
-        self.state = GameState::GameOver { won };
     }
 
     /// Leave the match for the title: every shot, flyer and one-shot goes, so nothing
@@ -172,7 +181,6 @@ impl SpaceInvadersGame {
         self.boss = None;
         self.bounce_count = 0;
         let bodies: Vec<EntityId> = self.players.iter_mut().filter_map(|player| player.entity.take())
-            .chain(self.shields.drain(..).map(|shield| shield.entity))
             .chain(self.invaders.drain(..).map(|invader| invader.entity))
             .chain(self.bunker_blocks.drain(..).map(|block| block.entity))
             .collect();
@@ -194,12 +202,14 @@ impl SpaceInvadersGame {
         self.passing.clear();
     }
 
-    /// End every burst, splash and hurt still playing or holding.
+    /// End every burst, splash, hurt and saved toast still playing, send the pals off, and the wait for the last of them.
     pub(crate) fn clear_transient_visuals(&mut self, world: &mut World) {
         for player in &mut self.players {
             player.hurt_entity = None;
         }
-        for entity in self.transient_visuals.drain(..) {
+        self.wave_over_in = None;
+        self.clear_pals(world);
+        for entity in self.transient_visuals.drain(..).chain(self.saved.drain(..).map(|toast| toast.entity)) {
             world.remove_entity(&entity).ok();
         }
     }

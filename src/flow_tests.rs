@@ -106,7 +106,7 @@ fn a_match_ending_mid_hurt_stands_the_surviving_cannon_back_up() {
 }
 
 #[test]
-fn a_ridiculous_volley_spreads_from_five_crest_tips() {
+fn a_ridiculous_volley_spreads_from_the_five_drawn_drops() {
     let mut harness = harness(GameMode::SinglePlayer, ChaosMode::Ridiculous);
     step_with(&mut harness, &[press(KeyCode::Space)], &[]);
     let game = harness.game();
@@ -115,7 +115,7 @@ fn a_ridiculous_volley_spreads_from_five_crest_tips() {
         .map(|&shot| position_of(&harness, shot).x)
         .collect();
     xs.sort_by(f32::total_cmp);
-    assert_eq!(xs, [-18.5, -11.5, -2.5, 6.5, 14.5]);
+    assert_eq!(xs, [-5.5, -0.5, 5.5, 10.5, 15.5]);
     step_quietly(&mut harness, 3, &[]);
     let shots = &harness.game().players[0].shots;
     assert!(position_of(&harness, shots[0]).x < xs[0]);
@@ -123,17 +123,17 @@ fn a_ridiculous_volley_spreads_from_five_crest_tips() {
 }
 
 #[test]
-fn mirrored_spread_and_narrows_twin_volley_fire_independently() {
+fn both_jars_fan_out_independently_and_mirror_with_their_facing() {
     let mut harness = harness(GameMode::TwoPlayerCoop, ChaosMode::Insiculous);
     step_with(&mut harness, &[press(KeyCode::KeyA), press(KeyCode::Space), press(KeyCode::Enter)], &[]);
     let game = harness.game();
     let wide = &game.players[0];
     let narrow = &game.players[1];
     assert_eq!(wide.shots.len(), 5);
-    assert_eq!(position_of(&harness, wide.shots[0]).x, wide.x + 18.5);
-    assert_eq!(narrow.shots.len(), 2);
-    assert_eq!(machine_state(&harness, cannon(&harness, 1)), FIRE);
-    assert_eq!(position_of(&harness, narrow.shots[0]).x, game.muzzle(1).x - TWIN_VOLLEY_OFFSET);
+    assert_eq!(position_of(&harness, wide.shots[0]).x, wide.x + 5.5);
+    assert_eq!(narrow.shots.len(), 5);
+    assert_eq!(machine_state(&harness, cannon(&harness, 1)), SPREAD);
+    assert_eq!(position_of(&harness, narrow.shots[0]).x, narrow.x - 14.5);
     let rear = wide.shots[0];
     let start = position_of(&harness, rear);
     step_quietly(&mut harness, 2, &[]);
@@ -258,8 +258,12 @@ fn scores_and_remaining_lives_share_a_row_in_wide_and_narrow_scene_panels() {
                 _ => None,
             }).collect();
             assert_eq!(images.len(), 1 + STARTING_LIVES as usize);
-            assert_eq!(images[0].1, sheet.grid.uv_rect(0));
-            assert!(images[1..].iter().all(|(_, region)| *region == sheet.grid.uv_rect(3)));
+            let icon = |look: &str| {
+                let (_, clip) = sheet.clips.iter().find(|(name, _)| name == look).expect("the look's icon");
+                sheet.grid.uv_rect(clip.frame_indices[0])
+            };
+            assert_eq!(images[0].1, icon("strawberry_wide"));
+            assert!(images[1..].iter().all(|(_, region)| *region == icon("strawberry_narrow")));
 
             for (label, icon_index) in [("P1 0", 0), ("P2 0", 1)] {
                 let score = commands.iter().find_map(|command| match command {
@@ -297,9 +301,11 @@ fn every_hud_string_fits_its_box_in_the_real_font() {
         (Slot::Score { player: 1 }, "P2 9999999".to_string()),
         (Slot::Streak { player: 0 }, "STREAK x999".to_string()),
         (Slot::Name { player: 0 }, "WWWWWWWWWWWWWWWW (16)".to_string()),
-        (Slot::Transient, "HE JAMMED ME!".to_string()),
+        (Slot::Transient, "CRUMBS IN THE JAR!".to_string()),
         (Slot::Transient, "SAUCER +300".to_string()),
-        (Slot::Transient, "JAMMER +100".to_string()),
+        (Slot::Transient, "THE ALA-MOAN +100".to_string()),
+        (Slot::Transient, "SANDWICH! +60".to_string()),
+        (Slot::Transient, "BUTTER TO THE RESCUE!".to_string()),
     ];
     let banners: Vec<(Slot, String)> = ChaosMode::ALL.iter()
         .filter_map(|&mode| ChaosTheme::for_mode(mode).banner_text)
@@ -321,12 +327,17 @@ fn a_restart_or_a_quit_ends_every_one_shot_and_every_shot() {
         let mut harness = harness(GameMode::SinglePlayer, ChaosMode::Normal);
         harness.context(|game, ctx| {
             game.spawn_ice_burst(ctx.world, Vec2::ZERO);
-            game.spawn_enemy_shot(ctx.world, EnemyShotKind::JamGlob, Vec2::new(0.0, 100.0), JAM_GLOB_SPEED);
+            let sheet = game.sheets.plain_wraith.clone();
+            game.save_toast(ctx.world, (&PLAIN_WRAITH, &sheet), Spread::Grape, Vec2::ZERO, true);
+            game.wave_over_in = Some(1.0);
+            game.spawn_enemy_shot(ctx.world, EnemyShotKind::DryCrumb, Vec2::new(0.0, 100.0), DRY_CRUMB_SPEED);
             game.spawn_player_shot(ctx.world, 0, Vec2::new(0.0, -100.0));
         });
-        let effects = harness.game().transient_visuals.clone();
+        let mut effects = harness.game().transient_visuals.clone();
+        effects.push(harness.game().saved[0].entity);
         harness.context(|game, ctx| if quit { game.reset_to_title(ctx.world) } else { game.start_game(ctx) });
         let game = harness.game();
+        assert!(game.saved.is_empty() && game.wave_over_in.is_none());
         assert!(game.transient_visuals.is_empty() && game.enemy_shots.is_empty() && game.players[0].shots.is_empty());
         for effect in effects {
             assert!(!harness.world().entities().contains(&effect), "quit {quit}");
@@ -378,7 +389,7 @@ fn a_single_bust_saves_the_streak_when_the_rest_of_a_fan_misses() {
     step_with(&mut harness, &[release(KeyCode::Space)], &[]);
     let shot = harness.game().players[0].shots[2];
     let slice = harness.game().invaders[0].entity;
-    aim_shot(&mut harness, 0, shot, Target::Invader(slice), 32.0);
+    aim_shot(&mut harness, shot, Target::Invader(slice), 32.0);
     step_quietly(&mut harness, 70, &[]);
     let player = &harness.game().players[0];
     assert!(player.fans.is_empty());
@@ -398,18 +409,18 @@ fn cannon_roles_preserve_their_travel_limits_and_mirrored_launch_geometry() {
             let mut game = harness(GameMode::TwoPlayerCoop, chaos);
             step_with(&mut game, &[press(first), press(second), press(KeyCode::Space), press(KeyCode::Enter)], &[]);
             for (index, half, limit, offset, height) in [
-                (0, Vec2::new(23.0, 27.5), 357.0, 6.5, -235.0),
-                (1, Vec2::new(17.0, 24.5), 363.0, -2.5, -250.0),
+                (0, Vec2::new(23.0, 27.0), 357.0, 6.5, -237.0),
+                (1, Vec2::new(17.0, 23.5), 363.0, -2.5, -252.0),
             ] {
                 let player = &game.game().players[index];
                 assert_eq!(player.hero.half_envelope(), half);
                 assert_eq!(cannon_max_x(player.hero), limit);
                 assert_eq!(game.game().muzzle(index), Vec2::new(player.x + offset * direction, height));
                 let expected: &[(f32, f32)] = match (index, spread) {
-                    (0, true) => &[(-18.5,-242.0),(-11.5,-237.0),(-2.5,-235.0),(6.5,-229.0),(14.5,-234.0)],
-                    (0, false) => &[(6.5,-229.0)],
-                    (_, true) => &[(-2.5 - 10.0 * direction,-246.5),(-2.5 + 10.0 * direction,-246.5)],
-                    (_, false) => &[(-2.5,-246.5)],
+                    (0, true) => &[(-5.5,-233.0),(-0.5,-232.0),(5.5,-230.0),(10.5,-232.0),(15.5,-233.0)],
+                    (0, false) => &[(6.5,-231.0)],
+                    (_, true) => &[(-14.5,-243.0),(-9.5,-241.0),(-3.5,-240.0),(1.5,-241.0),(7.5,-243.0)],
+                    (_, false) => &[(-2.5,-246.0)],
                 };
                 assert_eq!(player.shots.len(), expected.len());
                 for (&shot, &(horizontal, vertical)) in player.shots.iter().zip(expected) {

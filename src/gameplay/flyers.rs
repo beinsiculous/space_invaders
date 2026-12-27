@@ -1,16 +1,17 @@
 //! The flyby lane: one flyer at a time. Each spawn roll sends Maxwell's cake saucer
-//! three times in four and Jammer once, and the flyer's kind branches everything it
-//! does — the saucer pays a mystery bonus and never fires; Jammer drops jam globs that
-//! jam a cannon, and pays a flat bonus.
+//! three times in four and The Ala-Moan once, and the flyer's kind branches everything it
+//! does — the saucer pays a mystery bonus and never fires; The Ala-Moan shakes down dry crumbs
+//! that clog a jar, and is saved like any Toasted for a flat bonus.
 
 use engine_core::prelude::*;
 
 use crate::art::*;
 use crate::constants::*;
-use crate::spawning::{flyer_art, spawn_effect, spawn_flyer, Effect};
+use crate::spawning::{face, flyer_art, spawn_flyer};
 use crate::music::Moment;
 use crate::types::*;
 
+use super::combat::Hit;
 use super::players::ShotOutcome;
 use super::entity_position;
 
@@ -21,9 +22,9 @@ const DIRECTION_SALT: u32 = 8191;
 const BONUS_SALT: u32 = 3301;
 const KIND_SALT: u32 = 6113;
 
-/// Which flyer a spawn roll sends: Jammer on one draw in four, the saucer otherwise.
+/// Which flyer a spawn roll sends: The Ala-Moan on one draw in four, the saucer otherwise.
 pub(crate) fn flyer_kind_for(rand: u32) -> FlyerKind {
-    if rand % 4 < JAMMER_SHARE_OF_FOUR { FlyerKind::Jammer } else { FlyerKind::Saucer }
+    if rand % 4 < ALA_MOAN_SHARE_OF_FOUR { FlyerKind::AlaMoan } else { FlyerKind::Saucer }
 }
 
 /// Where a flyer's cell enters and which way it flies, from a pseudo-random draw: even →
@@ -51,15 +52,19 @@ pub(crate) fn saucer_bonus(rand: u32) -> u32 {
 }
 
 impl SpaceInvadersGame {
-    /// Roll for a flyer when the lane is empty; fly the one in it, dropping Jammer's globs
-    /// while it is over the field, and retire it past the far edge.
+    /// Roll for a flyer when the lane is empty; fly the one in it, shaking The Ala-Moan's
+    /// crumbs down while he is over the field, and retire it past the far edge.
     pub(crate) fn update_flyer(&mut self, ctx: &mut GameContext) {
         let Some(flyer) = self.flyer.as_mut() else {
             if flyer_spawn_rolls(self.frame_count, ctx.delta_time) {
                 let kind = flyer_kind_for(hash_u32(self.frame_count.wrapping_add(KIND_SALT)));
                 let (cell_x, direction) = flyer_entry(hash_u32(self.frame_count.wrapping_add(DIRECTION_SALT)), kind);
                 let entity = spawn_flyer(ctx.world, self.sheets.flyer(kind), kind, cell_x);
-                self.flyer = Some(Flyer { entity, kind, direction, glob_in: JAM_GLOB_INTERVAL });
+                // The saucer is drawn head on; The Ala-Moan leans the way he flies.
+                if kind == FlyerKind::AlaMoan && direction < 0.0 {
+                    face(ctx.world, entity, flyer_art(kind).0, Facing::Left);
+                }
+                self.flyer = Some(Flyer { entity, kind, direction, crumbs_in: DRY_CRUMB_INTERVAL });
                 self.music.play(ctx, Moment::Flyer(entity));
             }
             return;
@@ -78,19 +83,20 @@ impl SpaceInvadersGame {
         }
         self.physics.set_kinematic_target(entity, Vec2::new(x, position.y), 0.0);
 
-        if kind == FlyerKind::Jammer {
-            flyer.glob_in -= ctx.delta_time;
+        if kind == FlyerKind::AlaMoan {
+            flyer.crumbs_in -= ctx.delta_time;
             let over_field = x.abs() < WIN_W / 2.0;
-            if flyer.glob_in <= 0.0 && over_field {
-                flyer.glob_in = JAM_GLOB_INTERVAL;
-                let below = Vec2::new(x, position.y - half_size(spec).y - half_size(&JAM_GLOB).y - 1.0);
-                self.spawn_enemy_shot(ctx.world, EnemyShotKind::JamGlob, below, JAM_GLOB_SPEED);
+            if flyer.crumbs_in <= 0.0 && over_field {
+                flyer.crumbs_in = DRY_CRUMB_INTERVAL;
+                let below = Vec2::new(x, position.y - half_size(spec).y - half_size(&DRY_CRUMB).y - 1.0);
+                set_clip_state(ctx.world, entity, ATTACK);
+                self.spawn_enemy_shot(ctx.world, EnemyShotKind::DryCrumb, below, DRY_CRUMB_SPEED);
             }
         }
     }
 
     /// Pay out a player's shot that struck the flyer. The saucer pays its mystery bonus
-    /// and earns Saucer Hunter; Jammer pays its flat bonus and splatters. Either counts as a
+    /// and earns Saucer Hunter; The Ala-Moan pays his flat bonus and is saved. Either counts as a
     /// kill for the streak.
     pub(crate) fn check_flyer_hit(&mut self, ctx: &mut GameContext, collisions: &[CollisionData]) {
         let Some(flyer) = self.flyer.as_ref() else { return };
@@ -114,15 +120,14 @@ impl SpaceInvadersGame {
                     ctx.particles.spawn_burst(position, &crate::effects::saucer_burst(&theme, self.sheets.white));
                 }
             }
-            FlyerKind::Jammer => {
-                self.players[index].score += JAMMER_POINTS;
-                self.show_notice(Notice::JammerBusted);
+            FlyerKind::AlaMoan => {
+                self.players[index].score += ALA_MOAN_POINTS;
+                self.show_notice(Notice::AlaMoanSaved);
                 if let Some(position) = position {
-                    let splatter = spawn_effect(ctx.world, &Effect {
-                        name: "Jam Splatter", spec: &JAM_SPLATTER, sheet: &self.sheets.jam_splatter,
-                        depth: JAM_SPLATTER_DEPTH, clip: SPLAT, position, facing: Facing::Right,
-                    }, false);
-                    self.transient_visuals.push(splatter);
+                    let sheet = self.sheets.ala_moan.clone();
+                    let spread = Hit::by_shot(ctx.world, index, shot).spread;
+                    self.splash_spread(ctx, spread, position);
+                    self.save_toast(ctx.world, (&ALA_MOAN, &sheet), spread, position, false);
                 }
             }
         }

@@ -10,6 +10,7 @@ use image::RgbaImage;
 
 use crate::art::*;
 use crate::constants::*;
+use crate::spawning::{RAPID_POSES, SPREAD_POSES};
 use crate::test_support::{asset_base, sidecar};
 use crate::types::BunkerState;
 
@@ -60,25 +61,24 @@ fn measured(spec: &SheetSpec, clips: &[&str]) -> (Vec2, Vec2) {
 /// Every sheet the game draws, with the clips it types and which of them play once.
 fn every_sheet() -> Vec<(&'static SheetSpec, Vec<&'static str>, Vec<&'static str>)> {
     vec![
-        (&SOUR_DOOM, vec![MARCH, FROZEN, HURT], vec![HURT]),
-        (&BAGELGEIST, vec![MARCH, FROZEN], vec![]),
-        (&RYE_I_P, vec![MARCH, FROZEN], vec![]),
-        (&PLAIN_WRAITH, vec![MARCH, FROZEN], vec![]),
+        (&SOUR_DOOM, vec![MARCH, HURT], vec![HURT]),
+        (&BAGELGEIST, vec![MARCH], vec![]),
+        (&RYE_I_P, vec![MARCH], vec![]),
+        (&PLAIN_WRAITH, vec![MARCH], vec![]),
         (&POPTERGEIST, vec![MARCH, JUMP], vec![JUMP]),
         (&PAIN_PERDU, vec![MARCH], vec![]),
         (&STAY_PUFFT, vec![MARCH, ATTACK], vec![]),
         (&SAUCER, vec![FLY], vec![]),
-        (&JAMMER, vec![MARCH], vec![]),
+        (&ALA_MOAN, vec![MARCH, ATTACK], vec![]),
+        (&BUTTER_STICK, vec![IDLE, WALK, CHEER, PATCH], vec![]),
+        (&BUTTERKNIFE, vec![IDLE, WALK, CHEER, SWIPE], vec![SWIPE]),
         (&WIDE, vec![IDLE, WALK, FIRE, RAPID, SPREAD, HURT], vec![FIRE, SPREAD, HURT]),
-        (&NARROW, vec![IDLE, WALK, FIRE, HURT], vec![FIRE, HURT]),
+        (&NARROW, vec![IDLE, WALK, FIRE, RAPID, SPREAD, HURT], vec![FIRE, SPREAD, HURT]),
         (&JET, vec![FLY], vec![]),
-        (&DROP, vec![FLY], vec![]),
         (&BURNT_CRUMB, vec![FLY], vec![]),
-        (&JAM_GLOB, vec![FLY], vec![]),
-        (&CROUTON_BURST, vec![BURST_DIE], vec![BURST_DIE]),
+        (&DRY_CRUMB, vec![FLY], vec![]),
         (&ICE_BURST, vec![BURST_HIT], vec![BURST_HIT]),
         (&BUTTER_SPLASH, vec![SPLAT], vec![SPLAT]),
-        (&JAM_SPLATTER, vec![SPLAT], vec![SPLAT]),
         (&BUTTER_BUNKER, BUNKER_STATE_CLIPS.to_vec(), vec![]),
         (&COUNTERTOP, vec![], vec![]),
         (&LIFE_ICON, vec![LIFE_ICON_WIDE, LIFE_ICON_NARROW], vec![]),
@@ -95,6 +95,81 @@ fn every_clip_the_game_types_is_declared_and_every_one_shot_plays_once() {
             assert_eq!(!clip.looping, one_shots.contains(&name), "{} {name}'s looping", spec.path);
         }
     }
+}
+
+#[test]
+fn every_toasted_has_a_change_and_a_dance_in_every_spread() {
+    let kinds = [&SOUR_DOOM, &BAGELGEIST, &RYE_I_P, &PLAIN_WRAITH, &POPTERGEIST, &PAIN_PERDU, &STAY_PUFFT, &ALA_MOAN];
+    for spec in kinds {
+        let sheet = sidecar(spec).sheet;
+        for spread in Spread::ALL {
+            let clip = |wanted: String| sheet.clips.iter().find(|(name, _)| *name == wanted)
+                .unwrap_or_else(|| panic!("{} has no {wanted}", spec.path)).1.clone();
+            let (saved, happy) = (clip(spread.saved_clip()), clip(spread.happy_clip()));
+            assert!(!saved.looping && happy.looping, "{}", spec.path);
+            let change = saved.frame_indices.len() as f32 / saved.fps;
+            assert!((change - SAVED_CHANGE_SECONDS).abs() < 0.001, "{} changes in {change} s", spec.path);
+        }
+    }
+}
+
+#[test]
+fn every_sandwich_starts_where_its_toasts_stand_and_joins_every_pair_before_it_pops() {
+    let breads = [Toasted::SourDoom, Toasted::Bagelgeist, Toasted::RyeIP, Toasted::PlainWraith, Toasted::Poptergeist, Toasted::PainPerdu];
+    for bread in breads {
+        let (toast, spec) = (bread.spec().sheet, bread.sandwich().expect("a sandwich"));
+        let sheet = sidecar(spec).sheet;
+        for (index, left) in Spread::ALL.into_iter().enumerate() {
+            for right in Spread::ALL.into_iter().skip(index) {
+                let clip = |wanted: String| sheet.clips.iter().find(|(name, _)| *name == wanted)
+                    .unwrap_or_else(|| panic!("{} has no {wanted}", spec.path)).1.clone();
+                let (join, dance) = (clip(left.join_clip(right)), clip(left.sandwich_clip(right)));
+                assert!(!join.looping && dance.looping, "{}", spec.path);
+                assert!((join.frame_indices.len() as f32) / join.fps < SAVED_STAYS_SECONDS, "{}", spec.path);
+            }
+        }
+        // `join_` opens on the two toasts as they are when they stop sliding: the box of that frame
+        // is one toast's either side, `SANDWICH_APART` from the middle.
+        let first = |spec: &SheetSpec, clip: &str| {
+            let frame = frames(spec, &[clip])[0];
+            frame_box(&pixels(spec), spec, frame).expect("a drawn frame")
+        };
+        let one = first(toast, "happy_strawberry");
+        let pair = first(spec, "join_strawberry_strawberry");
+        let aside = Vec2::new(toast.cell.x / 2.0, 0.0);
+        let (low, high) = (one.0 + aside - Vec2::X * SANDWICH_APART, one.1 + aside + Vec2::X * SANDWICH_APART);
+        assert!((pair.0 - low).abs().max_element() <= 1.0 && (pair.1 - high).abs().max_element() <= 1.0, "{}: {pair:?}, not {low} {high}", spec.path);
+    }
+    assert!(Toasted::StayPufft.sandwich().is_none());
+}
+
+#[test]
+fn the_pals_are_timed_by_their_clips_and_stand_on_the_bunkers_line() {
+    let seconds = |spec: &SheetSpec, clip: &str| {
+        let sheet = sidecar(spec).sheet;
+        let clip = sheet.clips.iter().find(|(name, _)| name == clip).expect("a clip").1.clone();
+        clip.frame_indices.len() as f32 / clip.fps
+    };
+    assert!((seconds(&BUTTER_STICK, PATCH) - PATCH_SECONDS).abs() < 0.001);
+    assert!((seconds(&BUTTERKNIFE, SWIPE) - SWIPE_SECONDS).abs() < 0.001);
+    for spec in [&BUTTER_STICK, &BUTTERKNIFE] {
+        let (_, high) = measured(spec, &[IDLE]);
+        assert_eq!(PALS_CELL_Y + spec.cell.y / 2.0 - high.y, BUNKER_CELL_Y - BUNKER_CELL.y / 2.0, "{} stands where they do", spec.path);
+    }
+    // The butter in the stick's hand meets the bunker he works on, and the knife's tip is where
+    // the lunge puts it.
+    let (_, hand) = measured(&BUTTER_STICK, &[PATCH]);
+    let reach = hand.x - BUTTER_STICK.cell.x / 2.0;
+    // Drawn columns of the whole bunker in the middle of its cell, where his hand is.
+    let bunker = pixels(&BUTTER_BUNKER);
+    let row = BUNKER_CELL.y as u32 / 2;
+    let edge = (0..BUNKER_CELL.x as u32).filter(|&x| bunker.get_pixel(x, row).0[3] > 0).max().expect("butter") as f32 + 1.0;
+    let gap = STICK_WORK_REACH - reach - (edge - BUNKER_CELL.x / 2.0);
+    assert!((-4.0..=1.0).contains(&gap), "{gap} px between the butter in his hand and the bunker");
+    let (_, tip) = frame_box(&pixels(&BUTTERKNIFE), &BUTTERKNIFE, frames(&BUTTERKNIFE, &[SWIPE])[8]).expect("drawn");
+    assert!((tip.x - BUTTERKNIFE.cell.x / 2.0 - SWIPE_TIP_X).abs() <= 3.0, "{tip}");
+    let (top, _) = frame_box(&pixels(&BUTTERKNIFE), &BUTTERKNIFE, frames(&BUTTERKNIFE, &[SWIPE])[8]).expect("drawn");
+    assert!((BUTTERKNIFE.cell.y / 2.0 - top.y - SWIPE_TIP_Y).abs() <= 3.0, "{top}");
 }
 
 #[test]
@@ -118,69 +193,40 @@ fn every_measured_box_is_the_union_of_the_frames_its_subject_plays() {
         (&BAGELGEIST, &[MARCH]),
         (&RYE_I_P, &[MARCH]),
         (&PLAIN_WRAITH, &[MARCH]),
-        (&POPTERGEIST, &[MARCH, JUMP]),
+        (&POPTERGEIST, &[MARCH]),
         (&PAIN_PERDU, &[MARCH]),
         (&STAY_PUFFT, &[MARCH, ATTACK]),
         (&SAUCER, &[FLY]),
-        (&JAMMER, &[MARCH]),
+        (&ALA_MOAN, &[MARCH, ATTACK]),
         (&JET, &[FLY]),
-        (&DROP, &[FLY]),
         (&BURNT_CRUMB, &[FLY]),
-        (&JAM_GLOB, &[FLY]),
-        (&WIDE, &[IDLE, WALK, FIRE]),
-        (&NARROW, &[IDLE, WALK, FIRE]),
+        (&DRY_CRUMB, &[FLY]),
     ] {
         assert_eq!(measured(spec, clips), spec.bounds, "{} over {clips:?}", spec.path);
     }
 }
 
-#[test]
-fn frozen_shells_fit_the_original_bodies() {
-    for kind in ROSTER {
-        let sheet = kind.spec().sheet;
-        assert_eq!(measured(sheet, &[FROZEN]), sheet.bounds);
-    }
+/// The first opaque row of `column` in `frame`, in cell pixels.
+fn top_of_column(image: &RgbaImage, spec: &SheetSpec, frame: u32, column: u32) -> Option<u32> {
+    let columns = image.width() / spec.cell.x as u32;
+    let origin = (frame % columns * spec.cell.x as u32, frame / columns * spec.cell.y as u32);
+    (0..spec.cell.y as u32).find(|row| image.get_pixel(origin.0 + column, origin.1 + row)[3] != 0)
 }
 
 #[test]
-fn the_classic_envelope_is_set_by_idle_and_walk() {
-    for spec in [&WIDE, &NARROW] {
-        assert_eq!(measured(spec, &[IDLE, WALK]), spec.bounds, "{}: fire stays inside idle and walk", spec.path);
-    }
-}
-
-#[test]
-fn each_muzzle_is_the_crests_top_row_in_every_fire_frame() {
-    for hero in [Hero::Wide, Hero::Narrow] {
-        let spec = hero.spec();
-        let image = pixels(spec.sheet);
-        // A shot leaves while `fire` plays; `idle` bobs and sways independently.
-        for frame in frames(spec.sheet, &[FIRE]) {
-            let (top_left, _) = frame_box(&image, spec.sheet, frame).expect("the frame draws");
-            assert_eq!(top_left.y, spec.muzzle_in_cell.y, "{hero:?} frame {frame}'s top row");
-            let columns = image.width() / spec.sheet.cell.x as u32;
-            let origin_x = frame % columns * spec.sheet.cell.x as u32;
-            let origin_y = frame / columns * spec.sheet.cell.y as u32;
-            let crest = image.get_pixel(origin_x + spec.muzzle_in_cell.x as u32, origin_y + top_left.y as u32);
-            assert_ne!(crest[3], 0, "{hero:?} frame {frame}: the muzzle is on the crest");
-        }
-    }
-}
-
-#[test]
-fn bagelgeists_hole_spans_columns_27_to_35_in_every_march_frame() {
+fn bagelgeists_hole_is_clear_in_every_march_frame() {
     let image = pixels(&BAGELGEIST);
     let (first, past_last) = BAGELGEIST_HOLE_COLUMNS;
     for frame in frames(&BAGELGEIST, &[MARCH]) {
         let origin_x = frame % (image.width() / 64) * 64;
         let origin_y = frame / (image.width() / 64) * 64;
         let opaque = |x: u32, y: u32| image.get_pixel(origin_x + x, origin_y + y)[3] != 0;
-        let widest = (0..64).any(|y| {
+        let ringed = (0..64).any(|y| {
             (first as u32..past_last as u32).all(|x| !opaque(x, y))
-                && opaque(first as u32 - 1, y)
-                && opaque(past_last as u32, y)
+                && (0..first as u32).any(|x| opaque(x, y))
+                && (past_last as u32..64).any(|x| opaque(x, y))
         });
-        assert!(widest, "frame {frame} has no ring row with its hole exactly at x {first}–{}", past_last - 1.0);
+        assert!(ringed, "frame {frame} has no row of ring with x {first}–{} clear", past_last - 1.0);
     }
 }
 
@@ -207,43 +253,67 @@ fn the_bunker_slice_table_is_the_sheets_own_pixels() {
 #[test]
 fn each_sheet_draws_at_one_depth_nested_from_the_counter_up_under_the_particles() {
     let ladder = [
-        COUNTERTOP_DEPTH, BUNKER_DEPTH, JAM_GLOB_DEPTH, PLAIN_WRAITH_DEPTH, RYE_I_P_DEPTH,
+        COUNTERTOP_DEPTH, BUNKER_DEPTH, DRY_CRUMB_DEPTH, SAVED_DEPTH, PLAIN_WRAITH_DEPTH, RYE_I_P_DEPTH,
         BAGELGEIST_DEPTH, SOUR_DOOM_DEPTH, POPTERGEIST_DEPTH, PAIN_PERDU_DEPTH, STAY_PUFFT_DEPTH,
-        SAUCER_DEPTH, JAMMER_DEPTH, WIDE_DEPTH, NARROW_DEPTH,
-        JET_DEPTH, DROP_DEPTH, BURNT_CRUMB_DEPTH, CROUTON_BURST_DEPTH, ICE_BURST_DEPTH,
-        BUTTER_SPLASH_DEPTH, JAM_SPLATTER_DEPTH,
+        SAUCER_DEPTH, BUTTER_STICK_DEPTH, BUTTERKNIFE_DEPTH, ALA_MOAN_DEPTH, WIDE_DEPTH, NARROW_DEPTH,
+        JET_DEPTH, BURNT_CRUMB_DEPTH, ICE_BURST_DEPTH,
+        BUTTER_SPLASH_DEPTH,
     ];
     assert!(ladder.windows(2).all(|pair| pair[0] < pair[1]), "the ladder rises, one depth per sheet");
     let distinct: BTreeSet<i32> = ladder.iter().map(|depth| (depth * 100.0) as i32).collect();
     assert_eq!(distinct.len(), ladder.len());
     assert!(ladder.iter().all(|&depth| depth < 0.5), "every sheet under the engine's particles");
     for kind in ROSTER {
-        assert!(JAM_GLOB_DEPTH < kind.spec().depth, "a glob falls behind the formation");
+        assert!(DRY_CRUMB_DEPTH < kind.spec().depth, "dry crumbs fall behind the formation");
     }
 }
 
+/// Every jar the Players menu offers: its look, as the life icons name it, and its hero.
+fn jars() -> Vec<(String, Hero)> {
+    let mut jars = Vec::new();
+    for spread in ["strawberry", "grape", "choco_nut", "peanut_butter"] {
+        for (role, hero) in [("wide", Hero::Wide), ("narrow", Hero::Narrow)] {
+            for lid in ["", "_gold", "_gingham", "_crown", "_frosting"] {
+                jars.push((format!("{spread}_{role}{lid}"), hero));
+            }
+        }
+    }
+    jars
+}
+
+fn jar_sheet(look: &str, hero: Hero) -> SheetSpec {
+    let path: &'static str = Box::leak(format!("sprites/ai_{look}_3d.png").into_boxed_str());
+    SheetSpec { path, ..*hero.spec().sheet }
+}
+
 #[test]
-fn special_shots_leave_the_measured_crest_and_reload_without_duplicate_projectiles() {
-    let image = pixels(&WIDE);
-    let harness = crate::test_support::harness(crate::types::GameMode::SinglePlayer, ChaosMode::Insane);
-    let entity = harness.game().players[0].entity.expect("Wide");
-    let animation = harness.world().get::<SpriteAnimation>(entity).expect("Wide animation");
-    for (name, count, recovery, seconds) in [(SPREAD, 13, 5, 0.52), (RAPID, 8, 3, 0.24)] {
-        let source = frames(&WIDE, &[name]);
-        let (_, clip) = animation.clips.iter().find(|(key, _)| key == name).expect("special clip");
-        assert_eq!(source.len(), count);
-        assert_eq!(clip.frame_indices.len(), count);
-        assert!(!clip.looping);
-        assert!((count as f32 / clip.fps - seconds).abs() < 0.001);
-        assert_eq!(clip.frame_indices[0], source[recovery]);
-        assert!(clip.frame_indices.iter().all(|frame| source[recovery..].contains(frame)));
+fn a_special_cycle_shows_no_drops_of_its_own_and_plays_once() {
+    let harness = crate::test_support::harness(crate::types::GameMode::TwoPlayerCoop, ChaosMode::Insane);
+    let played = [(SPREAD, &SPREAD_POSES[..], 0.52), (RAPID, &RAPID_POSES[..], 0.24)];
+    for player in &harness.game().players {
+        let entity = player.entity.expect("a jar");
+        let animation = harness.world().get::<SpriteAnimation>(entity).expect("a jar's animation");
+        for (name, poses, seconds) in played {
+            let source = frames(player.hero.spec().sheet, &[name]);
+            let (_, clip) = animation.clips.iter().find(|(key, _)| key == name).expect("special clip");
+            assert_eq!(source.len(), poses.len());
+            assert_eq!(clip.frame_indices, poses.iter().map(|&pose| source[pose]).collect::<Vec<_>>());
+            assert!(!clip.looping);
+            assert!((poses.len() as f32 / clip.fps - seconds).abs() < 0.001);
+        }
+    }
+    for (look, hero) in &jars() {
+        let jar = jar_sheet(look, *hero);
+        let image = pixels(&jar);
         let columns = image.width() / 64;
-        let left = source[0] % columns * 64;
-        let top = source[0] / columns * 64;
-        let tips = if name == SPREAD { &FAN[..] } else { &FAN[3..4] };
-        for (tip, _) in tips {
-            let row = (0..64).find(|row| image.get_pixel(left + tip.x as u32, top + row)[3] != 0);
-            assert_eq!(row, Some(tip.y as u32), "{name} at column {}", tip.x);
+        for (name, poses, _) in played {
+            let source = frames(&jar, &[name]);
+            for &pose in poses {
+                let (x, y) = (source[pose] % columns * 64, source[pose] / columns * 64);
+                let drawn: Vec<bool> = (0..64).map(|row| (0..64).any(|column| image.get_pixel(x + column, y + row)[3] != 0)).collect();
+                let starts = (0..64).filter(|&row| drawn[row] && (row == 0 || !drawn[row - 1])).count();
+                assert_eq!(starts, 1, "{look}'s {name} pose {pose} floats jelly over the jar");
+            }
         }
     }
 }
@@ -251,91 +321,50 @@ fn special_shots_leave_the_measured_crest_and_reload_without_duplicate_projectil
 #[test]
 fn every_jar_fits_its_role_and_has_a_matching_life_and_release() {
     let icons = sidecar(&LIFE_ICON).sheet;
-    assert_eq!(icons.clips.len(), 12);
-    let paths = [
-        "sprites/ai_strawberry_wide.png",
-        "sprites/ai_strawberry_wide_gold.png",
-        "sprites/ai_strawberry_wide_gingham.png",
-        "sprites/ai_strawberry_narrow.png",
-        "sprites/ai_strawberry_narrow_gold.png",
-        "sprites/ai_strawberry_narrow_gingham.png",
-        "sprites/ai_grape_wide.png",
-        "sprites/ai_grape_wide_gold.png",
-        "sprites/ai_grape_wide_gingham.png",
-        "sprites/ai_grape_narrow.png",
-        "sprites/ai_grape_narrow_gold.png",
-        "sprites/ai_grape_narrow_gingham.png",
-    ];
-    for (index, path) in paths.iter().enumerate() {
-        let name = path
-            .strip_prefix("sprites/ai_")
-            .unwrap()
-            .strip_suffix(".png")
-            .unwrap();
-        let (_, clip) = icons
-            .clips
-            .iter()
-            .find(|(key, _)| key == name)
-            .expect("the matching icon");
-        assert_eq!(clip.frame_indices, [index as u32]);
-        assert_eq!(clip.frame_indices.len(), 1);
-        let hero = if name.contains("_wide") {
-            Hero::Wide
-        } else {
-            Hero::Narrow
-        };
+    let jars = jars();
+    assert_eq!(icons.clips.len(), jars.len());
+    let mut unions: [Option<(Vec2, Vec2)>; 2] = [None, None];
+    for (look, hero) in &jars {
+        let (_, icon) = icons.clips.iter().find(|(key, _)| key == look).expect("the matching icon");
+        assert_eq!(icon.frame_indices.len(), 1);
+
         let reference = hero.spec().sheet;
-        let variant = SheetSpec { path, ..*reference };
-        assert_eq!(
-            measured(&variant, &[IDLE, WALK, FIRE]),
-            reference.bounds,
-            "{name}"
-        );
+        let jar = jar_sheet(look, *hero);
+        let (low, high) = measured(&jar, &[IDLE, WALK, FIRE]);
+        let union = &mut unions[usize::from(*hero == Hero::Narrow)];
+        *union = Some(union.map_or((low, high), |(min, max)| (min.min(low), max.max(high))));
+
         let original = sidecar(reference).sheet;
-        let candidate = sidecar(&variant).sheet;
-        assert_eq!(candidate.grid, original.grid);
-        assert_eq!(candidate.clips, original.clips);
-        let image = pixels(&variant);
+        let candidate = sidecar(&jar).sheet;
+        assert_eq!(candidate.grid, original.grid, "{look}");
+        assert_eq!(candidate.clips, original.clips, "{look}");
+
+        // A shot leaves as its clip opens, from the tip of the jelly in the air there.
+        let image = pixels(&jar);
         let muzzle = hero.spec().muzzle_in_cell;
-        for frame in frames(&variant, &[FIRE]) {
-            let top = frame_box(&image, &variant, frame).unwrap().0.y;
-            assert_eq!(top, muzzle.y, "{name}");
-            assert_ne!(
-                image.get_pixel(
-                    frame % 4 * 64 + muzzle.x as u32,
-                    frame / 4 * 64 + top as u32
-                )[3],
-                0
-            );
-        }
-        if hero == Hero::Wide {
-            let sample = |frame: u32, column: u32, row: u32| {
-                image.get_pixel(frame % 4 * 64 + column, frame / 4 * 64 + row)
-            };
-            let rapid = frames(&variant, &[RAPID])[0];
-            let single = frames(&variant, &[FIRE])[0];
-            let spread = frames(&variant, &[SPREAD])[0];
-            for (tip, _) in FAN {
-                let row = (0..64).find(|row| sample(spread, tip.x as u32, *row)[3] != 0);
-                assert_eq!(row, Some(tip.y as u32), "{name}");
-            }
-            for column in 0..64 {
-                for row in 0..64 {
-                    assert_eq!(
-                        sample(rapid, column, row),
-                        sample(single, column, row),
-                        "{name}"
-                    );
-                }
-            }
+        let opening = frames(&jar, &[FIRE])[0];
+        assert_eq!(top_of_column(&image, &jar, opening, muzzle.x as u32), Some(muzzle.y as u32), "{look}");
+        let rapid = frames(&jar, &[RAPID])[0];
+        assert_eq!(top_of_column(&image, &jar, rapid, muzzle.x as u32), Some(muzzle.y as u32), "{look}");
+        let spread = frames(&jar, &[SPREAD])[0];
+        for (tip, _) in hero.spec().fan {
+            assert_eq!(top_of_column(&image, &jar, spread, tip.x as u32), Some(tip.y as u32), "{look} at column {}", tip.x);
         }
     }
-    for (original, path) in [
-        (JET, "sprites/ai_grape_jet_16x16.png"),
-        (DROP, "sprites/ai_grape_drop_16x16.png"),
-    ] {
-        let grape = SheetSpec { path, ..original };
-        assert_eq!(measured(&grape, &[FLY]), original.bounds);
-        assert_eq!(sidecar(&grape).sheet.clips, sidecar(&original).sheet.clips);
+    for (union, spec) in unions.into_iter().zip([&WIDE, &NARROW]) {
+        let (low, high) = union.expect("a jar of each role");
+        let (top_left, bottom_right) = spec.bounds;
+        assert_eq!((low.y, high), (top_left.y, bottom_right), "{}", spec.path);
+        assert!((0.0..=1.0).contains(&(low.x - top_left.x)), "{}'s left side", spec.path);
+    }
+}
+
+#[test]
+fn every_spreads_jet_has_the_strawberry_ones_box_and_timing() {
+    for spread in ["grape", "choco_nut", "peanut_butter"] {
+        let path: &'static str = Box::leak(format!("sprites/ai_{spread}_jet_16x16.png").into_boxed_str());
+        let jet = SheetSpec { path, ..JET };
+        assert_eq!(measured(&jet, &[FLY]), JET.bounds, "{path}");
+        assert_eq!(sidecar(&jet).sheet.clips, sidecar(&JET).sheet.clips, "{path}");
     }
 }

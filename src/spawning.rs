@@ -23,9 +23,6 @@ pub(crate) fn art_components(sheet: &SpriteSheet, spec: &SheetSpec, depth: f32) 
 /// and Stay Pufft alternates `march` and `attack`.
 pub(crate) fn toasted_machine(kind: Toasted) -> ClipStateMachine {
     let mut states = vec![(MARCH.to_string(), ClipState::staying(MARCH))];
-    if kind.has_frozen_clip() {
-        states.push((FROZEN.to_string(), ClipState::staying(FROZEN)));
-    }
     if kind.has_hurt_clip() {
         states.push((HURT.to_string(), ClipState::new(HURT, OnFinished::Next(MARCH.to_string()))));
     }
@@ -41,13 +38,12 @@ pub(crate) fn toasted_machine(kind: Toasted) -> ClipStateMachine {
 /// A cannon stands `idle`, `walk`s while moving, and plays `fire` out on each shot
 /// before it rests again. `hurt` is never the cannon's: a lost life plays it as a
 /// detached one-shot.
-pub(crate) fn hero_machine(hero: Hero) -> ClipStateMachine {
+pub(crate) fn hero_machine() -> ClipStateMachine {
     let mut states = vec![
         (IDLE.to_string(), ClipState::staying(IDLE)),
         (WALK.to_string(), ClipState::staying(WALK)),
     ];
-    let firing = if hero == Hero::Wide { &[FIRE, RAPID, SPREAD][..] } else { &[FIRE][..] };
-    for &clip in firing {
+    for clip in [FIRE, RAPID, SPREAD] {
         states.push((clip.to_string(), ClipState::new(clip, OnFinished::Next(IDLE.to_string()))));
     }
     ClipStateMachine::new(IDLE, states)
@@ -79,6 +75,24 @@ pub(crate) fn spawn_effect(world: &mut World, effect: &Effect, hold: bool) -> En
         .id();
     face(world, entity, effect.spec, effect.facing);
     entity
+}
+
+/// Spawn a saved toast or a sandwich: it plays `change` once, then dances `dance`. Sprite-only, no
+/// collider, and in its own colours, because the chaos shade goes with the haunting.
+pub(crate) fn spawn_saved(world: &mut World, name: &str, art: (&SheetSpec, &SpriteSheet), (change, dance): (String, String)) -> EntityId {
+    let (spec, sheet) = art;
+    let (sprite, animation) = art_components(sheet, spec, SAVED_DEPTH);
+    let machine = ClipStateMachine::new(&change, vec![
+        (change.clone(), ClipState::new(&change, OnFinished::Next(dance.clone()))),
+        (dance.clone(), ClipState::staying(&dance)),
+    ]);
+    world.spawn()
+        .with(Name::new(name))
+        .with(Transform2D::from_parts(Vec2::ZERO, 0.0, spec.scale()))
+        .with(sprite)
+        .with(animation)
+        .with(machine)
+        .id()
 }
 
 /// Turn `entity`'s art to `facing`: a negative x-scale mirrors the cell, and the
@@ -256,27 +270,57 @@ pub(crate) fn block_tex_region(sheet: &SpriteSheet, state: BunkerState, row: usi
 /// draws too little never spawns.
 pub(crate) fn spawn_bunkers(world: &mut World, sheet: &SpriteSheet) -> Vec<BunkerBlock> {
     let mut blocks = Vec::new();
-    let block_scale = Vec2::splat(BUNKER_BLOCK_PX / RENDER_UNIT);
     for bunker in 0..BUNKER_COUNT {
         for row in 0..BUNKER_BLOCK_ROWS {
             for column in 0..BUNKER_BLOCK_COLUMNS {
                 if !block_stands(BunkerState::Intact, row, column) {
                     continue;
                 }
-                let [x, y, width, height] = block_tex_region(sheet, BunkerState::Intact, row, column);
-                let entity = world.spawn()
-                    .with(Name::new(format!("Bunker {bunker} r{row} c{column}")))
-                    .with(Transform2D::from_parts(bunker_block_position(bunker, row, column), 0.0, block_scale))
-                    .with(sheet.sprite().with_tex_region(x, y, width, height).with_depth(BUNKER_DEPTH))
-                    .with(RigidBody::new_static())
-                    .with(Collider::box_collider(BUNKER_BLOCK_PX, BUNKER_BLOCK_PX).as_sensor())
-                    .id();
-                blocks.push(BunkerBlock { entity, bunker, row, column });
+                blocks.push(spawn_block(world, sheet, BunkerState::Intact, bunker, row, column));
             }
         }
     }
     blocks
 }
+
+/// Spawn one block of `bunker`, drawing its slice of `state`.
+pub(crate) fn spawn_block(world: &mut World, sheet: &SpriteSheet, state: BunkerState, bunker: usize, row: usize, column: usize) -> BunkerBlock {
+    let [x, y, width, height] = block_tex_region(sheet, state, row, column);
+    let entity = world.spawn()
+        .with(Name::new(format!("Bunker {bunker} r{row} c{column}")))
+        .with(Transform2D::from_parts(bunker_block_position(bunker, row, column), 0.0, Vec2::splat(BUNKER_BLOCK_PX / RENDER_UNIT)))
+        .with(sheet.sprite().with_tex_region(x, y, width, height).with_depth(BUNKER_DEPTH))
+        .with(RigidBody::new_static())
+        .with(Collider::box_collider(BUNKER_BLOCK_PX, BUNKER_BLOCK_PX).as_sensor())
+        .id();
+    BunkerBlock { entity, bunker, row, column }
+}
+
+/// Spawn a butter pal at cell centre `x`, walking. Sprite-only: nothing touches him. `work` is the
+/// clip of his trade, and he idles when a play-once one ends.
+pub(crate) fn spawn_pal(world: &mut World, name: &str, art: (&SheetSpec, &SpriteSheet), depth: f32, work: &str, x: f32) -> EntityId {
+    let (spec, sheet) = art;
+    let (sprite, animation) = art_components(sheet, spec, depth);
+    let machine = ClipStateMachine::new(WALK, vec![
+        (IDLE.to_string(), ClipState::staying(IDLE)),
+        (WALK.to_string(), ClipState::staying(WALK)),
+        (CHEER.to_string(), ClipState::staying(CHEER)),
+        (work.to_string(), ClipState::new(work, OnFinished::Next(IDLE.to_string()))),
+    ]);
+    world.spawn()
+        .with(Name::new(name))
+        .with(Transform2D::from_parts(spec.position_for_cell(Vec2::new(x, PALS_CELL_Y)), 0.0, spec.scale()))
+        .with(sprite)
+        .with(animation)
+        .with(machine)
+        .id()
+}
+
+/// The poses of a special's clip that a jar plays, over its full time. The moving projectiles own
+/// the flight, so no pose shows jelly that has left him: in `fire_machine_gun` the third and
+/// seventh float a drop over a lid, and in `fire_shotgun` the first six hold the five drops.
+pub(crate) const RAPID_POSES: [usize; 8] = [0, 1, 1, 3, 4, 5, 5, 7];
+pub(crate) const SPREAD_POSES: [usize; 13] = [6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12];
 
 /// The idle and walk envelope stays fixed as the hero turns and shoots.
 /// Detached jets outside it must never make Wide easier to hit.
@@ -284,29 +328,23 @@ pub(crate) fn spawn_cannon(world: &mut World, sheet: &SpriteSheet, hero: Hero, x
     let spec = hero.spec();
     let size = hero.half_envelope() * 2.0;
     let (sprite, mut animation) = art_components(sheet, spec.sheet, spec.depth);
-    // Each accepted shot owns one cycle. A jam, release or full cap must stop the loop.
+    // Each accepted shot owns one cycle. A clog, release or full cap must stop the loop.
     for (name, clip) in &mut animation.clips {
-        // The moving projectiles own the flight. Stretch the regrowth poses over
-        // the full cycle so turning never mirrors a second set of airborne jets.
-        let first_recovery = match name.as_str() {
-            RAPID => 3,
-            SPREAD => 5,
+        let poses = match name.as_str() {
+            RAPID => &RAPID_POSES[..],
+            SPREAD => &SPREAD_POSES[..],
             _ => continue,
         };
         clip.looping = false;
-        let frames = &mut clip.frame_indices;
-        if frames.len() > first_recovery {
-            let count = frames.len();
-            let recovery = &frames[first_recovery..];
-            *frames = (0..count).map(|step| recovery[step * recovery.len() / count]).collect();
-        }
+        let frames = &clip.frame_indices;
+        clip.frame_indices = poses.iter().filter_map(|&pose| frames.get(pose).copied()).collect();
     }
     world.spawn()
         .with(Name::new(spec.name))
         .with(Transform2D::from_parts(Vec2::new(x, cannon_y(hero)), 0.0, spec.sheet.scale()))
         .with(sprite)
         .with(animation)
-        .with(hero_machine(hero))
+        .with(hero_machine())
         .with(RigidBody::new_kinematic().with_rotation_locked(true))
         .with(Collider::box_collider(size.x, size.y).with_friction(0.0))
         .id()
@@ -349,7 +387,7 @@ pub(crate) fn spawn_shot(world: &mut World, physics: &mut PhysicsSystem, recipe:
 pub(crate) fn flyer_art(kind: FlyerKind) -> (&'static SheetSpec, f32, &'static str, &'static str) {
     match kind {
         FlyerKind::Saucer => (&SAUCER, SAUCER_DEPTH, FLY, "Maxwell's Saucer"),
-        FlyerKind::Jammer => (&JAMMER, JAMMER_DEPTH, MARCH, "Jammer"),
+        FlyerKind::AlaMoan => (&ALA_MOAN, ALA_MOAN_DEPTH, MARCH, "The Ala-Moan"),
     }
 }
 
@@ -358,13 +396,20 @@ pub(crate) fn flyer_art(kind: FlyerKind) -> (&'static SheetSpec, f32, &'static s
 pub(crate) fn spawn_flyer(world: &mut World, sheet: &SpriteSheet, kind: FlyerKind, x: f32) -> EntityId {
     let (spec, depth, clip, name) = flyer_art(kind);
     let size = spec.bounds.1 - spec.bounds.0;
-    let (sprite, animation) = art_components(sheet, spec, depth);
+    let (sprite, mut animation) = art_components(sheet, spec, depth);
+    // The Ala-Moan's `attack` loops in the sheet; here it is one shake for each lot of crumbs.
+    for (_, clip) in animation.clips.iter_mut().filter(|(name, _)| name == ATTACK) {
+        clip.looping = false;
+    }
     world.spawn()
         .with(Name::new(name))
         .with(Transform2D::from_parts(spec.position_for_cell(Vec2::new(x, FLYBY_CELL_Y)), 0.0, spec.scale()))
         .with(sprite)
         .with(animation)
-        .with(ClipStateMachine::single(clip))
+        .with(ClipStateMachine::new(clip, vec![
+            (clip.to_string(), ClipState::staying(clip)),
+            (ATTACK.to_string(), ClipState::new(ATTACK, OnFinished::Next(clip.to_string()))),
+        ]))
         .with(RigidBody::new_kinematic().with_rotation_locked(true))
         .with(Collider::box_collider(size.x, size.y).with_friction(0.0))
         .id()

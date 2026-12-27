@@ -70,15 +70,15 @@ fn the_fleet_reaches_the_bunkers_after_eight_descents_and_lands_after_thirteen()
 
 #[test]
 fn the_landing_reads_body_edges_against_the_top_of_wides_envelope() {
-    assert_eq!(INVASION_Y, -235.0);
+    assert_eq!(INVASION_Y, -236.0);
     assert_eq!(INVASION_Y, GROUND_Y + 2.0 * Hero::Wide.half_envelope().y, "the taller cannon's top");
     assert!(fleet_has_landed(&[INVASION_Y]));
     assert!(!fleet_has_landed(&[INVASION_Y + 0.5, 100.0]));
     assert!(!fleet_has_landed(&[]), "an empty fleet never lands");
     // The line lies above every cannon, so no separate cannon-contact rule is needed:
-    // Narrow alone is landed on 6 px above his head.
+    // Narrow alone is landed on 7 px above his head.
     let narrow_top = GROUND_Y + 2.0 * Hero::Narrow.half_envelope().y;
-    assert_eq!(INVASION_Y - narrow_top, 6.0);
+    assert_eq!(INVASION_Y - narrow_top, 7.0);
 }
 
 // --- the roster ---
@@ -122,15 +122,10 @@ fn rects_overlap_detects_touch_and_separation() {
 
 #[test]
 fn player_fire_caps_per_chaos_mode() {
-    assert_eq!(player_fire_caps(ChaosMode::Normal, Hero::Wide), (1, MAX_PLAYER_SHOTS));
-    assert_eq!(player_fire_caps(ChaosMode::Insane, Hero::Wide), (1, INSANE_MAX_PLAYER_SHOTS));
-    assert_eq!(player_fire_caps(ChaosMode::Ridiculous, Hero::Wide), (5, 5));
-    assert_eq!(player_fire_caps(ChaosMode::Insiculous, Hero::Wide), (5, 15));
-    assert_eq!(player_fire_caps(ChaosMode::Insiculous, Hero::Narrow), (2, 6));
-    for mode in ChaosMode::ALL {
-        let (shots, max_live) = player_fire_caps(mode, Hero::Narrow);
-        assert!(shots <= max_live, "{mode:?} volley larger than its cap");
-    }
+    assert_eq!(player_fire_caps(ChaosMode::Normal), (1, MAX_PLAYER_SHOTS));
+    assert_eq!(player_fire_caps(ChaosMode::Insane), (1, INSANE_MAX_PLAYER_SHOTS));
+    assert_eq!(player_fire_caps(ChaosMode::Ridiculous), (5, 5));
+    assert_eq!(player_fire_caps(ChaosMode::Insiculous), (5, 15));
 }
 
 /// Insane owns march speed, Ridiculous fire rate, Insiculous both, Normal neither.
@@ -148,15 +143,14 @@ fn fleet_buffs_split_across_chaos_modes() {
 
 #[test]
 fn a_players_shot_collides_as_its_two_pixel_centre_line_over_the_drawn_height() {
-    assert_eq!(player_shot_half_collider(Hero::Wide), Vec2::new(1.0, 6.0), "the jet is 12 tall");
-    assert_eq!(player_shot_half_collider(Hero::Narrow), Vec2::new(1.0, 3.5), "the drop is 7 tall");
+    assert_eq!(player_shot_half_collider(), Vec2::new(1.0, 6.0), "the jet is 12 tall");
 }
 
 #[test]
-fn the_hole_is_columns_27_to_35_of_the_bagels_cell() {
+fn the_hole_is_columns_28_to_35_of_the_bagels_cell() {
     let cell_left = 100.0;
-    assert!(!passes_through_hole(cell_left + 26.9, cell_left));
-    assert!(passes_through_hole(cell_left + 27.0, cell_left));
+    assert!(!passes_through_hole(cell_left + 27.9, cell_left));
+    assert!(passes_through_hole(cell_left + 28.0, cell_left));
     assert!(passes_through_hole(cell_left + 35.9, cell_left));
     assert!(!passes_through_hole(cell_left + 36.0, cell_left));
 }
@@ -181,7 +175,7 @@ fn coop_ends_only_when_every_cannon_is_out_and_caps_are_per_cannon() {
     assert!(!coop_defeated(&[3]) && coop_defeated(&[0]));
     assert!(!coop_defeated(&[0, 2]) && coop_defeated(&[0, 0]));
     assert!(!coop_defeated(&[]), "no roster is not a defeat");
-    let (shots, max_live) = player_fire_caps(ChaosMode::Ridiculous, Hero::Wide);
+    let (shots, max_live) = player_fire_caps(ChaosMode::Ridiculous);
     assert!(!volley_fits(max_live, shots, max_live));
     assert!(volley_fits(0, shots, max_live), "the other cannon fires independently");
 }
@@ -257,15 +251,15 @@ fn a_melt_never_counts_as_damage() {
 // --- the flyby lane ---
 
 #[test]
-fn the_flyby_sends_jammer_one_roll_in_four_and_the_saucer_otherwise() {
+fn the_flyby_sends_the_ala_moan_one_roll_in_four_and_the_saucer_otherwise() {
     let kinds: Vec<FlyerKind> = (0..8).map(flyer_kind_for).collect();
-    assert_eq!(kinds.iter().filter(|&&kind| kind == FlyerKind::Jammer).count(), 2);
+    assert_eq!(kinds.iter().filter(|&&kind| kind == FlyerKind::AlaMoan).count(), 2);
     assert_eq!(kinds.iter().filter(|&&kind| kind == FlyerKind::Saucer).count(), 6);
 }
 
 #[test]
 fn a_flyer_enters_off_screen_and_leaves_only_past_the_far_edge() {
-    for kind in [FlyerKind::Saucer, FlyerKind::Jammer] {
+    for kind in [FlyerKind::Saucer, FlyerKind::AlaMoan] {
         let (left, rightward) = flyer_entry(0, kind);
         let (right, leftward) = flyer_entry(1, kind);
         assert!(left < -WIN_W / 2.0 && rightward == 1.0);
@@ -277,11 +271,11 @@ fn a_flyer_enters_off_screen_and_leaves_only_past_the_far_edge() {
 }
 
 #[test]
-fn a_glob_that_misses_falls_past_the_cull_line_before_its_lifetime_ends() {
-    let jammer_bottom = JAMMER.position_for_cell(Vec2::new(0.0, FLYBY_CELL_Y)).y - half_size(&JAMMER).y;
+fn dry_crumbs_that_miss_fall_past_the_cull_line_before_its_lifetime_ends() {
+    let ala_moan_bottom = ALA_MOAN.position_for_cell(Vec2::new(0.0, FLYBY_CELL_Y)).y - half_size(&ALA_MOAN).y;
     let cull_line = -(WIN_H / 2.0 + SHOT_CULL_PAD);
-    let seconds_to_cull = (jammer_bottom - cull_line) / JAM_GLOB_SPEED;
-    assert!(seconds_to_cull < SHOT_LIFETIME, "a glob needs {seconds_to_cull} s, its lifetime is {SHOT_LIFETIME} s");
+    let seconds_to_cull = (ala_moan_bottom - cull_line) / DRY_CRUMB_SPEED;
+    assert!(seconds_to_cull < SHOT_LIFETIME, "dry crumbs need {seconds_to_cull} s, their lifetime is {SHOT_LIFETIME} s");
 }
 
 #[test]
@@ -342,7 +336,7 @@ fn a_players_shot_reaches_a_toasted_the_flyer_and_a_bunker_block() {
 #[test]
 fn a_crumb_and_a_glob_reach_a_cannon() {
     let sheets = Sheets::default();
-    for kind in [EnemyShotKind::Crumb, EnemyShotKind::JamGlob] {
+    for kind in [EnemyShotKind::Crumb, EnemyShotKind::DryCrumb] {
         let mut game = SpaceInvadersGame::default();
         let mut world = World::new();
         let cannon = spawn_cannon(&mut world, &sheets.wide, Hero::Wide, 0.0);

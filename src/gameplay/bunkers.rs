@@ -1,4 +1,4 @@
-//! The butter bunkers: every destruction — a shot, a crumb, a glob or the chomping
+//! The butter bunkers: every destruction — a shot, a crumb or the chomping
 //! fleet — goes through one `damage_bunker`. A bunker's state comes from how many of
 //! its blocks were destroyed; when the state changes, every block whose slice of the
 //! new state draws too little melts away without adding damage, so the state never
@@ -7,17 +7,11 @@
 use engine_core::prelude::*;
 
 use crate::art::*;
-use crate::spawning::{block_stands, block_tex_region, spawn_effect, Effect};
+use crate::constants::{BUNKER_BLOCK_COLUMNS, BUNKER_BLOCK_ROWS};
+use crate::spawning::{block_stands, block_tex_region, spawn_block, spawn_effect, Effect};
 use crate::types::*;
 
 use super::entity_position;
-
-/// What a chip throws: butter for a shot, a crumb or a chomp; jam for a glob.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Chip {
-    Butter,
-    Jam,
-}
 
 /// A bunker after one more of its blocks is destroyed.
 pub(crate) fn lose_block(bunker: Bunker) -> Bunker {
@@ -25,20 +19,40 @@ pub(crate) fn lose_block(bunker: Bunker) -> Bunker {
     Bunker { damage, state: BunkerState::for_damage(damage) }
 }
 
+/// A bunker with its last state of damage made good.
+pub(crate) fn mend(bunker: Bunker) -> Bunker {
+    let state = bunker.state.before();
+    Bunker { damage: state.least_damage(), state }
+}
+
 impl SpaceInvadersGame {
+    /// Give `bunker` back one state: every block that state draws stands again, a block shot out
+    /// of it included.
+    pub(crate) fn patch_bunker(&mut self, world: &mut World, bunker: usize) {
+        let mended = mend(self.bunkers[bunker]);
+        self.bunkers[bunker] = mended;
+        for row in 0..BUNKER_BLOCK_ROWS {
+            for column in 0..BUNKER_BLOCK_COLUMNS {
+                let standing = self.bunker_blocks.iter()
+                    .any(|block| (block.bunker, block.row, block.column) == (bunker, row, column));
+                if !standing && block_stands(mended.state, row, column) {
+                    self.bunker_blocks.push(spawn_block(world, &self.sheets.butter_bunker, mended.state, bunker, row, column));
+                }
+            }
+        }
+        self.redraw_bunker(world, bunker);
+    }
+
     /// Destroy `block`, splash it, and count it against its bunker. A block already gone
     /// this frame — two things struck it at once — counts once.
-    pub(crate) fn damage_bunker(&mut self, ctx: &mut GameContext, block: BunkerBlock, chip: Chip) {
+    pub(crate) fn damage_bunker(&mut self, ctx: &mut GameContext, block: BunkerBlock) {
         if !self.bunker_blocks.contains(&block) {
             return;
         }
         if let Some(position) = entity_position(ctx.world, block.entity) {
-            let (spec, sheet, depth) = match chip {
-                Chip::Butter => (&BUTTER_SPLASH, &self.sheets.butter_splash, BUTTER_SPLASH_DEPTH),
-                Chip::Jam => (&JAM_SPLATTER, &self.sheets.jam_splatter, JAM_SPLATTER_DEPTH),
-            };
             let splash = spawn_effect(ctx.world, &Effect {
-                name: "Splash", spec, sheet, depth, clip: SPLAT, position, facing: Facing::Right,
+                name: "Splash", spec: &BUTTER_SPLASH, sheet: &self.sheets.butter_splash,
+                depth: BUTTER_SPLASH_DEPTH, clip: SPLAT, position, facing: Facing::Right,
             }, false);
             self.transient_visuals.push(splash);
         }
@@ -48,6 +62,10 @@ impl SpaceInvadersGame {
         let after = lose_block(before);
         self.bunkers[block.bunker] = after;
         if after.state != before.state {
+            if after.state == BunkerState::Critical && self.melting_bunker.is_none() && !self.invaders.is_empty() {
+                self.melting_bunker = Some(block.bunker);
+                self.call_pals(ctx.world, block.bunker);
+            }
             self.redraw_bunker(ctx.world, block.bunker);
         }
     }
