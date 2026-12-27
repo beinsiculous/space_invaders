@@ -123,7 +123,7 @@ fn a_ridiculous_volley_spreads_from_the_five_drawn_drops() {
 }
 
 #[test]
-fn mirrored_spread_and_narrows_twin_volley_fire_independently() {
+fn both_jars_fan_out_independently_and_mirror_with_their_facing() {
     let mut harness = harness(GameMode::TwoPlayerCoop, ChaosMode::Insiculous);
     step_with(&mut harness, &[press(KeyCode::KeyA), press(KeyCode::Space), press(KeyCode::Enter)], &[]);
     let game = harness.game();
@@ -131,9 +131,9 @@ fn mirrored_spread_and_narrows_twin_volley_fire_independently() {
     let narrow = &game.players[1];
     assert_eq!(wide.shots.len(), 5);
     assert_eq!(position_of(&harness, wide.shots[0]).x, wide.x + 5.5);
-    assert_eq!(narrow.shots.len(), 2);
-    assert_eq!(machine_state(&harness, cannon(&harness, 1)), FIRE);
-    assert_eq!(position_of(&harness, narrow.shots[0]).x, game.muzzle(1).x - TWIN_VOLLEY_OFFSET);
+    assert_eq!(narrow.shots.len(), 5);
+    assert_eq!(machine_state(&harness, cannon(&harness, 1)), SPREAD);
+    assert_eq!(position_of(&harness, narrow.shots[0]).x, narrow.x - 14.5);
     let rear = wide.shots[0];
     let start = position_of(&harness, rear);
     step_quietly(&mut harness, 2, &[]);
@@ -382,7 +382,7 @@ fn a_single_bust_saves_the_streak_when_the_rest_of_a_fan_misses() {
     step_with(&mut harness, &[release(KeyCode::Space)], &[]);
     let shot = harness.game().players[0].shots[2];
     let slice = harness.game().invaders[0].entity;
-    aim_shot(&mut harness, 0, shot, Target::Invader(slice), 32.0);
+    aim_shot(&mut harness, shot, Target::Invader(slice), 32.0);
     step_quietly(&mut harness, 70, &[]);
     let player = &harness.game().players[0];
     assert!(player.fans.is_empty());
@@ -412,8 +412,8 @@ fn cannon_roles_preserve_their_travel_limits_and_mirrored_launch_geometry() {
                 let expected: &[(f32, f32)] = match (index, spread) {
                     (0, true) => &[(-5.5,-233.0),(-0.5,-232.0),(5.5,-230.0),(10.5,-232.0),(15.5,-233.0)],
                     (0, false) => &[(6.5,-231.0)],
-                    (_, true) => &[(-2.5 - 10.0 * direction,-248.5),(-2.5 + 10.0 * direction,-248.5)],
-                    (_, false) => &[(-2.5,-248.5)],
+                    (_, true) => &[(-14.5,-243.0),(-9.5,-241.0),(-3.5,-240.0),(1.5,-241.0),(7.5,-243.0)],
+                    (_, false) => &[(-2.5,-246.0)],
                 };
                 assert_eq!(player.shots.len(), expected.len());
                 for (&shot, &(horizontal, vertical)) in player.shots.iter().zip(expected) {

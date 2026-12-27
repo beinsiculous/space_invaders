@@ -90,7 +90,7 @@ fn changing_flavor_keeps_the_live_volley_and_dresses_the_next_one() {
         step_with(&mut game, &[release(key)], &[]);
         game.tap(KeyCode::Escape);
         let mut entities = game.game().players[index].shots.clone();
-        assert_eq!(entities.len(), [5, 2][index]);
+        assert_eq!(entities.len(), 5);
         let actor = cannon(&game, index);
         entities.push(actor);
         let pose = |world: &World, entity| {
@@ -134,7 +134,7 @@ fn changing_flavor_keeps_the_live_volley_and_dresses_the_next_one() {
         step_quietly(&mut game, 65, &[]);
         step_with(&mut game, &[press(key)], &[]);
         let next = &game.game().players[index].shots;
-        assert_eq!(next.len(), [5, 2][index]);
+        assert_eq!(next.len(), 5);
         for &shot in next {
             assert_eq!(pose(game.world(), shot).0, next_flavor);
         }
@@ -358,7 +358,7 @@ fn joining_mid_edit_keeps_the_host_jar_and_its_shot_committed() {
         (
             run.world().get::<Sprite>(wide).unwrap().texture_handle,
             sheets.wide.texture.id,
-            sheets.jet.texture.id,
+            sheets.wide_jet.texture.id,
             run.game()
                 .wardrobe
                 .as_ref()

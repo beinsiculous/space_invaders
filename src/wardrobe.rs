@@ -27,7 +27,7 @@ const POSES: [Choice; 4] = [
 
 #[cfg(target_arch = "wasm32")]
 pub(crate) fn optional_asset(path: &str) -> bool {
-    let required = [crate::art::WIDE, crate::art::NARROW, crate::art::JET, crate::art::DROP];
+    let required = [crate::art::WIDE, crate::art::NARROW, crate::art::JET];
     let required = required.iter().any(|spec| path.starts_with(spec.path.trim_end_matches("png")));
     !required && SPREADS.iter().any(|spread| path.starts_with(&format!("sprites/ai_{}_", spread.id)))
 }
@@ -36,7 +36,7 @@ pub(crate) struct Jar {
     pub(crate) filling: Vec4,
     icons: [String; 2],
     bodies: [SpriteSheet; 2],
-    shots: [SpriteSheet; 2],
+    shot: SpriteSheet,
 }
 
 fn variant(assets: &mut AssetManager, reference: &SpriteSheet, name: &str) -> Option<SpriteSheet> {
@@ -83,13 +83,10 @@ pub(crate) fn load(ctx: &mut GameContext, sheets: &Sheets) -> Wardrobe<Jar> {
             "peanut_butter" => crate::art::PEANUT_BUTTER,
             _ => crate::art::STRAWBERRY,
         };
-        let shots = if strawberry {
-            [sheets.jet.clone(), sheets.drop.clone()]
+        let shot = if strawberry {
+            sheets.wide_jet.clone()
         } else {
-            [
-                variant(ctx.assets, &sheets.jet, &format!("{}_jet_16x16", look.base))?,
-                variant(ctx.assets, &sheets.drop, &format!("{}_drop_16x16", look.base))?,
-            ]
+            variant(ctx.assets, &sheets.wide_jet, &format!("{}_jet_16x16", look.base))?
         };
         let suffix = look
             .accessory
@@ -107,7 +104,7 @@ pub(crate) fn load(ctx: &mut GameContext, sheets: &Sheets) -> Wardrobe<Jar> {
         };
         Some(Jar {
             filling,
-            shots,
+            shot,
             icons,
             bodies,
         })
@@ -140,14 +137,13 @@ impl SpaceInvadersGame {
         for (index, player) in self.players.iter().enumerate() {
             let jar = wardrobe.equipped(index);
             let body = &jar.bodies[index];
-            let shot = &jar.shots[index];
             let (current, projectile) = if index == 0 {
-                (&mut self.sheets.wide, &mut self.sheets.jet)
+                (&mut self.sheets.wide, &mut self.sheets.wide_jet)
             } else {
-                (&mut self.sheets.narrow, &mut self.sheets.drop)
+                (&mut self.sheets.narrow, &mut self.sheets.narrow_jet)
             };
             current.clone_from(body);
-            projectile.clone_from(shot);
+            projectile.clone_from(&jar.shot);
             for entity in [player.entity, player.hurt_entity].into_iter().flatten() {
                 if let Some(sprite) = ctx.world.get_mut::<Sprite>(entity) {
                     wear(sprite, body);

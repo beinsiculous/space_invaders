@@ -38,13 +38,12 @@ pub(crate) fn toasted_machine(kind: Toasted) -> ClipStateMachine {
 /// A cannon stands `idle`, `walk`s while moving, and plays `fire` out on each shot
 /// before it rests again. `hurt` is never the cannon's: a lost life plays it as a
 /// detached one-shot.
-pub(crate) fn hero_machine(hero: Hero) -> ClipStateMachine {
+pub(crate) fn hero_machine() -> ClipStateMachine {
     let mut states = vec![
         (IDLE.to_string(), ClipState::staying(IDLE)),
         (WALK.to_string(), ClipState::staying(WALK)),
     ];
-    let firing = if hero == Hero::Wide { &[FIRE, RAPID, SPREAD][..] } else { &[FIRE][..] };
-    for &clip in firing {
+    for clip in [FIRE, RAPID, SPREAD] {
         states.push((clip.to_string(), ClipState::new(clip, OnFinished::Next(IDLE.to_string()))));
     }
     ClipStateMachine::new(IDLE, states)
@@ -275,7 +274,7 @@ pub(crate) fn spawn_bunkers(world: &mut World, sheet: &SpriteSheet) -> Vec<Bunke
     blocks
 }
 
-/// The poses of a special's clip that Wide plays, over its full time. The moving projectiles own
+/// The poses of a special's clip that a jar plays, over its full time. The moving projectiles own
 /// the flight, so no pose shows jelly that has left him: in `fire_machine_gun` the third and
 /// seventh float a drop over a lid, and in `fire_shotgun` the first six hold the five drops.
 pub(crate) const RAPID_POSES: [usize; 8] = [0, 1, 1, 3, 4, 5, 5, 7];
@@ -303,7 +302,7 @@ pub(crate) fn spawn_cannon(world: &mut World, sheet: &SpriteSheet, hero: Hero, x
         .with(Transform2D::from_parts(Vec2::new(x, cannon_y(hero)), 0.0, spec.sheet.scale()))
         .with(sprite)
         .with(animation)
-        .with(hero_machine(hero))
+        .with(hero_machine())
         .with(RigidBody::new_kinematic().with_rotation_locked(true))
         .with(Collider::box_collider(size.x, size.y).with_friction(0.0))
         .id()

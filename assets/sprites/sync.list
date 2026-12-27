@@ -12,7 +12,7 @@
 # quarantined `ai_` prefix stays on the copies: a paid build's check_no_ai_assets.sh gate must
 # still find them until Jesse's cleanup pass.
 #
-# deion_assets be59b43be4da940ee66cb651a99a9cf8c476fc94
+# deion_assets 20cbb9f62bfe522c90478cf439b5f29182e4b109
 ai/branding/be_insiculous/ai_be_insiculous_320x192.png
 ai/branding/insiculous_2d_cubert/ai_insiculous_2d_cubert_splash_320x192.png
 ai/branding/insiculous_2d_cubert/ai_insiculous_2d_cubert_icon_64x64.png
@@ -27,13 +27,9 @@ ai/sidescroller/jammer/ai_jammer.png
 ai/sidescroller/ships/maxwell_cake_saucer/ai_maxwell_cake_saucer_96x80.png
 ai/sidescroller/props/butter_bunker/ai_butter_bunker_64x48.png
 ai/sidescroller/props/strawberry_jet/ai_strawberry_jet_16x16.png
-ai/sidescroller/props/strawberry_drop/ai_strawberry_drop_16x16.png
 ai/sidescroller/props/grape_jet/ai_grape_jet_16x16.png
-ai/sidescroller/props/grape_drop/ai_grape_drop_16x16.png
 ai/sidescroller/props/choco_nut_jet/ai_choco_nut_jet_16x16.png
-ai/sidescroller/props/choco_nut_drop/ai_choco_nut_drop_16x16.png
 ai/sidescroller/props/peanut_butter_jet/ai_peanut_butter_jet_16x16.png
-ai/sidescroller/props/peanut_butter_drop/ai_peanut_butter_drop_16x16.png
 ai/sidescroller/props/burnt_crumb/ai_burnt_crumb_16x16.png
 ai/sidescroller/props/jam_glob/ai_jam_glob_16x16.png
 ai/sidescroller/props/crouton_burst/ai_crouton_burst_64x64.png

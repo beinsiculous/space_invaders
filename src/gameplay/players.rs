@@ -162,16 +162,16 @@ impl SpaceInvadersGame {
         if !player.is_active() || player.jammed_for > 0.0 || player.fire_cooldown > 0.0 || !self.fire_held(ctx, index) {
             return;
         }
-        let (shots, max_live) = player_fire_caps(self.chaos_mode, player.hero);
+        let (shots, max_live) = player_fire_caps(self.chaos_mode);
         if !volley_fits(player.shots.len(), shots, max_live) {
             return;
         }
         let Some(entity) = player.entity else { return };
 
-        let clip = match (player.hero, self.chaos_mode) {
-            (Hero::Wide, ChaosMode::Insane) => RAPID,
-            (Hero::Wide, ChaosMode::Ridiculous | ChaosMode::Insiculous) => SPREAD,
-            _ => FIRE,
+        let clip = match self.chaos_mode {
+            ChaosMode::Normal => FIRE,
+            ChaosMode::Insane => RAPID,
+            ChaosMode::Ridiculous | ChaosMode::Insiculous => SPREAD,
         };
         // Regrowth is the reload timer. Only the classic clip needs extra recovery.
         if clip_state(ctx.world, entity).as_deref() == Some(clip) {
@@ -180,11 +180,12 @@ impl SpaceInvadersGame {
         let muzzle = self.muzzle(index);
         if clip == SPREAD {
             let facing = player.facing.sign();
-            let origin = player.x + WIDE.sprite_offset().x * facing;
+            let spec = player.hero.spec();
+            let origin = player.x + spec.sheet.sprite_offset().x * facing;
             let first = player.shots.len();
-            let top = muzzle.y + player.hero.spec().muzzle_in_cell.y;
-            for (tip, speed) in FAN {
-                let start = Vec2::new(origin + (tip.x - WIDE.cell.x / 2.0) * facing, top - tip.y);
+            let top = muzzle.y + spec.muzzle_in_cell.y;
+            for (tip, speed) in spec.fan {
+                let start = Vec2::new(origin + (tip.x - spec.sheet.cell.x / 2.0) * facing, top - tip.y);
                 self.launch_shot(ctx.world, index, start, speed * facing);
             }
             let player = &mut self.players[index];
@@ -193,10 +194,6 @@ impl SpaceInvadersGame {
                 butter_hits: 0,
                 hit_target: false,
             });
-        } else if shots == 2 {
-            for offset in [-TWIN_VOLLEY_OFFSET, TWIN_VOLLEY_OFFSET] {
-                self.spawn_player_shot(ctx.world, index, muzzle + Vec2::new(offset, 0.0));
-            }
         } else {
             self.spawn_player_shot(ctx.world, index, muzzle);
         }
@@ -214,15 +211,14 @@ impl SpaceInvadersGame {
 
     fn launch_shot(&mut self, world: &mut World, index: usize, muzzle: Vec2, horizontal_speed: f32) {
         let hero = self.players[index].hero;
-        let spec = hero.spec();
         let recipe = ShotRecipe {
-            name: if hero == Hero::Wide { "Jet" } else { "Drop" },
-            spec: spec.shot,
+            name: "Jet",
+            spec: &JET,
             sheet: self.sheets.hero_shot(hero),
-            depth: spec.shot_depth,
-            half_collider: player_shot_half_collider(hero),
+            depth: JET_DEPTH,
+            half_collider: player_shot_half_collider(),
         };
-        let position = muzzle + Vec2::new(0.0, half_size(spec.shot).y);
+        let position = muzzle + Vec2::new(0.0, half_size(&JET).y);
         let shot = spawn_shot(world, &mut self.physics, &recipe, position, Vec2::new(horizontal_speed, PLAYER_SHOT_SPEED));
         self.players[index].shots.push(shot);
     }

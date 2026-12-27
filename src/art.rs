@@ -8,6 +8,8 @@
 
 use engine_core::prelude::*;
 
+use crate::constants::{Fan, NARROW_FAN, WIDE_FAN};
+
 const TOASTED_CELL: Vec2 = Vec2::new(64.0, 64.0);
 const STAY_PUFFT_CELL: Vec2 = Vec2::new(128.0, 96.0);
 const SAUCER_CELL: Vec2 = Vec2::new(96.0, 80.0);
@@ -50,8 +52,7 @@ pub(crate) const PLAIN_WRAITH: SheetSpec = SheetSpec {
     bounds: (Vec2::new(14.0, 11.0), Vec2::new(49.0, 56.0)),
 };
 /// Toaster pastry ghost: `march` frames' union, 32 x 47. His `jump` stretches 7 px above it: a
-/// box that held the stretch would fill the row's pitch, and a frozen slice would touch the
-/// one above and shatter at once.
+/// box that held the stretch would fill the row's pitch and count shots that pass over him.
 pub(crate) const POPTERGEIST: SheetSpec = SheetSpec {
     path: "sprites/ai_poptergeist_3d.png",
     cell: TOASTED_CELL,
@@ -107,17 +108,11 @@ pub(crate) const NARROW: SheetSpec = SheetSpec {
 
 // --- the shots, each its `fly` frames' union ------------------------------------------
 
-/// Wide's shot: 8 x 12.
+/// Both jars' shot: 8 x 12.
 pub(crate) const JET: SheetSpec = SheetSpec {
     path: "sprites/ai_strawberry_jet_16x16.png",
     cell: SHOT_CELL,
     bounds: (Vec2::new(4.0, 2.0), Vec2::new(12.0, 14.0)),
-};
-/// Narrow's shot: 8 x 7.
-pub(crate) const DROP: SheetSpec = SheetSpec {
-    path: "sprites/ai_strawberry_drop_16x16.png",
-    cell: SHOT_CELL,
-    bounds: (Vec2::new(4.0, 5.0), Vec2::new(12.0, 12.0)),
 };
 /// What the Toasted drop: 9 x 8.
 pub(crate) const BURNT_CRUMB: SheetSpec = SheetSpec {
@@ -219,7 +214,6 @@ pub(crate) const JAMMER_DEPTH: f32 = -0.25;
 pub(crate) const WIDE_DEPTH: f32 = -0.20;
 pub(crate) const NARROW_DEPTH: f32 = -0.15;
 pub(crate) const JET_DEPTH: f32 = -0.10;
-pub(crate) const DROP_DEPTH: f32 = -0.05;
 pub(crate) const BURNT_CRUMB_DEPTH: f32 = 0.0;
 pub(crate) const CROUTON_BURST_DEPTH: f32 = 0.10;
 pub(crate) const ICE_BURST_DEPTH: f32 = 0.15;
@@ -238,9 +232,6 @@ pub(crate) const STRAWBERRY: Vec4 = rgb(0xD33F4C);
 pub(crate) const GRAPE: Vec4 = rgb(0xA66FD4);
 pub(crate) const CHOCO_NUT: Vec4 = rgb(0x7A4A3A);
 pub(crate) const PEANUT_BUTTER: Vec4 = rgb(0xB77818);
-/// What a frozen slice's sprite is multiplied by. Bread has little blue in it, so a tint that
-/// stays under 1 turns it olive.
-pub(crate) const FROZEN_TINT: Vec4 = Vec4::new(0.50, 1.05, 2.2, 1.0);
 /// Ice particles where shots cancel.
 pub(crate) const ICE_WATER_COLOR: Vec4 = rgb(0x29D1EA);
 
@@ -336,26 +327,26 @@ pub(crate) enum Hero {
     Narrow,
 }
 
-/// What one hero is: the sheet and depth, the shot it fires, the point of its cell a
-/// shot leaves from, and its life icon.
+/// What one hero is: the sheet and depth, the points of its cell its
+/// shots leave from, and its life icon.
 pub(crate) struct HeroSpec {
     pub(crate) sheet: &'static SheetSpec,
     pub(crate) depth: f32,
-    pub(crate) shot: &'static SheetSpec,
-    pub(crate) shot_depth: f32,
     /// The tip of the squirting jelly, in cell pixels, Y down, on the first `fire` frame,
     /// which is when a shot leaves.
     pub(crate) muzzle_in_cell: Vec2,
+    /// The five drops of his shotgun.
+    pub(crate) fan: &'static Fan,
     pub(crate) life_icon_clip: &'static str,
     pub(crate) name: &'static str,
 }
 
 const WIDE_SPEC: HeroSpec = HeroSpec {
-    sheet: &WIDE, depth: WIDE_DEPTH, shot: &JET, shot_depth: JET_DEPTH,
+    sheet: &WIDE, depth: WIDE_DEPTH, fan: &WIDE_FAN,
     muzzle_in_cell: Vec2::new(38.5, 2.0), life_icon_clip: LIFE_ICON_WIDE, name: "Wide",
 };
 const NARROW_SPEC: HeroSpec = HeroSpec {
-    sheet: &NARROW, depth: NARROW_DEPTH, shot: &DROP, shot_depth: DROP_DEPTH,
+    sheet: &NARROW, depth: NARROW_DEPTH, fan: &NARROW_FAN,
     muzzle_in_cell: Vec2::new(30.5, 18.0), life_icon_clip: LIFE_ICON_NARROW, name: "Narrow",
 };
 

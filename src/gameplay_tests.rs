@@ -122,15 +122,10 @@ fn rects_overlap_detects_touch_and_separation() {
 
 #[test]
 fn player_fire_caps_per_chaos_mode() {
-    assert_eq!(player_fire_caps(ChaosMode::Normal, Hero::Wide), (1, MAX_PLAYER_SHOTS));
-    assert_eq!(player_fire_caps(ChaosMode::Insane, Hero::Wide), (1, INSANE_MAX_PLAYER_SHOTS));
-    assert_eq!(player_fire_caps(ChaosMode::Ridiculous, Hero::Wide), (5, 5));
-    assert_eq!(player_fire_caps(ChaosMode::Insiculous, Hero::Wide), (5, 15));
-    assert_eq!(player_fire_caps(ChaosMode::Insiculous, Hero::Narrow), (2, 6));
-    for mode in ChaosMode::ALL {
-        let (shots, max_live) = player_fire_caps(mode, Hero::Narrow);
-        assert!(shots <= max_live, "{mode:?} volley larger than its cap");
-    }
+    assert_eq!(player_fire_caps(ChaosMode::Normal), (1, MAX_PLAYER_SHOTS));
+    assert_eq!(player_fire_caps(ChaosMode::Insane), (1, INSANE_MAX_PLAYER_SHOTS));
+    assert_eq!(player_fire_caps(ChaosMode::Ridiculous), (5, 5));
+    assert_eq!(player_fire_caps(ChaosMode::Insiculous), (5, 15));
 }
 
 /// Insane owns march speed, Ridiculous fire rate, Insiculous both, Normal neither.
@@ -148,8 +143,7 @@ fn fleet_buffs_split_across_chaos_modes() {
 
 #[test]
 fn a_players_shot_collides_as_its_two_pixel_centre_line_over_the_drawn_height() {
-    assert_eq!(player_shot_half_collider(Hero::Wide), Vec2::new(1.0, 6.0), "the jet is 12 tall");
-    assert_eq!(player_shot_half_collider(Hero::Narrow), Vec2::new(1.0, 3.5), "the drop is 7 tall");
+    assert_eq!(player_shot_half_collider(), Vec2::new(1.0, 6.0), "the jet is 12 tall");
 }
 
 #[test]
@@ -181,7 +175,7 @@ fn coop_ends_only_when_every_cannon_is_out_and_caps_are_per_cannon() {
     assert!(!coop_defeated(&[3]) && coop_defeated(&[0]));
     assert!(!coop_defeated(&[0, 2]) && coop_defeated(&[0, 0]));
     assert!(!coop_defeated(&[]), "no roster is not a defeat");
-    let (shots, max_live) = player_fire_caps(ChaosMode::Ridiculous, Hero::Wide);
+    let (shots, max_live) = player_fire_caps(ChaosMode::Ridiculous);
     assert!(!volley_fits(max_live, shots, max_live));
     assert!(volley_fits(0, shots, max_live), "the other cannon fires independently");
 }

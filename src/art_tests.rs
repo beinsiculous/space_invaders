@@ -71,9 +71,8 @@ fn every_sheet() -> Vec<(&'static SheetSpec, Vec<&'static str>, Vec<&'static str
         (&SAUCER, vec![FLY], vec![]),
         (&JAMMER, vec![MARCH], vec![]),
         (&WIDE, vec![IDLE, WALK, FIRE, RAPID, SPREAD, HURT], vec![FIRE, SPREAD, HURT]),
-        (&NARROW, vec![IDLE, WALK, FIRE, HURT], vec![FIRE, HURT]),
+        (&NARROW, vec![IDLE, WALK, FIRE, RAPID, SPREAD, HURT], vec![FIRE, SPREAD, HURT]),
         (&JET, vec![FLY], vec![]),
-        (&DROP, vec![FLY], vec![]),
         (&BURNT_CRUMB, vec![FLY], vec![]),
         (&JAM_GLOB, vec![FLY], vec![]),
         (&CROUTON_BURST, vec![BURST_DIE], vec![BURST_DIE]),
@@ -125,7 +124,6 @@ fn every_measured_box_is_the_union_of_the_frames_its_subject_plays() {
         (&SAUCER, &[FLY]),
         (&JAMMER, &[MARCH]),
         (&JET, &[FLY]),
-        (&DROP, &[FLY]),
         (&BURNT_CRUMB, &[FLY]),
         (&JAM_GLOB, &[FLY]),
     ] {
@@ -183,7 +181,7 @@ fn each_sheet_draws_at_one_depth_nested_from_the_counter_up_under_the_particles(
         COUNTERTOP_DEPTH, BUNKER_DEPTH, JAM_GLOB_DEPTH, PLAIN_WRAITH_DEPTH, RYE_I_P_DEPTH,
         BAGELGEIST_DEPTH, SOUR_DOOM_DEPTH, POPTERGEIST_DEPTH, PAIN_PERDU_DEPTH, STAY_PUFFT_DEPTH,
         SAUCER_DEPTH, JAMMER_DEPTH, WIDE_DEPTH, NARROW_DEPTH,
-        JET_DEPTH, DROP_DEPTH, BURNT_CRUMB_DEPTH, CROUTON_BURST_DEPTH, ICE_BURST_DEPTH,
+        JET_DEPTH, BURNT_CRUMB_DEPTH, CROUTON_BURST_DEPTH, ICE_BURST_DEPTH,
         BUTTER_SPLASH_DEPTH, JAM_SPLATTER_DEPTH,
     ];
     assert!(ladder.windows(2).all(|pair| pair[0] < pair[1]), "the ladder rises, one depth per sheet");
@@ -215,20 +213,22 @@ fn jar_sheet(look: &str, hero: Hero) -> SheetSpec {
 
 #[test]
 fn a_special_cycle_shows_no_drops_of_its_own_and_plays_once() {
-    let harness = crate::test_support::harness(crate::types::GameMode::SinglePlayer, ChaosMode::Insane);
-    let entity = harness.game().players[0].entity.expect("Wide");
-    let animation = harness.world().get::<SpriteAnimation>(entity).expect("Wide animation");
+    let harness = crate::test_support::harness(crate::types::GameMode::TwoPlayerCoop, ChaosMode::Insane);
     let played = [(SPREAD, &SPREAD_POSES[..], 0.52), (RAPID, &RAPID_POSES[..], 0.24)];
-    for (name, poses, seconds) in played {
-        let source = frames(&WIDE, &[name]);
-        let (_, clip) = animation.clips.iter().find(|(key, _)| key == name).expect("special clip");
-        assert_eq!(source.len(), poses.len());
-        assert_eq!(clip.frame_indices, poses.iter().map(|&pose| source[pose]).collect::<Vec<_>>());
-        assert!(!clip.looping);
-        assert!((poses.len() as f32 / clip.fps - seconds).abs() < 0.001);
+    for player in &harness.game().players {
+        let entity = player.entity.expect("a jar");
+        let animation = harness.world().get::<SpriteAnimation>(entity).expect("a jar's animation");
+        for (name, poses, seconds) in played {
+            let source = frames(player.hero.spec().sheet, &[name]);
+            let (_, clip) = animation.clips.iter().find(|(key, _)| key == name).expect("special clip");
+            assert_eq!(source.len(), poses.len());
+            assert_eq!(clip.frame_indices, poses.iter().map(|&pose| source[pose]).collect::<Vec<_>>());
+            assert!(!clip.looping);
+            assert!((poses.len() as f32 / clip.fps - seconds).abs() < 0.001);
+        }
     }
-    for (look, _) in jars().iter().filter(|(_, hero)| *hero == Hero::Wide) {
-        let jar = jar_sheet(look, Hero::Wide);
+    for (look, hero) in &jars() {
+        let jar = jar_sheet(look, *hero);
         let image = pixels(&jar);
         let columns = image.width() / 64;
         for (name, poses, _) in played {
@@ -269,13 +269,11 @@ fn every_jar_fits_its_role_and_has_a_matching_life_and_release() {
         let muzzle = hero.spec().muzzle_in_cell;
         let opening = frames(&jar, &[FIRE])[0];
         assert_eq!(top_of_column(&image, &jar, opening, muzzle.x as u32), Some(muzzle.y as u32), "{look}");
-        if *hero == Hero::Wide {
-            let rapid = frames(&jar, &[RAPID])[0];
-            assert_eq!(top_of_column(&image, &jar, rapid, muzzle.x as u32), Some(muzzle.y as u32), "{look}");
-            let spread = frames(&jar, &[SPREAD])[0];
-            for (tip, _) in FAN {
-                assert_eq!(top_of_column(&image, &jar, spread, tip.x as u32), Some(tip.y as u32), "{look} at column {}", tip.x);
-            }
+        let rapid = frames(&jar, &[RAPID])[0];
+        assert_eq!(top_of_column(&image, &jar, rapid, muzzle.x as u32), Some(muzzle.y as u32), "{look}");
+        let spread = frames(&jar, &[SPREAD])[0];
+        for (tip, _) in hero.spec().fan {
+            assert_eq!(top_of_column(&image, &jar, spread, tip.x as u32), Some(tip.y as u32), "{look} at column {}", tip.x);
         }
     }
     for (union, spec) in unions.into_iter().zip([&WIDE, &NARROW]) {
@@ -287,13 +285,11 @@ fn every_jar_fits_its_role_and_has_a_matching_life_and_release() {
 }
 
 #[test]
-fn every_spreads_shots_have_the_strawberry_ones_box_and_timing() {
+fn every_spreads_jet_has_the_strawberry_ones_box_and_timing() {
     for spread in ["grape", "choco_nut", "peanut_butter"] {
-        for (original, kind) in [(JET, "jet"), (DROP, "drop")] {
-            let path: &'static str = Box::leak(format!("sprites/ai_{spread}_{kind}_16x16.png").into_boxed_str());
-            let shot = SheetSpec { path, ..original };
-            assert_eq!(measured(&shot, &[FLY]), original.bounds, "{path}");
-            assert_eq!(sidecar(&shot).sheet.clips, sidecar(&original).sheet.clips, "{path}");
-        }
+        let path: &'static str = Box::leak(format!("sprites/ai_{spread}_jet_16x16.png").into_boxed_str());
+        let jet = SheetSpec { path, ..JET };
+        assert_eq!(measured(&jet, &[FLY]), JET.bounds, "{path}");
+        assert_eq!(sidecar(&jet).sheet.clips, sidecar(&JET).sheet.clips, "{path}");
     }
 }

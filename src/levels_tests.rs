@@ -204,8 +204,8 @@ fn boss_killing_volley_triggers_clear_and_score_submission_exactly_once() {
     let first = spawn_test_shot(&mut harness, 0);
     let second = spawn_test_shot(&mut harness, 0);
     step_quietly(&mut harness, 1, &[]);
-    aim_shot(&mut harness, 0, first, Target::Invader(boss_entity), STAY_PUFFT.cell.x * 0.45);
-    aim_shot(&mut harness, 0, second, Target::Invader(boss_entity), STAY_PUFFT.cell.x * 0.55);
+    aim_shot(&mut harness, first, Target::Invader(boss_entity), STAY_PUFFT.cell.x * 0.45);
+    aim_shot(&mut harness, second, Target::Invader(boss_entity), STAY_PUFFT.cell.x * 0.55);
     step_quietly(&mut harness, 6, &[]);
 
     assert_eq!(harness.game().state, GameState::GameOver { won: true });
@@ -215,7 +215,7 @@ fn boss_killing_volley_triggers_clear_and_score_submission_exactly_once() {
 }
 
 #[test]
-fn boss_encounter_is_isolated_from_formation_pipeline_and_immune_to_p2_freeze() {
+fn boss_encounter_is_isolated_from_formation_pipeline_and_falls_to_either_jar() {
     let mut harness = harness_at_level(
         GameMode::TwoPlayerCoop,
         ChaosMode::Normal,
@@ -242,11 +242,9 @@ fn boss_encounter_is_isolated_from_formation_pipeline_and_immune_to_p2_freeze() 
     assert!(saw_attack_clip, "Stay Pufft transitions into its attack clip");
     assert!(saw_three_crumb_spread, "Stay Pufft fires its three-crumb spread");
 
-    // P2's Narrow jar finishing shot busts Stay Pufft rather than freezing him into a shield.
     harness.game_mut().invaders[0].hits_left = 1;
     shoot_into(&mut harness, 1, Target::Invader(boss_entity), STAY_PUFFT.cell.x / 2.0);
     step_quietly(&mut harness, 6, &[]);
-    assert!(harness.game().shields.is_empty(), "Stay Pufft never becomes an ice shield");
     assert_eq!(harness.game().state, GameState::GameOver { won: true });
 }
 
@@ -368,7 +366,7 @@ fn straight_player_shot_cancels_angled_outer_boss_crumb_between_samples() {
         ChaosMode::Ridiculous,
         LEVEL_STAY_PUFFT,
     );
-    let combined_half_x = player_shot_half_collider(Hero::Wide).x + half_size(&BURNT_CRUMB).x;
+    let combined_half_x = player_shot_half_collider().x + half_size(&BURNT_CRUMB).x;
     let outer_vx = 150.0;
     let player_start = Vec2::new(0.0, -40.0);
     // Placed so neither t=0 nor t=FRAME overlaps statically (at t=FRAME, dx = combined_half_x + 0.8),

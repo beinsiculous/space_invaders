@@ -19,9 +19,9 @@ pub(crate) fn pick_shooter_column(live_columns: &[usize], rand: u32) -> usize {
     live_columns[rand as usize % live_columns.len()]
 }
 
-/// Shot count and live cap. Both heroes get the same number of volleys.
-pub(crate) fn player_fire_caps(mode: ChaosMode, hero: Hero) -> (usize, usize) {
-    let volley = if hero == Hero::Wide { FAN.len() } else { 2 };
+/// Shots per press and the live cap, the same for both jars.
+pub(crate) fn player_fire_caps(mode: ChaosMode) -> (usize, usize) {
+    let volley = WIDE_FAN.len();
     match mode {
         ChaosMode::Normal => (1, MAX_PLAYER_SHOTS),
         ChaosMode::Insane => (1, INSANE_MAX_PLAYER_SHOTS),
@@ -160,7 +160,6 @@ impl SpaceInvadersGame {
 
     /// Cannon `index`'s shot struck the Toasted at `target`. Multi-hit foes absorb
     /// non-fatal hits (Sour-Doom winces through `hurt`, Stay Pufft flashes white).
-    /// A finishing shot scores whether it freezes or busts; Stay Pufft never freezes.
     fn strike_invader(&mut self, ctx: &mut GameContext, index: usize, target: usize, shot: EntityId) -> ShotOutcome {
         if self.invaders[target].hits_left > 1 {
             self.invaders[target].hits_left -= 1;
@@ -182,15 +181,11 @@ impl SpaceInvadersGame {
         }
 
         let invader = self.invaders.remove(target);
-        if self.players[index].hero == Hero::Narrow && invader.kind != Toasted::StayPufft {
-            self.freeze_slice(ctx, index, invader);
-        } else {
-            self.bust_slice(ctx, index, invader);
-        }
+        self.bust_slice(ctx, index, invader);
         ShotOutcome::Kill
     }
 
-    pub(super) fn bust_slice(&mut self, ctx: &mut GameContext, index: usize, invader: Invader) {
+    fn bust_slice(&mut self, ctx: &mut GameContext, index: usize, invader: Invader) {
         let spec = invader.kind.spec();
         self.players[index].score += spec.points;
         if let Some(position) = entity_position(ctx.world, invader.entity) {
@@ -272,7 +267,6 @@ impl SpaceInvadersGame {
         let theme = ChaosTheme::for_mode(self.chaos_mode);
         let mut cancelled: Vec<(usize, EntityId, EntityId)> = Vec::new();
         for index in 0..self.players.len() {
-            let hero = self.players[index].hero;
             for &mine in &self.players[index].shots {
                 let Some(my_position) = entity_position(ctx.world, mine) else { continue };
                 let my_velocity = self.physics.get_body_velocity(mine)
@@ -286,7 +280,7 @@ impl SpaceInvadersGame {
                     let their_velocity = self.physics.get_body_velocity(theirs.entity)
                         .map_or(Vec2::new(0.0, -fallback_speed), |(velocity, _)| velocity);
                     let closing = (my_velocity - their_velocity).abs();
-                    let my_half = player_shot_half_collider(hero) + closing * (ctx.delta_time / 2.0);
+                    let my_half = player_shot_half_collider() + closing * (ctx.delta_time / 2.0);
                     let their_spec = theirs.kind.sheet();
                     cancelled.iter().all(|&(_, _, taken)| taken != theirs.entity)
                         && entity_position(ctx.world, theirs.entity)

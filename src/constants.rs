@@ -9,7 +9,7 @@
 
 use engine_core::prelude::*;
 
-use crate::art::{half_size, Hero, WIDE, BUNKER_CELL};
+use crate::art::{half_size, Hero, BUNKER_CELL, JET, WIDE};
 
 pub(crate) const WIN_W: f32 = 800.0;
 pub(crate) const WIN_H: f32 = 600.0;
@@ -103,17 +103,23 @@ pub(crate) const PLAYER_SPEED: f32 = 420.0;
 pub(crate) const CANNON_SIDE_MARGIN: f32 = 20.0;
 /// Co-op: each cannon starts this far to either side of centre (∓).
 pub(crate) const CANNON_COOP_OFFSET: f32 = 120.0;
-/// Wide's five drops as `fire_shotgun` opens, in cell order, each its top pixel and its
+/// A jar's five drops as `fire_shotgun` opens, in cell order, each its top pixel and its
 /// horizontal speed in pixels per second.
-pub(crate) const FAN: [(Vec2, f32); 5] = [
+pub(crate) type Fan = [(Vec2, f32); 5];
+pub(crate) const WIDE_FAN: Fan = [
     (Vec2::new(26.5, 4.0), -120.0),
     (Vec2::new(31.5, 3.0), -60.0),
     (Vec2::new(37.5, 1.0), 0.0),
     (Vec2::new(42.5, 3.0), 60.0),
     (Vec2::new(47.5, 4.0), 120.0),
 ];
-/// Narrow's twin volley leaves either side of the muzzle.
-pub(crate) const TWIN_VOLLEY_OFFSET: f32 = 10.0;
+pub(crate) const NARROW_FAN: Fan = [
+    (Vec2::new(18.5, 15.0), -120.0),
+    (Vec2::new(23.5, 13.0), -60.0),
+    (Vec2::new(29.5, 12.0), 0.0),
+    (Vec2::new(34.5, 13.0), 60.0),
+    (Vec2::new(40.5, 15.0), 120.0),
+];
 /// A surviving hit hides the cannon for its `hurt` (4 frames at 100 ms), then it
 /// reappears at its spawn.
 pub(crate) const RESPAWN_SECONDS: f32 = 0.4;
@@ -179,8 +185,8 @@ pub(crate) fn cannon_spawn_x(player_count: usize, index: usize) -> f32 {
 }
 
 /// The half size a player's shot collides with: its centre line over the drawn height.
-pub(crate) fn player_shot_half_collider(hero: Hero) -> Vec2 {
-    Vec2::new(PLAYER_SHOT_COLLIDER_WIDTH / 2.0, half_size(hero.spec().shot).y)
+pub(crate) fn player_shot_half_collider() -> Vec2 {
+    Vec2::new(PLAYER_SHOT_COLLIDER_WIDTH / 2.0, half_size(&JET).y)
 }
 
 // --- the startup cards and the window icon ---------------------------------------

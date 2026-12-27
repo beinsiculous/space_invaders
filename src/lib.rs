@@ -122,8 +122,8 @@ impl Game for SpaceInvadersGame {
             (&mut sheets.jammer, &JAMMER),
             (&mut sheets.wide, &WIDE),
             (&mut sheets.narrow, &NARROW),
-            (&mut sheets.jet, &JET),
-            (&mut sheets.drop, &DROP),
+            (&mut sheets.wide_jet, &JET),
+            (&mut sheets.narrow_jet, &JET),
             (&mut sheets.burnt_crumb, &BURNT_CRUMB),
             (&mut sheets.jam_glob, &JAM_GLOB),
             (&mut sheets.crouton_burst, &CROUTON_BURST),
@@ -177,7 +177,6 @@ impl Game for SpaceInvadersGame {
         }
         self.physics.clear();
         self.invaders.clear();
-        self.shields.clear();
         self.flyer = None;
         self.notice = None;
         self.bunkers = [Bunker::FRESH; BUNKER_COUNT];

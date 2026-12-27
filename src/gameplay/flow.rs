@@ -95,10 +95,9 @@ impl SpaceInvadersGame {
             self.players[index].fire_cooldown = 0.0;
         }
         let wave_bodies: Vec<EntityId> = self
-            .shields
+            .invaders
             .drain(..)
-            .map(|shield| shield.entity)
-            .chain(self.invaders.drain(..).map(|invader| invader.entity))
+            .map(|invader| invader.entity)
             .chain(self.bunker_blocks.drain(..).map(|block| block.entity))
             .collect();
         for entity in wave_bodies {
@@ -172,7 +171,6 @@ impl SpaceInvadersGame {
         self.boss = None;
         self.bounce_count = 0;
         let bodies: Vec<EntityId> = self.players.iter_mut().filter_map(|player| player.entity.take())
-            .chain(self.shields.drain(..).map(|shield| shield.entity))
             .chain(self.invaders.drain(..).map(|invader| invader.entity))
             .chain(self.bunker_blocks.drain(..).map(|block| block.entity))
             .collect();

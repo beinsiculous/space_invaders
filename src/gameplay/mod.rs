@@ -10,7 +10,6 @@ mod flow;
 mod flyers;
 mod formation;
 mod players;
-mod shields;
 
 pub(crate) use boss::{boss_max_hp, BossState, STAY_PUFFT_CELL_Y};
 
@@ -104,14 +103,12 @@ impl SpaceInvadersGame {
                 self.update_boss(ctx);
             } else {
                 self.update_flyer(ctx);
-                self.shatter_marchers(ctx);
                 self.update_invader_fire(ctx);
                 self.march_formation(ctx);
             }
             self.resolve_player_shots(ctx, &collisions);
             if !self.is_boss_level() {
                 self.check_flyer_hit(ctx, &collisions);
-                self.block_enemy_shots(ctx, &collisions);
             }
             self.resolve_enemy_shots(ctx, &collisions);
             self.cancel_crossing_shots(ctx);
@@ -161,7 +158,6 @@ impl SpaceInvadersGame {
             GameState::LevelCard { .. } | GameState::Playing | GameState::GameOver { .. }
         );
         let entities: Vec<EntityId> = self.invaders.iter().map(|invader| invader.entity)
-            .chain(self.shields.iter().map(|shield| shield.entity))
             .chain(self.flyer.as_ref().map(|flyer| flyer.entity))
             .chain(self.bunker_blocks.iter().map(|block| block.entity))
             .chain(self.players.iter().flat_map(|player| player.shots.iter().copied()))
