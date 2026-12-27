@@ -52,8 +52,8 @@ fn players_can_try_a_lid_at_the_title_and_equip_it_in_a_paused_match_by_touch() 
         let mut harness = title_harness();
         harness.use_phone(screen);
         harness.steps(3, FRAME);
-        assert!(harness.draws_text("Co-op (P2 on pad or keys)"));
-        tap_row(&mut harness, "Players");
+        assert!(harness.draws_text("Co-op (2nd on pad or keys)"));
+        tap_row(&mut harness, "Profile");
         tap_row(&mut harness, "Gear");
         assert!(harness.draws_text("<  Gear   Gold lid  >"));
         harness.tap_control(GameAction::Menu);
@@ -71,7 +71,7 @@ fn players_can_try_a_lid_at_the_title_and_equip_it_in_a_paused_match_by_touch() 
         let before = harness.game().sheets.wide.texture.id;
         harness.tap_control(GameAction::Menu);
         harness.steps(3, FRAME);
-        tap_row(&mut harness, "Players");
+        tap_row(&mut harness, "Profile");
         tap_row(&mut harness, "Gear");
         assert!(harness.draws_text("<  Gear   Gold lid  >"));
         if !harness.draws_text("Apply") {
@@ -120,7 +120,7 @@ fn the_touch_pad_and_a_guest_can_move_and_fire_their_own_jars() {
     let mut harness = title_harness();
     harness.use_phone(PhoneScreen::Portrait);
     harness.steps(3, FRAME);
-    tap_row(&mut harness, "Co-op (P2 on pad or keys)");
+    tap_row(&mut harness, "Co-op (2nd on pad or keys)");
     harness.tap_control(GameAction::Action1);
     harness.steps(3, FRAME);
     harness.tap_control(GameAction::Action1);

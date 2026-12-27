@@ -98,6 +98,10 @@ impl Game for SpaceInvadersGame {
         achievements::register_all(achievements);
     }
 
+    fn list_wardrobe(&self) -> engine_core::players_menu::WardrobeListing {
+        wardrobe::listing()
+    }
+
     fn init(&mut self, ctx: &mut GameContext) {
         // Resolve against the configured asset base so the same relative
         // path works natively (game dir) and on the web (VFS keys).
@@ -144,7 +148,7 @@ impl Game for SpaceInvadersGame {
         // The countertop stays up under the menus; the cannons, the fleet and the bunkers
         // spawn fresh in `start_game()` once the menus pick a mode. No lattice draws over it:
         // its grout is the grid, and a second one over it read as two.
-        self.wardrobe = Some(wardrobe::load(ctx, &self.sheets));
+        self.wardrobe = Some(wardrobe::load(ctx, &self.sheets, wardrobe::saved_players(ctx)));
         self.countertop = Some(spawn_countertop(ctx.world, &self.sheets.countertop));
         self.music.game.start(ctx);
         log::info!("toast busters: init complete");

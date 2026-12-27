@@ -1,9 +1,9 @@
 //! Jar silhouettes and shot rules belong to seats. Players supply spreads and lids.
 use crate::art::Spread;
-use crate::types::{GameMode, Sheets, SpaceInvadersGame};
+use crate::types::{Sheets, SpaceInvadersGame};
 use engine_core::{
     players::{Roster, Seat},
-    players_menu::{matching_sheet, wear, Base, Choice, Entry, Preview, Wardrobe},
+    players_menu::{matching_sheet, wear, Base, Choice, Entry, ListedLook, Preview, Wardrobe, WardrobeListing},
     prelude::*,
 };
 
@@ -40,9 +40,8 @@ pub(crate) struct Jar {
     shot: SpriteSheet,
 }
 
-fn variant(assets: &mut AssetManager, reference: &SpriteSheet, name: &str) -> Option<SpriteSheet> {
-    let path = format!("sprites/ai_{name}.png");
-    match assets.load_sprite_sheet(&path) {
+fn variant(assets: &mut AssetManager, reference: &SpriteSheet, path: &str) -> Option<SpriteSheet> {
+    match assets.load_sprite_sheet(path) {
         Ok(sheet) if matching_sheet(assets, reference, &sheet) => Some(sheet),
         Ok(_) => {
             log::warn!("Incompatible jar animation in {path}");
@@ -66,12 +65,39 @@ impl Jar {
     }
 }
 
-pub(crate) fn load(ctx: &mut GameContext, sheets: &Sheets) -> Wardrobe<Jar> {
-    let roster = if cfg!(any(test, feature = "editor")) || !ctx.settings.has_game_slot() {
+/// The sheet of one jar: `role` is the wide or the narrow silhouette.
+fn jar_sheet(role: &str, spread: &str, lid: Option<&str>) -> String {
+    match (role, spread == SPREADS[0].id, lid) {
+        ("wide", true, None) => crate::art::WIDE.path.to_owned(),
+        ("narrow", true, None) => crate::art::NARROW.path.to_owned(),
+        (_, _, Some(lid)) => format!("sprites/ai_{spread}_{role}_{lid}_3d.png"),
+        (_, _, None) => format!("sprites/ai_{spread}_{role}_3d.png"),
+    }
+}
+
+/// Every spread and lid, pictured on the first player's jar.
+pub(crate) fn listing() -> WardrobeListing {
+    let looks = SPREADS
+        .iter()
+        .map(|spread| ListedLook {
+            choice: *spread,
+            sheet: jar_sheet("wide", spread.id, None),
+            gear: LIDS.iter().map(|lid| (*lid, jar_sheet("wide", spread.id, Some(lid.id)))).collect(),
+        })
+        .collect();
+    WardrobeListing { looks, clip: POSES[0].id.to_owned() }
+}
+
+/// The players saved on this machine. A test and the editor start with none and keep none.
+pub(crate) fn saved_players(ctx: &GameContext) -> Roster {
+    if cfg!(any(test, feature = "editor")) || !ctx.settings.has_game_slot() {
         Roster::default()
     } else {
         Roster::for_game("toast-busters")
-    };
+    }
+}
+
+pub(crate) fn load(ctx: &mut GameContext, sheets: &Sheets, roster: Roster) -> Wardrobe<Jar> {
     let bases = SPREADS.map(|choice| Base {
         choice,
         gear: LIDS.to_vec(),
@@ -82,7 +108,7 @@ pub(crate) fn load(ctx: &mut GameContext, sheets: &Sheets) -> Wardrobe<Jar> {
         let shot = if strawberry {
             sheets.wide_jet.clone()
         } else {
-            variant(ctx.assets, &sheets.wide_jet, &format!("{}_jet_16x16", look.base))?
+            variant(ctx.assets, &sheets.wide_jet, &format!("sprites/ai_{}_jet_16x16.png", look.base))?
         };
         let suffix = look
             .accessory
@@ -94,8 +120,8 @@ pub(crate) fn load(ctx: &mut GameContext, sheets: &Sheets) -> Wardrobe<Jar> {
             [sheets.wide.clone(), sheets.narrow.clone()]
         } else {
             [
-                variant(ctx.assets, &sheets.wide, &format!("{}_3d", icons[0]))?,
-                variant(ctx.assets, &sheets.narrow, &format!("{}_3d", icons[1]))?,
+                variant(ctx.assets, &sheets.wide, &jar_sheet("wide", &look.base, look.accessory.as_deref()))?,
+                variant(ctx.assets, &sheets.narrow, &jar_sheet("narrow", &look.base, look.accessory.as_deref()))?,
             ]
         };
         Some(Jar {
@@ -106,6 +132,7 @@ pub(crate) fn load(ctx: &mut GameContext, sheets: &Sheets) -> Wardrobe<Jar> {
         })
     })
     .expect("the required strawberry pair and its poses")
+    .with_codes()
 }
 
 impl SpaceInvadersGame {
@@ -115,13 +142,24 @@ impl SpaceInvadersGame {
         }
     }
 
+    /// Start the chosen mode, first asking whoever has no code or color yet.
+    pub(crate) fn start_when_players_are_ready(&mut self, ctx: &mut GameContext) {
+        let humans = self.mode.humans();
+        if self.wardrobe.as_mut().is_none_or(|wardrobe| wardrobe.ready_to_play(ctx, humans)) {
+            self.start_game(ctx);
+        }
+    }
+
     pub(crate) fn update_players(&mut self, ctx: &mut GameContext) -> bool {
         let Some(wardrobe) = self.wardrobe.as_mut() else {
             return false;
         };
-        let update = wardrobe.update(ctx, [true, self.mode == GameMode::TwoPlayerCoop]);
+        let update = wardrobe.update(ctx, self.mode.humans());
         if update.refresh {
             self.refresh_actors(ctx);
+        }
+        if update.begin {
+            self.start_game(ctx);
         }
         update.consumed
     }

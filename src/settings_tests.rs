@@ -298,7 +298,7 @@ fn controller_names_a_local_player_and_returns_to_the_same_title_row() {
     }
     let game = harness.game();
     let wardrobe = game.wardrobe.as_ref().unwrap();
-    assert_eq!(wardrobe.label(0).as_deref(), Some("B (1)"));
+    assert_eq!(wardrobe.label(0).as_deref(), Some("B"));
     assert_eq!(wardrobe.label(1), None);
     assert!(!wardrobe.is_open());
     assert_eq!(game.state, GameState::TitleScreen { selection: row });

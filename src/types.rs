@@ -29,6 +29,11 @@ impl GameMode {
             GameMode::TwoPlayerCoop => 2,
         }
     }
+
+    /// Which seats a person plays.
+    pub(crate) fn humans(self) -> [bool; 2] {
+        [true, self == GameMode::TwoPlayerCoop]
+    }
 }
 
 /// The way a cannon faces: the way it last moved. The heroes are drawn facing right.
@@ -498,7 +503,7 @@ impl Default for SpaceInvadersGame {
             players: vec![PlayerState::fresh(Hero::Wide, 0.0)],
             mode: GameMode::SinglePlayer,
             state: GameState::TitleScreen { selection: 0 },
-            pause: PauseMenu::with_settings(crate::menu::settings_descriptor()).with_players(),
+            pause: PauseMenu::with_settings(crate::menu::settings_descriptor()).with_profile(),
             wardrobe: None,
             settings_menu: SettingsMenu::new(crate::menu::settings_descriptor()),
             chaos_mode: ChaosMode::Normal,
