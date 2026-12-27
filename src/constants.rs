@@ -103,13 +103,14 @@ pub(crate) const PLAYER_SPEED: f32 = 420.0;
 pub(crate) const CANNON_SIDE_MARGIN: f32 = 20.0;
 /// Co-op: each cannon starts this far to either side of centre (∓).
 pub(crate) const CANNON_COOP_OFFSET: f32 = 120.0;
-/// Wide's five crest tips in cell order, paired with horizontal speed in pixels per second.
+/// Wide's five drops as `fire_shotgun` opens, in cell order, each its top pixel and its
+/// horizontal speed in pixels per second.
 pub(crate) const FAN: [(Vec2, f32); 5] = [
-    (Vec2::new(13.5, 14.0), -120.0),
-    (Vec2::new(20.5, 9.0), -60.0),
-    (Vec2::new(29.5, 7.0), 0.0),
-    (Vec2::new(38.5, 1.0), 60.0),
-    (Vec2::new(46.5, 6.0), 120.0),
+    (Vec2::new(26.5, 4.0), -120.0),
+    (Vec2::new(31.5, 3.0), -60.0),
+    (Vec2::new(37.5, 1.0), 0.0),
+    (Vec2::new(42.5, 3.0), 60.0),
+    (Vec2::new(47.5, 4.0), 120.0),
 ];
 /// Narrow's twin volley leaves either side of the muzzle.
 pub(crate) const TWIN_VOLLEY_OFFSET: f32 = 10.0;

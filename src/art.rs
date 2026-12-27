@@ -25,52 +25,54 @@ const fn whole_cell(cell: Vec2) -> (Vec2, Vec2) {
 
 // --- the Toasted, each its `march` frames' union -------------------------------------
 
-/// The top row's tank: 43 x 47.
+/// The top row's tank: 46 x 45.
 pub(crate) const SOUR_DOOM: SheetSpec = SheetSpec {
-    path: "sprites/ai_sour_doom.png",
+    path: "sprites/ai_sour_doom_3d.png",
     cell: TOASTED_CELL,
-    bounds: (Vec2::new(10.0, 9.0), Vec2::new(53.0, 56.0)),
+    bounds: (Vec2::new(9.0, 12.0), Vec2::new(55.0, 57.0)),
 };
-/// The ring with the hole a shot passes through: 41 x 47.
+/// The ring with the hole a shot passes through: 37 x 46.
 pub(crate) const BAGELGEIST: SheetSpec = SheetSpec {
-    path: "sprites/ai_bagelgeist.png",
+    path: "sprites/ai_bagelgeist_3d.png",
     cell: TOASTED_CELL,
-    bounds: (Vec2::new(11.0, 9.0), Vec2::new(52.0, 56.0)),
+    bounds: (Vec2::new(13.0, 11.0), Vec2::new(50.0, 57.0)),
 };
-/// 32 x 49, the tallest Toasted.
+/// 33 x 46.
 pub(crate) const RYE_I_P: SheetSpec = SheetSpec {
-    path: "sprites/ai_rye_i_p.png",
+    path: "sprites/ai_rye_i_p_3d.png",
     cell: TOASTED_CELL,
-    bounds: (Vec2::new(16.0, 7.0), Vec2::new(48.0, 56.0)),
+    bounds: (Vec2::new(15.0, 10.0), Vec2::new(48.0, 56.0)),
 };
 /// The bottom row: 35 x 45.
 pub(crate) const PLAIN_WRAITH: SheetSpec = SheetSpec {
-    path: "sprites/ai_plain_wraith.png",
+    path: "sprites/ai_plain_wraith_3d.png",
     cell: TOASTED_CELL,
-    bounds: (Vec2::new(14.0, 10.0), Vec2::new(49.0, 55.0)),
+    bounds: (Vec2::new(14.0, 11.0), Vec2::new(49.0, 56.0)),
 };
-/// Toaster pastry ghost: union of `march` and `jump` frames, 34 x 48.
+/// Toaster pastry ghost: `march` frames' union, 32 x 47. His `jump` stretches 7 px above it: a
+/// box that held the stretch would fill the row's pitch, and a frozen slice would touch the
+/// one above and shatter at once.
 pub(crate) const POPTERGEIST: SheetSpec = SheetSpec {
-    path: "sprites/ai_poptergeist.png",
+    path: "sprites/ai_poptergeist_3d.png",
     cell: TOASTED_CELL,
-    bounds: (Vec2::new(14.0, 7.0), Vec2::new(48.0, 55.0)),
+    bounds: (Vec2::new(16.0, 10.0), Vec2::new(48.0, 57.0)),
 };
-/// French toast ghost: `march` frames' union, 32 x 46.
+/// French toast ghost: `march` frames' union, 34 x 46.
 pub(crate) const PAIN_PERDU: SheetSpec = SheetSpec {
-    path: "sprites/ai_pain_perdu.png",
+    path: "sprites/ai_pain_perdu_3d.png",
     cell: TOASTED_CELL,
-    bounds: (Vec2::new(15.0, 10.0), Vec2::new(47.0, 56.0)),
+    bounds: (Vec2::new(15.0, 10.0), Vec2::new(49.0, 56.0)),
 };
-/// Finale boss croissant: `march` and `attack` frames' union, 105 x 69.
+/// Finale boss croissant: `march` and `attack` frames' union, 108 x 71.
 pub(crate) const STAY_PUFFT: SheetSpec = SheetSpec {
-    path: "sprites/ai_stay_pufft.png",
+    path: "sprites/ai_stay_pufft_3d.png",
     cell: STAY_PUFFT_CELL,
-    bounds: (Vec2::new(10.0, 13.0), Vec2::new(115.0, 82.0)),
+    bounds: (Vec2::new(10.0, 19.0), Vec2::new(118.0, 90.0)),
 };
 
-/// The columns of Bagelgeist's cell its hole spans at its widest, in every `march`
-/// frame: x 27–35, half-open.
-pub(crate) const BAGELGEIST_HOLE_COLUMNS: (f32, f32) = (27.0, 36.0);
+/// The columns of Bagelgeist's cell that lie inside his hole in every `march` frame,
+/// however he sways: x 28–35, half-open.
+pub(crate) const BAGELGEIST_HOLE_COLUMNS: (f32, f32) = (28.0, 36.0);
 
 // --- the flyers ------------------------------------------------------------------------
 
@@ -89,18 +91,18 @@ pub(crate) const JAMMER: SheetSpec = SheetSpec {
 
 // --- the cannons -------------------------------------------------------------------------
 
-/// Wide's collision envelope: the union of his `idle`, `walk` and `fire` boxes, 46 x 55.
-/// All lids fit the original union including the jet at release.
+/// Wide's collision envelope: the union of every look's `idle`, `walk` and `fire` boxes,
+/// 46 x 54. Its left side keeps a pixel to spare, so that he turns about his middle.
 pub(crate) const WIDE: SheetSpec = SheetSpec {
-    path: "sprites/ai_strawberry_wide.png",
+    path: "sprites/ai_strawberry_wide_3d.png",
     cell: HERO_CELL,
-    bounds: (Vec2::new(9.0, 1.0), Vec2::new(55.0, 56.0)),
+    bounds: (Vec2::new(9.0, 1.0), Vec2::new(55.0, 55.0)),
 };
-/// Narrow's collision envelope, the same union: 34 x 49.
+/// Narrow's collision envelope, the same union: 34 x 47.
 pub(crate) const NARROW: SheetSpec = SheetSpec {
-    path: "sprites/ai_strawberry_narrow.png",
+    path: "sprites/ai_strawberry_narrow_3d.png",
     cell: HERO_CELL,
-    bounds: (Vec2::new(16.0, 8.0), Vec2::new(50.0, 57.0)),
+    bounds: (Vec2::new(16.0, 9.0), Vec2::new(50.0, 56.0)),
 };
 
 // --- the shots, each its `fly` frames' union ------------------------------------------
@@ -184,7 +186,6 @@ pub(crate) const FLY: &str = "fly";
 pub(crate) const IDLE: &str = "idle";
 pub(crate) const WALK: &str = "walk";
 pub(crate) const FIRE: &str = "fire";
-pub(crate) const FROZEN: &str = "frozen";
 pub(crate) const RAPID: &str = "fire_machine_gun";
 pub(crate) const SPREAD: &str = "fire_shotgun";
 pub(crate) const BURST_DIE: &str = "die";
@@ -235,6 +236,11 @@ pub(crate) const SAUCER_BURST_COLOR: Vec4 = rgb(0xD33F4C);
 /// Match the spray to the jar that was hit.
 pub(crate) const STRAWBERRY: Vec4 = rgb(0xD33F4C);
 pub(crate) const GRAPE: Vec4 = rgb(0xA66FD4);
+pub(crate) const CHOCO_NUT: Vec4 = rgb(0x7A4A3A);
+pub(crate) const PEANUT_BUTTER: Vec4 = rgb(0xB77818);
+/// What a frozen slice's sprite is multiplied by. Bread has little blue in it, so a tint that
+/// stays under 1 turns it olive.
+pub(crate) const FROZEN_TINT: Vec4 = Vec4::new(0.50, 1.05, 2.2, 1.0);
 /// Ice particles where shots cancel.
 pub(crate) const ICE_WATER_COLOR: Vec4 = rgb(0x29D1EA);
 
@@ -292,7 +298,7 @@ const STAY_PUFFT_SPEC: ToastedSpec = ToastedSpec {
     burst_color: PLAIN_CRUMB_COLOR, name: "Stay Pufft",
 };
 
-/// The four original formation kinds that carry a `frozen` sidecar clip.
+/// The four original formation kinds.
 #[cfg(test)]
 pub(crate) const ROSTER: [Toasted; 4] =
     [Toasted::SourDoom, Toasted::Bagelgeist, Toasted::RyeIP, Toasted::PlainWraith];
@@ -308,13 +314,6 @@ impl Toasted {
             Toasted::PainPerdu => &PAIN_PERDU_SPEC,
             Toasted::StayPufft => &STAY_PUFFT_SPEC,
         }
-    }
-
-    pub(crate) fn has_frozen_clip(self) -> bool {
-        matches!(
-            self,
-            Toasted::SourDoom | Toasted::Bagelgeist | Toasted::RyeIP | Toasted::PlainWraith
-        )
     }
 
     pub(crate) fn has_hurt_clip(self) -> bool {
@@ -344,8 +343,8 @@ pub(crate) struct HeroSpec {
     pub(crate) depth: f32,
     pub(crate) shot: &'static SheetSpec,
     pub(crate) shot_depth: f32,
-    /// The top of the jelly, in cell pixels, Y down: the middle of the
-    /// crest's top row of pixels in every `fire` frame, which is when a shot leaves.
+    /// The tip of the squirting jelly, in cell pixels, Y down, on the first `fire` frame,
+    /// which is when a shot leaves.
     pub(crate) muzzle_in_cell: Vec2,
     pub(crate) life_icon_clip: &'static str,
     pub(crate) name: &'static str,
@@ -353,11 +352,11 @@ pub(crate) struct HeroSpec {
 
 const WIDE_SPEC: HeroSpec = HeroSpec {
     sheet: &WIDE, depth: WIDE_DEPTH, shot: &JET, shot_depth: JET_DEPTH,
-    muzzle_in_cell: Vec2::new(38.5, 1.0), life_icon_clip: LIFE_ICON_WIDE, name: "Wide",
+    muzzle_in_cell: Vec2::new(38.5, 2.0), life_icon_clip: LIFE_ICON_WIDE, name: "Wide",
 };
 const NARROW_SPEC: HeroSpec = HeroSpec {
     sheet: &NARROW, depth: NARROW_DEPTH, shot: &DROP, shot_depth: DROP_DEPTH,
-    muzzle_in_cell: Vec2::new(30.5, 17.0), life_icon_clip: LIFE_ICON_NARROW, name: "Narrow",
+    muzzle_in_cell: Vec2::new(30.5, 18.0), life_icon_clip: LIFE_ICON_NARROW, name: "Narrow",
 };
 
 impl Hero {

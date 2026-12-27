@@ -1,4 +1,4 @@
-//! Jar silhouettes and shot rules belong to seats. Players supply fruit and lids.
+//! Jar silhouettes and shot rules belong to seats. Players supply spreads and lids.
 use crate::types::{GameMode, Sheets, SpaceInvadersGame};
 use engine_core::{
     players::{Roster, Seat},
@@ -6,13 +6,17 @@ use engine_core::{
     prelude::*,
 };
 
-const FRUITS: [Choice; 2] = [
+const SPREADS: [Choice; 4] = [
     Choice::new("strawberry", "jar.strawberry", "Strawberry"),
     Choice::new("grape", "jar.grape", "Grape"),
+    Choice::new("choco_nut", "jar.choco_nut", "Choco-nut"),
+    Choice::new("peanut_butter", "jar.peanut_butter", "Peanut butter"),
 ];
-const LIDS: [Choice; 2] = [
+const LIDS: [Choice; 4] = [
     Choice::new("gold", "jar.gold", "Gold lid"),
     Choice::new("gingham", "jar.gingham", "Gingham"),
+    Choice::new("crown", "jar.crown", "Crown"),
+    Choice::new("frosting", "jar.frosting", "Frosting"),
 ];
 const POSES: [Choice; 4] = [
     Choice::new("idle", "jar.idle", "Idle"),
@@ -23,11 +27,9 @@ const POSES: [Choice; 4] = [
 
 #[cfg(target_arch = "wasm32")]
 pub(crate) fn optional_asset(path: &str) -> bool {
-    path.starts_with("sprites/ai_grape_")
-        || (path.starts_with("sprites/ai_strawberry_")
-            && LIDS
-                .iter()
-                .any(|lid| path.contains(&format!("_{}.", lid.id))))
+    let required = [crate::art::WIDE, crate::art::NARROW, crate::art::JET, crate::art::DROP];
+    let required = required.iter().any(|spec| path.starts_with(spec.path.trim_end_matches("png")));
+    !required && SPREADS.iter().any(|spread| path.starts_with(&format!("sprites/ai_{}_", spread.id)))
 }
 
 pub(crate) struct Jar {
@@ -69,22 +71,25 @@ pub(crate) fn load(ctx: &mut GameContext, sheets: &Sheets) -> Wardrobe<Jar> {
     } else {
         Roster::for_game("toast-busters")
     };
-    let grape_shots = variant(ctx.assets, &sheets.jet, "grape_jet_16x16")
-        .zip(variant(ctx.assets, &sheets.drop, "grape_drop_16x16"))
-        .map(|(jet, drop)| [jet, drop]);
-    let bases = FRUITS.map(|choice| Base {
+    let bases = SPREADS.map(|choice| Base {
         choice,
         gear: LIDS.to_vec(),
     });
     Wardrobe::load(roster, bases, &POSES, |look| {
-        let strawberry = look.base == FRUITS[0].id;
-        let (filling, shots) = if strawberry {
-            (
-                crate::art::STRAWBERRY,
-                [sheets.jet.clone(), sheets.drop.clone()],
-            )
+        let strawberry = look.base == SPREADS[0].id;
+        let filling = match look.base.as_str() {
+            "grape" => crate::art::GRAPE,
+            "choco_nut" => crate::art::CHOCO_NUT,
+            "peanut_butter" => crate::art::PEANUT_BUTTER,
+            _ => crate::art::STRAWBERRY,
+        };
+        let shots = if strawberry {
+            [sheets.jet.clone(), sheets.drop.clone()]
         } else {
-            (crate::art::GRAPE, grape_shots.as_ref()?.clone())
+            [
+                variant(ctx.assets, &sheets.jet, &format!("{}_jet_16x16", look.base))?,
+                variant(ctx.assets, &sheets.drop, &format!("{}_drop_16x16", look.base))?,
+            ]
         };
         let suffix = look
             .accessory
@@ -96,8 +101,8 @@ pub(crate) fn load(ctx: &mut GameContext, sheets: &Sheets) -> Wardrobe<Jar> {
             [sheets.wide.clone(), sheets.narrow.clone()]
         } else {
             [
-                variant(ctx.assets, &sheets.wide, &icons[0])?,
-                variant(ctx.assets, &sheets.narrow, &icons[1])?,
+                variant(ctx.assets, &sheets.wide, &format!("{}_3d", icons[0]))?,
+                variant(ctx.assets, &sheets.narrow, &format!("{}_3d", icons[1]))?,
             ]
         };
         Some(Jar {

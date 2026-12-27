@@ -23,9 +23,6 @@ pub(crate) fn art_components(sheet: &SpriteSheet, spec: &SheetSpec, depth: f32) 
 /// and Stay Pufft alternates `march` and `attack`.
 pub(crate) fn toasted_machine(kind: Toasted) -> ClipStateMachine {
     let mut states = vec![(MARCH.to_string(), ClipState::staying(MARCH))];
-    if kind.has_frozen_clip() {
-        states.push((FROZEN.to_string(), ClipState::staying(FROZEN)));
-    }
     if kind.has_hurt_clip() {
         states.push((HURT.to_string(), ClipState::new(HURT, OnFinished::Next(MARCH.to_string()))));
     }
@@ -278,6 +275,12 @@ pub(crate) fn spawn_bunkers(world: &mut World, sheet: &SpriteSheet) -> Vec<Bunke
     blocks
 }
 
+/// The poses of a special's clip that Wide plays, over its full time. The moving projectiles own
+/// the flight, so no pose shows jelly that has left him: in `fire_machine_gun` the third and
+/// seventh float a drop over a lid, and in `fire_shotgun` the first six hold the five drops.
+pub(crate) const RAPID_POSES: [usize; 8] = [0, 1, 1, 3, 4, 5, 5, 7];
+pub(crate) const SPREAD_POSES: [usize; 13] = [6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12];
+
 /// The idle and walk envelope stays fixed as the hero turns and shoots.
 /// Detached jets outside it must never make Wide easier to hit.
 pub(crate) fn spawn_cannon(world: &mut World, sheet: &SpriteSheet, hero: Hero, x: f32) -> EntityId {
@@ -286,20 +289,14 @@ pub(crate) fn spawn_cannon(world: &mut World, sheet: &SpriteSheet, hero: Hero, x
     let (sprite, mut animation) = art_components(sheet, spec.sheet, spec.depth);
     // Each accepted shot owns one cycle. A jam, release or full cap must stop the loop.
     for (name, clip) in &mut animation.clips {
-        // The moving projectiles own the flight. Stretch the regrowth poses over
-        // the full cycle so turning never mirrors a second set of airborne jets.
-        let first_recovery = match name.as_str() {
-            RAPID => 3,
-            SPREAD => 5,
+        let poses = match name.as_str() {
+            RAPID => &RAPID_POSES[..],
+            SPREAD => &SPREAD_POSES[..],
             _ => continue,
         };
         clip.looping = false;
-        let frames = &mut clip.frame_indices;
-        if frames.len() > first_recovery {
-            let count = frames.len();
-            let recovery = &frames[first_recovery..];
-            *frames = (0..count).map(|step| recovery[step * recovery.len() / count]).collect();
-        }
+        let frames = &clip.frame_indices;
+        clip.frame_indices = poses.iter().filter_map(|&pose| frames.get(pose).copied()).collect();
     }
     world.spawn()
         .with(Name::new(spec.name))

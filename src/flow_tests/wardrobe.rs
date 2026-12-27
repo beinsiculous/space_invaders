@@ -75,8 +75,8 @@ fn a_fresh_title_can_dress_the_second_jar_before_coop_is_selected() {
     assert_eq!(game.game().state, GameState::Playing);
     let jars = &game.game().sheets;
     assert_eq!(game.game().players.len(), 2);
-    assert_eq!(jars.wide.path, "sprites/ai_strawberry_wide.png");
-    assert_eq!(jars.narrow.path, "sprites/ai_grape_narrow_gold.png");
+    assert_eq!(jars.wide.path, "sprites/ai_strawberry_wide_3d.png");
+    assert_eq!(jars.narrow.path, "sprites/ai_grape_narrow_gold_3d.png");
     let actual = game.world().get::<Sprite>(cannon(&game, 1)).unwrap();
     assert_eq!(actual.texture_handle, jars.narrow.texture.id);
 }
@@ -284,7 +284,7 @@ fn last_life_keeps_the_lid_on_the_held_pose_until_an_explicit_change() {
     for apply in [false, true] {
         use KeyCode::{ArrowDown, ArrowRight, ArrowUp, Enter, Escape};
         for key in [
-            Enter, ArrowRight, ArrowDown, ArrowDown, ArrowRight, ArrowRight,
+            Enter, ArrowRight, ArrowDown, ArrowDown, ArrowRight, ArrowRight, ArrowRight, ArrowRight,
         ] {
             game.tap(key);
         }

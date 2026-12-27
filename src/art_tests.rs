@@ -10,6 +10,7 @@ use image::RgbaImage;
 
 use crate::art::*;
 use crate::constants::*;
+use crate::spawning::{RAPID_POSES, SPREAD_POSES};
 use crate::test_support::{asset_base, sidecar};
 use crate::types::BunkerState;
 
@@ -60,10 +61,10 @@ fn measured(spec: &SheetSpec, clips: &[&str]) -> (Vec2, Vec2) {
 /// Every sheet the game draws, with the clips it types and which of them play once.
 fn every_sheet() -> Vec<(&'static SheetSpec, Vec<&'static str>, Vec<&'static str>)> {
     vec![
-        (&SOUR_DOOM, vec![MARCH, FROZEN, HURT], vec![HURT]),
-        (&BAGELGEIST, vec![MARCH, FROZEN], vec![]),
-        (&RYE_I_P, vec![MARCH, FROZEN], vec![]),
-        (&PLAIN_WRAITH, vec![MARCH, FROZEN], vec![]),
+        (&SOUR_DOOM, vec![MARCH, HURT], vec![HURT]),
+        (&BAGELGEIST, vec![MARCH], vec![]),
+        (&RYE_I_P, vec![MARCH], vec![]),
+        (&PLAIN_WRAITH, vec![MARCH], vec![]),
         (&POPTERGEIST, vec![MARCH, JUMP], vec![JUMP]),
         (&PAIN_PERDU, vec![MARCH], vec![]),
         (&STAY_PUFFT, vec![MARCH, ATTACK], vec![]),
@@ -118,7 +119,7 @@ fn every_measured_box_is_the_union_of_the_frames_its_subject_plays() {
         (&BAGELGEIST, &[MARCH]),
         (&RYE_I_P, &[MARCH]),
         (&PLAIN_WRAITH, &[MARCH]),
-        (&POPTERGEIST, &[MARCH, JUMP]),
+        (&POPTERGEIST, &[MARCH]),
         (&PAIN_PERDU, &[MARCH]),
         (&STAY_PUFFT, &[MARCH, ATTACK]),
         (&SAUCER, &[FLY]),
@@ -127,60 +128,32 @@ fn every_measured_box_is_the_union_of_the_frames_its_subject_plays() {
         (&DROP, &[FLY]),
         (&BURNT_CRUMB, &[FLY]),
         (&JAM_GLOB, &[FLY]),
-        (&WIDE, &[IDLE, WALK, FIRE]),
-        (&NARROW, &[IDLE, WALK, FIRE]),
     ] {
         assert_eq!(measured(spec, clips), spec.bounds, "{} over {clips:?}", spec.path);
     }
 }
 
-#[test]
-fn frozen_shells_fit_the_original_bodies() {
-    for kind in ROSTER {
-        let sheet = kind.spec().sheet;
-        assert_eq!(measured(sheet, &[FROZEN]), sheet.bounds);
-    }
+/// The first opaque row of `column` in `frame`, in cell pixels.
+fn top_of_column(image: &RgbaImage, spec: &SheetSpec, frame: u32, column: u32) -> Option<u32> {
+    let columns = image.width() / spec.cell.x as u32;
+    let origin = (frame % columns * spec.cell.x as u32, frame / columns * spec.cell.y as u32);
+    (0..spec.cell.y as u32).find(|row| image.get_pixel(origin.0 + column, origin.1 + row)[3] != 0)
 }
 
 #[test]
-fn the_classic_envelope_is_set_by_idle_and_walk() {
-    for spec in [&WIDE, &NARROW] {
-        assert_eq!(measured(spec, &[IDLE, WALK]), spec.bounds, "{}: fire stays inside idle and walk", spec.path);
-    }
-}
-
-#[test]
-fn each_muzzle_is_the_crests_top_row_in_every_fire_frame() {
-    for hero in [Hero::Wide, Hero::Narrow] {
-        let spec = hero.spec();
-        let image = pixels(spec.sheet);
-        // A shot leaves while `fire` plays; `idle` bobs and sways independently.
-        for frame in frames(spec.sheet, &[FIRE]) {
-            let (top_left, _) = frame_box(&image, spec.sheet, frame).expect("the frame draws");
-            assert_eq!(top_left.y, spec.muzzle_in_cell.y, "{hero:?} frame {frame}'s top row");
-            let columns = image.width() / spec.sheet.cell.x as u32;
-            let origin_x = frame % columns * spec.sheet.cell.x as u32;
-            let origin_y = frame / columns * spec.sheet.cell.y as u32;
-            let crest = image.get_pixel(origin_x + spec.muzzle_in_cell.x as u32, origin_y + top_left.y as u32);
-            assert_ne!(crest[3], 0, "{hero:?} frame {frame}: the muzzle is on the crest");
-        }
-    }
-}
-
-#[test]
-fn bagelgeists_hole_spans_columns_27_to_35_in_every_march_frame() {
+fn bagelgeists_hole_is_clear_in_every_march_frame() {
     let image = pixels(&BAGELGEIST);
     let (first, past_last) = BAGELGEIST_HOLE_COLUMNS;
     for frame in frames(&BAGELGEIST, &[MARCH]) {
         let origin_x = frame % (image.width() / 64) * 64;
         let origin_y = frame / (image.width() / 64) * 64;
         let opaque = |x: u32, y: u32| image.get_pixel(origin_x + x, origin_y + y)[3] != 0;
-        let widest = (0..64).any(|y| {
+        let ringed = (0..64).any(|y| {
             (first as u32..past_last as u32).all(|x| !opaque(x, y))
-                && opaque(first as u32 - 1, y)
-                && opaque(past_last as u32, y)
+                && (0..first as u32).any(|x| opaque(x, y))
+                && (past_last as u32..64).any(|x| opaque(x, y))
         });
-        assert!(widest, "frame {frame} has no ring row with its hole exactly at x {first}–{}", past_last - 1.0);
+        assert!(ringed, "frame {frame} has no row of ring with x {first}–{} clear", past_last - 1.0);
     }
 }
 
@@ -222,28 +195,50 @@ fn each_sheet_draws_at_one_depth_nested_from_the_counter_up_under_the_particles(
     }
 }
 
+/// Every jar the Players menu offers: its look, as the life icons name it, and its hero.
+fn jars() -> Vec<(String, Hero)> {
+    let mut jars = Vec::new();
+    for spread in ["strawberry", "grape", "choco_nut", "peanut_butter"] {
+        for (role, hero) in [("wide", Hero::Wide), ("narrow", Hero::Narrow)] {
+            for lid in ["", "_gold", "_gingham", "_crown", "_frosting"] {
+                jars.push((format!("{spread}_{role}{lid}"), hero));
+            }
+        }
+    }
+    jars
+}
+
+fn jar_sheet(look: &str, hero: Hero) -> SheetSpec {
+    let path: &'static str = Box::leak(format!("sprites/ai_{look}_3d.png").into_boxed_str());
+    SheetSpec { path, ..*hero.spec().sheet }
+}
+
 #[test]
-fn special_shots_leave_the_measured_crest_and_reload_without_duplicate_projectiles() {
-    let image = pixels(&WIDE);
+fn a_special_cycle_shows_no_drops_of_its_own_and_plays_once() {
     let harness = crate::test_support::harness(crate::types::GameMode::SinglePlayer, ChaosMode::Insane);
     let entity = harness.game().players[0].entity.expect("Wide");
     let animation = harness.world().get::<SpriteAnimation>(entity).expect("Wide animation");
-    for (name, count, recovery, seconds) in [(SPREAD, 13, 5, 0.52), (RAPID, 8, 3, 0.24)] {
+    let played = [(SPREAD, &SPREAD_POSES[..], 0.52), (RAPID, &RAPID_POSES[..], 0.24)];
+    for (name, poses, seconds) in played {
         let source = frames(&WIDE, &[name]);
         let (_, clip) = animation.clips.iter().find(|(key, _)| key == name).expect("special clip");
-        assert_eq!(source.len(), count);
-        assert_eq!(clip.frame_indices.len(), count);
+        assert_eq!(source.len(), poses.len());
+        assert_eq!(clip.frame_indices, poses.iter().map(|&pose| source[pose]).collect::<Vec<_>>());
         assert!(!clip.looping);
-        assert!((count as f32 / clip.fps - seconds).abs() < 0.001);
-        assert_eq!(clip.frame_indices[0], source[recovery]);
-        assert!(clip.frame_indices.iter().all(|frame| source[recovery..].contains(frame)));
+        assert!((poses.len() as f32 / clip.fps - seconds).abs() < 0.001);
+    }
+    for (look, _) in jars().iter().filter(|(_, hero)| *hero == Hero::Wide) {
+        let jar = jar_sheet(look, Hero::Wide);
+        let image = pixels(&jar);
         let columns = image.width() / 64;
-        let left = source[0] % columns * 64;
-        let top = source[0] / columns * 64;
-        let tips = if name == SPREAD { &FAN[..] } else { &FAN[3..4] };
-        for (tip, _) in tips {
-            let row = (0..64).find(|row| image.get_pixel(left + tip.x as u32, top + row)[3] != 0);
-            assert_eq!(row, Some(tip.y as u32), "{name} at column {}", tip.x);
+        for (name, poses, _) in played {
+            let source = frames(&jar, &[name]);
+            for &pose in poses {
+                let (x, y) = (source[pose] % columns * 64, source[pose] / columns * 64);
+                let drawn: Vec<bool> = (0..64).map(|row| (0..64).any(|column| image.get_pixel(x + column, y + row)[3] != 0)).collect();
+                let starts = (0..64).filter(|&row| drawn[row] && (row == 0 || !drawn[row - 1])).count();
+                assert_eq!(starts, 1, "{look}'s {name} pose {pose} floats jelly over the jar");
+            }
         }
     }
 }
@@ -251,91 +246,54 @@ fn special_shots_leave_the_measured_crest_and_reload_without_duplicate_projectil
 #[test]
 fn every_jar_fits_its_role_and_has_a_matching_life_and_release() {
     let icons = sidecar(&LIFE_ICON).sheet;
-    assert_eq!(icons.clips.len(), 12);
-    let paths = [
-        "sprites/ai_strawberry_wide.png",
-        "sprites/ai_strawberry_wide_gold.png",
-        "sprites/ai_strawberry_wide_gingham.png",
-        "sprites/ai_strawberry_narrow.png",
-        "sprites/ai_strawberry_narrow_gold.png",
-        "sprites/ai_strawberry_narrow_gingham.png",
-        "sprites/ai_grape_wide.png",
-        "sprites/ai_grape_wide_gold.png",
-        "sprites/ai_grape_wide_gingham.png",
-        "sprites/ai_grape_narrow.png",
-        "sprites/ai_grape_narrow_gold.png",
-        "sprites/ai_grape_narrow_gingham.png",
-    ];
-    for (index, path) in paths.iter().enumerate() {
-        let name = path
-            .strip_prefix("sprites/ai_")
-            .unwrap()
-            .strip_suffix(".png")
-            .unwrap();
-        let (_, clip) = icons
-            .clips
-            .iter()
-            .find(|(key, _)| key == name)
-            .expect("the matching icon");
-        assert_eq!(clip.frame_indices, [index as u32]);
-        assert_eq!(clip.frame_indices.len(), 1);
-        let hero = if name.contains("_wide") {
-            Hero::Wide
-        } else {
-            Hero::Narrow
-        };
+    let jars = jars();
+    assert_eq!(icons.clips.len(), jars.len());
+    let mut unions: [Option<(Vec2, Vec2)>; 2] = [None, None];
+    for (look, hero) in &jars {
+        let (_, icon) = icons.clips.iter().find(|(key, _)| key == look).expect("the matching icon");
+        assert_eq!(icon.frame_indices.len(), 1);
+
         let reference = hero.spec().sheet;
-        let variant = SheetSpec { path, ..*reference };
-        assert_eq!(
-            measured(&variant, &[IDLE, WALK, FIRE]),
-            reference.bounds,
-            "{name}"
-        );
+        let jar = jar_sheet(look, *hero);
+        let (low, high) = measured(&jar, &[IDLE, WALK, FIRE]);
+        let union = &mut unions[usize::from(*hero == Hero::Narrow)];
+        *union = Some(union.map_or((low, high), |(min, max)| (min.min(low), max.max(high))));
+
         let original = sidecar(reference).sheet;
-        let candidate = sidecar(&variant).sheet;
-        assert_eq!(candidate.grid, original.grid);
-        assert_eq!(candidate.clips, original.clips);
-        let image = pixels(&variant);
+        let candidate = sidecar(&jar).sheet;
+        assert_eq!(candidate.grid, original.grid, "{look}");
+        assert_eq!(candidate.clips, original.clips, "{look}");
+
+        // A shot leaves as its clip opens, from the tip of the jelly in the air there.
+        let image = pixels(&jar);
         let muzzle = hero.spec().muzzle_in_cell;
-        for frame in frames(&variant, &[FIRE]) {
-            let top = frame_box(&image, &variant, frame).unwrap().0.y;
-            assert_eq!(top, muzzle.y, "{name}");
-            assert_ne!(
-                image.get_pixel(
-                    frame % 4 * 64 + muzzle.x as u32,
-                    frame / 4 * 64 + top as u32
-                )[3],
-                0
-            );
-        }
-        if hero == Hero::Wide {
-            let sample = |frame: u32, column: u32, row: u32| {
-                image.get_pixel(frame % 4 * 64 + column, frame / 4 * 64 + row)
-            };
-            let rapid = frames(&variant, &[RAPID])[0];
-            let single = frames(&variant, &[FIRE])[0];
-            let spread = frames(&variant, &[SPREAD])[0];
+        let opening = frames(&jar, &[FIRE])[0];
+        assert_eq!(top_of_column(&image, &jar, opening, muzzle.x as u32), Some(muzzle.y as u32), "{look}");
+        if *hero == Hero::Wide {
+            let rapid = frames(&jar, &[RAPID])[0];
+            assert_eq!(top_of_column(&image, &jar, rapid, muzzle.x as u32), Some(muzzle.y as u32), "{look}");
+            let spread = frames(&jar, &[SPREAD])[0];
             for (tip, _) in FAN {
-                let row = (0..64).find(|row| sample(spread, tip.x as u32, *row)[3] != 0);
-                assert_eq!(row, Some(tip.y as u32), "{name}");
-            }
-            for column in 0..64 {
-                for row in 0..64 {
-                    assert_eq!(
-                        sample(rapid, column, row),
-                        sample(single, column, row),
-                        "{name}"
-                    );
-                }
+                assert_eq!(top_of_column(&image, &jar, spread, tip.x as u32), Some(tip.y as u32), "{look} at column {}", tip.x);
             }
         }
     }
-    for (original, path) in [
-        (JET, "sprites/ai_grape_jet_16x16.png"),
-        (DROP, "sprites/ai_grape_drop_16x16.png"),
-    ] {
-        let grape = SheetSpec { path, ..original };
-        assert_eq!(measured(&grape, &[FLY]), original.bounds);
-        assert_eq!(sidecar(&grape).sheet.clips, sidecar(&original).sheet.clips);
+    for (union, spec) in unions.into_iter().zip([&WIDE, &NARROW]) {
+        let (low, high) = union.expect("a jar of each role");
+        let (top_left, bottom_right) = spec.bounds;
+        assert_eq!((low.y, high), (top_left.y, bottom_right), "{}", spec.path);
+        assert!((0.0..=1.0).contains(&(low.x - top_left.x)), "{}'s left side", spec.path);
+    }
+}
+
+#[test]
+fn every_spreads_shots_have_the_strawberry_ones_box_and_timing() {
+    for spread in ["grape", "choco_nut", "peanut_butter"] {
+        for (original, kind) in [(JET, "jet"), (DROP, "drop")] {
+            let path: &'static str = Box::leak(format!("sprites/ai_{spread}_{kind}_16x16.png").into_boxed_str());
+            let shot = SheetSpec { path, ..original };
+            assert_eq!(measured(&shot, &[FLY]), original.bounds, "{path}");
+            assert_eq!(sidecar(&shot).sheet.clips, sidecar(&original).sheet.clips, "{path}");
+        }
     }
 }

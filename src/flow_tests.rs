@@ -106,7 +106,7 @@ fn a_match_ending_mid_hurt_stands_the_surviving_cannon_back_up() {
 }
 
 #[test]
-fn a_ridiculous_volley_spreads_from_five_crest_tips() {
+fn a_ridiculous_volley_spreads_from_the_five_drawn_drops() {
     let mut harness = harness(GameMode::SinglePlayer, ChaosMode::Ridiculous);
     step_with(&mut harness, &[press(KeyCode::Space)], &[]);
     let game = harness.game();
@@ -115,7 +115,7 @@ fn a_ridiculous_volley_spreads_from_five_crest_tips() {
         .map(|&shot| position_of(&harness, shot).x)
         .collect();
     xs.sort_by(f32::total_cmp);
-    assert_eq!(xs, [-18.5, -11.5, -2.5, 6.5, 14.5]);
+    assert_eq!(xs, [-5.5, -0.5, 5.5, 10.5, 15.5]);
     step_quietly(&mut harness, 3, &[]);
     let shots = &harness.game().players[0].shots;
     assert!(position_of(&harness, shots[0]).x < xs[0]);
@@ -130,7 +130,7 @@ fn mirrored_spread_and_narrows_twin_volley_fire_independently() {
     let wide = &game.players[0];
     let narrow = &game.players[1];
     assert_eq!(wide.shots.len(), 5);
-    assert_eq!(position_of(&harness, wide.shots[0]).x, wide.x + 18.5);
+    assert_eq!(position_of(&harness, wide.shots[0]).x, wide.x + 5.5);
     assert_eq!(narrow.shots.len(), 2);
     assert_eq!(machine_state(&harness, cannon(&harness, 1)), FIRE);
     assert_eq!(position_of(&harness, narrow.shots[0]).x, game.muzzle(1).x - TWIN_VOLLEY_OFFSET);
@@ -258,8 +258,12 @@ fn scores_and_remaining_lives_share_a_row_in_wide_and_narrow_scene_panels() {
                 _ => None,
             }).collect();
             assert_eq!(images.len(), 1 + STARTING_LIVES as usize);
-            assert_eq!(images[0].1, sheet.grid.uv_rect(0));
-            assert!(images[1..].iter().all(|(_, region)| *region == sheet.grid.uv_rect(3)));
+            let icon = |look: &str| {
+                let (_, clip) = sheet.clips.iter().find(|(name, _)| name == look).expect("the look's icon");
+                sheet.grid.uv_rect(clip.frame_indices[0])
+            };
+            assert_eq!(images[0].1, icon("strawberry_wide"));
+            assert!(images[1..].iter().all(|(_, region)| *region == icon("strawberry_narrow")));
 
             for (label, icon_index) in [("P1 0", 0), ("P2 0", 1)] {
                 let score = commands.iter().find_map(|command| match command {
@@ -398,18 +402,18 @@ fn cannon_roles_preserve_their_travel_limits_and_mirrored_launch_geometry() {
             let mut game = harness(GameMode::TwoPlayerCoop, chaos);
             step_with(&mut game, &[press(first), press(second), press(KeyCode::Space), press(KeyCode::Enter)], &[]);
             for (index, half, limit, offset, height) in [
-                (0, Vec2::new(23.0, 27.5), 357.0, 6.5, -235.0),
-                (1, Vec2::new(17.0, 24.5), 363.0, -2.5, -250.0),
+                (0, Vec2::new(23.0, 27.0), 357.0, 6.5, -237.0),
+                (1, Vec2::new(17.0, 23.5), 363.0, -2.5, -252.0),
             ] {
                 let player = &game.game().players[index];
                 assert_eq!(player.hero.half_envelope(), half);
                 assert_eq!(cannon_max_x(player.hero), limit);
                 assert_eq!(game.game().muzzle(index), Vec2::new(player.x + offset * direction, height));
                 let expected: &[(f32, f32)] = match (index, spread) {
-                    (0, true) => &[(-18.5,-242.0),(-11.5,-237.0),(-2.5,-235.0),(6.5,-229.0),(14.5,-234.0)],
-                    (0, false) => &[(6.5,-229.0)],
-                    (_, true) => &[(-2.5 - 10.0 * direction,-246.5),(-2.5 + 10.0 * direction,-246.5)],
-                    (_, false) => &[(-2.5,-246.5)],
+                    (0, true) => &[(-5.5,-233.0),(-0.5,-232.0),(5.5,-230.0),(10.5,-232.0),(15.5,-233.0)],
+                    (0, false) => &[(6.5,-231.0)],
+                    (_, true) => &[(-2.5 - 10.0 * direction,-248.5),(-2.5 + 10.0 * direction,-248.5)],
+                    (_, false) => &[(-2.5,-248.5)],
                 };
                 assert_eq!(player.shots.len(), expected.len());
                 for (&shot, &(horizontal, vertical)) in player.shots.iter().zip(expected) {

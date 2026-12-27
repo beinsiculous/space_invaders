@@ -45,7 +45,8 @@ P1 or P2, then choose a saved player or **New player**. You can keep up to
 press A on **Add letter** and finish with **Use name**. Select a player
 assigned to the other seat to swap places. The controls stay with each seat.
 
-Choose strawberry or grape, then try a gold lid, gingham or bare glass.
+Choose strawberry, grape, choco-nut or peanut butter, then try a gold lid,
+gingham, a crown, frosting or bare glass.
 Change **Pose** to see the jar move, fire or take a hit. Turn **Animate**
 off to step one frame at a time. **Apply** keeps your changes. Wait for
 **Saved** before closing the game. Guests dress for the session.

@@ -70,15 +70,15 @@ fn the_fleet_reaches_the_bunkers_after_eight_descents_and_lands_after_thirteen()
 
 #[test]
 fn the_landing_reads_body_edges_against_the_top_of_wides_envelope() {
-    assert_eq!(INVASION_Y, -235.0);
+    assert_eq!(INVASION_Y, -236.0);
     assert_eq!(INVASION_Y, GROUND_Y + 2.0 * Hero::Wide.half_envelope().y, "the taller cannon's top");
     assert!(fleet_has_landed(&[INVASION_Y]));
     assert!(!fleet_has_landed(&[INVASION_Y + 0.5, 100.0]));
     assert!(!fleet_has_landed(&[]), "an empty fleet never lands");
     // The line lies above every cannon, so no separate cannon-contact rule is needed:
-    // Narrow alone is landed on 6 px above his head.
+    // Narrow alone is landed on 7 px above his head.
     let narrow_top = GROUND_Y + 2.0 * Hero::Narrow.half_envelope().y;
-    assert_eq!(INVASION_Y - narrow_top, 6.0);
+    assert_eq!(INVASION_Y - narrow_top, 7.0);
 }
 
 // --- the roster ---
@@ -153,10 +153,10 @@ fn a_players_shot_collides_as_its_two_pixel_centre_line_over_the_drawn_height() 
 }
 
 #[test]
-fn the_hole_is_columns_27_to_35_of_the_bagels_cell() {
+fn the_hole_is_columns_28_to_35_of_the_bagels_cell() {
     let cell_left = 100.0;
-    assert!(!passes_through_hole(cell_left + 26.9, cell_left));
-    assert!(passes_through_hole(cell_left + 27.0, cell_left));
+    assert!(!passes_through_hole(cell_left + 27.9, cell_left));
+    assert!(passes_through_hole(cell_left + 28.0, cell_left));
     assert!(passes_through_hole(cell_left + 35.9, cell_left));
     assert!(!passes_through_hole(cell_left + 36.0, cell_left));
 }

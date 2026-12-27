@@ -229,7 +229,7 @@ fn freeze_bottom_slice(harness: &mut GameHarness<SpaceInvadersGame>) -> EntityId
     step_quietly(harness, 1, &[]);
     assert!(!harness.world().entities().contains(&shot));
     assert_eq!(harness.game().shields[0].entity, bottom);
-    assert_eq!(machine_state(harness, bottom), FROZEN);
+    assert!(!harness.world().get::<SpriteAnimation>(bottom).unwrap().playing, "a frozen slice holds still");
     bottom
 }
 
@@ -267,6 +267,26 @@ fn ice_stops_a_crumb_or_glob_then_disappears() {
         assert!(!harness.world().entities().contains(&shield));
         assert!(harness.game().shields.is_empty());
         assert_eq!(harness.game().invaders.len(), 39);
+    }
+}
+
+/// The rows stand 54 px apart, and touching edges count as an overlap.
+#[test]
+fn ice_outlives_the_slices_that_march_above_it_on_every_bread() {
+    for level in 0..crate::levels::LEVEL_STAY_PUFFT {
+        let mut harness = harness_at_level(GameMode::TwoPlayerCoop, ChaosMode::Normal, level);
+        clear_field(&mut harness, |slice| slice.column == 4 && slice.row >= 2);
+        step_quietly(&mut harness, 2, &[]);
+        let bottom = slice(&harness, 3, 4);
+        let kind = harness.game().invaders.iter().find(|slice| slice.entity == bottom).expect("alive").kind;
+        for _ in 0..kind.spec().hits {
+            shoot_into(&mut harness, 1, Target::Invader(bottom), aim_for(kind));
+            step_quietly(&mut harness, 1, &[]);
+        }
+        assert_eq!(harness.game().shields.len(), 1, "{kind:?} froze");
+        step_quietly(&mut harness, 5, &[]);
+        assert_eq!(harness.game().shields.len(), 1, "{kind:?}'s ice stands");
+        assert_eq!(harness.game().invaders.len(), 1, "{kind:?} above it marches on");
     }
 }
 
@@ -308,7 +328,7 @@ fn sour_doom_survives_the_first_drop_and_freezes_on_the_next() {
     assert!(harness.sound_sources().source_of(target).is_some());
     shoot_into(&mut harness, 1, Target::Invader(target), 32.0);
     step_quietly(&mut harness, 1, &[]);
-    assert_eq!(machine_state(&harness, target), FROZEN);
+    assert!(!harness.world().get::<SpriteAnimation>(target).unwrap().playing, "a frozen slice holds still");
     assert!(harness.sound_sources().source_of(target).is_none());
     assert_eq!(harness.game().players[1].score, Toasted::SourDoom.spec().points);
 }
