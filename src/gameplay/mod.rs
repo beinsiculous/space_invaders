@@ -98,6 +98,10 @@ impl SpaceInvadersGame {
         let collisions = self.physics.take_collision_events();
         let collisions = self.filter_passing_contacts(ctx.world, collisions);
 
+        // Before this frame's hits, so a toast's age at the next one is the time between the two
+        // whatever the frames' lengths, and on last frame's march, where the bodies now stand.
+        self.update_saved(ctx);
+
         self.handle_state_input(ctx);
         if self.state == GameState::Playing {
             self.tick_notice(ctx.delta_time);
@@ -129,7 +133,6 @@ impl SpaceInvadersGame {
             self.music.bob(ctx, &self.invaders);
         }
 
-        self.update_saved(ctx);
         self.emit_collider_overlay(ctx);
     }
 

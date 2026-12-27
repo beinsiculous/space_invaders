@@ -198,7 +198,9 @@ impl SpaceInvadersGame {
             let marches = invader.kind != Toasted::StayPufft;
             let place = if marches { invader_home_for_kind(invader.kind, invader.row, invader.column) } else { position };
             self.splash_spread(ctx, shot, position);
+            let half = SandwichHalf { bread: invader.kind, spread: carried(ctx.world, shot), player: index, pairing: None };
             self.save_with_shot(ctx, (spec.sheet, &sheet), shot, place, marches);
+            self.look_for_a_partner(half);
         }
         self.physics.destroy_entity(ctx.world, invader.entity);
         self.music.play(ctx, Moment::Bust(invader.kind));
@@ -363,7 +365,8 @@ impl SpaceInvadersGame {
             return;
         }
         // It is won now, so nothing in the air may take a life or a streak from it.
-        self.wave_over_in = Some(WAVE_OVER_SECONDS);
+        let joining = self.saved.iter().filter_map(|toast| toast.half?.pairing).map(|pairing| pairing.seconds_left);
+        self.wave_over_in = Some(WAVE_OVER_SECONDS + joining.fold(0.0, f32::max));
         self.destroy_all_shots(ctx.world);
         self.destroy_flyer(ctx.world);
         self.music.play(ctx, Moment::Clear);

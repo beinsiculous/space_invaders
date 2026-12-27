@@ -304,6 +304,7 @@ fn every_hud_string_fits_its_box_in_the_real_font() {
         (Slot::Transient, "CRUMBS IN THE JAR!".to_string()),
         (Slot::Transient, "SAUCER +300".to_string()),
         (Slot::Transient, "THE ALA-MOAN +100".to_string()),
+        (Slot::Transient, "SANDWICH! +60".to_string()),
     ];
     let banners: Vec<(Slot, String)> = ChaosMode::ALL.iter()
         .filter_map(|&mode| ChaosTheme::for_mode(mode).banner_text)

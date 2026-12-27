@@ -70,6 +70,27 @@ pub(crate) const STAY_PUFFT: SheetSpec = SheetSpec {
     bounds: (Vec2::new(10.0, 19.0), Vec2::new(118.0, 90.0)),
 };
 
+// --- the sandwiches ----------------------------------------------------------------------
+
+/// The sandwich two of `bread` make. Its cell is two of theirs side by side and it stands where
+/// they stood, so its box is theirs in the middle of the wider cell.
+const fn sandwich_of(path: &'static str, bread: &SheetSpec) -> SheetSpec {
+    let (low, high) = bread.bounds;
+    let aside = bread.cell.x / 2.0;
+    SheetSpec {
+        path,
+        cell: Vec2::new(bread.cell.x * 2.0, bread.cell.y),
+        bounds: (Vec2::new(low.x + aside, low.y), Vec2::new(high.x + aside, high.y)),
+    }
+}
+
+pub(crate) const SOUR_DOOM_SANDWICH: SheetSpec = sandwich_of("sprites/ai_sour_doom_sandwich.png", &SOUR_DOOM);
+pub(crate) const BAGELGEIST_SANDWICH: SheetSpec = sandwich_of("sprites/ai_bagelgeist_sandwich.png", &BAGELGEIST);
+pub(crate) const RYE_I_P_SANDWICH: SheetSpec = sandwich_of("sprites/ai_rye_i_p_sandwich.png", &RYE_I_P);
+pub(crate) const PLAIN_WRAITH_SANDWICH: SheetSpec = sandwich_of("sprites/ai_plain_wraith_sandwich.png", &PLAIN_WRAITH);
+pub(crate) const POPTERGEIST_SANDWICH: SheetSpec = sandwich_of("sprites/ai_poptergeist_sandwich.png", &POPTERGEIST);
+pub(crate) const PAIN_PERDU_SANDWICH: SheetSpec = sandwich_of("sprites/ai_pain_perdu_sandwich.png", &PAIN_PERDU);
+
 /// The columns of Bagelgeist's cell that lie inside his hole in every `march` frame,
 /// however he sways: x 28–35, half-open.
 pub(crate) const BAGELGEIST_HOLE_COLUMNS: (f32, f32) = (28.0, 36.0);
@@ -226,7 +247,7 @@ pub(crate) const ICE_WATER_COLOR: Vec4 = rgb(0x29D1EA);
 // --- the spreads ------------------------------------------------------------------------
 
 /// What a jar holds, and so what a shot of his carries and a Toasted he saves ends up wearing.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, PartialOrd, Ord)]
 pub(crate) enum Spread {
     #[default]
     Strawberry,
@@ -265,6 +286,17 @@ impl Spread {
     /// The living toast's dance.
     pub(crate) fn happy_clip(self) -> String {
         format!("happy_{}", self.id())
+    }
+
+    /// The clip that claps a toast wearing it and one wearing `other`, on its right, into a
+    /// sandwich. The sheets name a pair in the order of [`Self::ALL`].
+    pub(crate) fn join_clip(self, other: Spread) -> String {
+        format!("join_{}_{}", self.id(), other.id())
+    }
+
+    /// That sandwich's dance.
+    pub(crate) fn sandwich_clip(self, other: Spread) -> String {
+        format!("sandwich_{}_{}", self.id(), other.id())
     }
 }
 
@@ -336,6 +368,19 @@ impl Toasted {
             Toasted::Poptergeist => &POPTERGEIST_SPEC,
             Toasted::PainPerdu => &PAIN_PERDU_SPEC,
             Toasted::StayPufft => &STAY_PUFFT_SPEC,
+        }
+    }
+
+    /// The sandwich two of him make. Stay Pufft fights alone and makes none.
+    pub(crate) fn sandwich(self) -> Option<&'static SheetSpec> {
+        match self {
+            Toasted::SourDoom => Some(&SOUR_DOOM_SANDWICH),
+            Toasted::Bagelgeist => Some(&BAGELGEIST_SANDWICH),
+            Toasted::RyeIP => Some(&RYE_I_P_SANDWICH),
+            Toasted::PlainWraith => Some(&PLAIN_WRAITH_SANDWICH),
+            Toasted::Poptergeist => Some(&POPTERGEIST_SANDWICH),
+            Toasted::PainPerdu => Some(&PAIN_PERDU_SANDWICH),
+            Toasted::StayPufft => None,
         }
     }
 

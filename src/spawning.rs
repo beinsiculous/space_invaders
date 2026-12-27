@@ -77,18 +77,18 @@ pub(crate) fn spawn_effect(world: &mut World, effect: &Effect, hold: bool) -> En
     entity
 }
 
-/// Spawn a toast as `spread` saves it: it changes, then dances. Sprite-only, no collider, and in
-/// its own colours, because the chaos shade goes with the haunting.
-pub(crate) fn spawn_saved_toast(world: &mut World, spec: &SheetSpec, sheet: &SpriteSheet, spread: Spread, position: Vec2, depth: f32) -> EntityId {
-    let (sprite, animation) = art_components(sheet, spec, depth);
-    let (saved, happy) = (spread.saved_clip(), spread.happy_clip());
-    let machine = ClipStateMachine::new(&saved, vec![
-        (saved.clone(), ClipState::new(&saved, OnFinished::Next(happy.clone()))),
-        (happy.clone(), ClipState::staying(&happy)),
+/// Spawn a saved toast or a sandwich: it plays `change` once, then dances `dance`. Sprite-only, no
+/// collider, and in its own colours, because the chaos shade goes with the haunting.
+pub(crate) fn spawn_saved(world: &mut World, name: &str, art: (&SheetSpec, &SpriteSheet), (change, dance): (String, String)) -> EntityId {
+    let (spec, sheet) = art;
+    let (sprite, animation) = art_components(sheet, spec, SAVED_DEPTH);
+    let machine = ClipStateMachine::new(&change, vec![
+        (change.clone(), ClipState::new(&change, OnFinished::Next(dance.clone()))),
+        (dance.clone(), ClipState::staying(&dance)),
     ]);
     world.spawn()
-        .with(Name::new("Saved Toast"))
-        .with(Transform2D::from_parts(position, 0.0, spec.scale()))
+        .with(Name::new(name))
+        .with(Transform2D::from_parts(Vec2::ZERO, 0.0, spec.scale()))
         .with(sprite)
         .with(animation)
         .with(machine)

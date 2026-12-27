@@ -54,6 +54,7 @@ impl SpaceInvadersGame {
 
         self.refresh_actors(ctx);
         self.spawn_current_wave(ctx.world);
+        self.load_sandwich(ctx.assets);
         self.state = if show_card {
             GameState::LevelCard {
                 seconds_left: crate::level_card::LEVEL_CARD_SECONDS,
@@ -74,6 +75,7 @@ impl SpaceInvadersGame {
         self.clear_wave_transients(ctx.world);
         self.current_level = (self.current_level + 1).min(crate::levels::LEVEL_COUNT - 1);
         self.spawn_current_wave(ctx.world);
+        self.load_sandwich(ctx.assets);
         self.state = GameState::LevelCard {
             seconds_left: crate::level_card::LEVEL_CARD_SECONDS,
         };

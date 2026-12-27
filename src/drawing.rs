@@ -307,6 +307,7 @@ pub(crate) fn notice_text(notice: Notice, mode: GameMode) -> String {
     match notice {
         Notice::SaucerBonus(bonus) => format!("SAUCER +{bonus}"),
         Notice::AlaMoanSaved => format!("THE ALA-MOAN +{ALA_MOAN_POINTS}"),
+        Notice::Sandwich(bonus) => format!("SANDWICH! +{bonus}"),
         Notice::Clogged { player } => match mode {
             GameMode::SinglePlayer => "CRUMBS IN THE JAR!".to_string(),
             GameMode::TwoPlayerCoop => format!("P{} CLOGGED!", player + 1),
@@ -317,7 +318,7 @@ pub(crate) fn notice_text(notice: Notice, mode: GameMode) -> String {
 fn notice_color(notice: Notice) -> Color {
     match notice {
         Notice::SaucerBonus(_) => Color::from(SAUCER_BURST_COLOR),
-        Notice::AlaMoanSaved | Notice::Clogged { .. } => Color::from(PLAIN_CRUMB_COLOR),
+        Notice::AlaMoanSaved | Notice::Sandwich(_) | Notice::Clogged { .. } => Color::from(PLAIN_CRUMB_COLOR),
     }
 }
 

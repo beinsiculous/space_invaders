@@ -54,9 +54,20 @@ pub(crate) const SAVED_STAYS_SECONDS: f32 = 1.6;
 /// Then he pops up, this much faster each second, and is gone within one.
 pub(crate) const SAVED_POP_ACCELERATION: f32 = 1200.0;
 
+/// How long a Toasted takes to change into a happy toast: his `saved_` clips.
+pub(crate) const SAVED_CHANGE_SECONDS: f32 = 0.9;
+/// Two of one bread saved within this long of each other make a sandwich. A shot from the ground
+/// reaches the lowest row in about 0.42 s, so two quick jets can do it with one in flight.
+pub(crate) const SANDWICH_SECONDS: f32 = 0.5;
+/// They must have marched this close, middle to middle: next to each other, the diagonal included.
+pub(crate) const SANDWICH_REACH: f32 = 80.0;
+/// The two slide this far from the middle between them while they change, where `join_` starts.
+pub(crate) const SANDWICH_APART: f32 = 27.0;
+/// Two that must change sides go over and under each other by this much.
+pub(crate) const SANDWICH_HOP: f32 = 26.0;
 /// The next level or the win waits this long for the last of them: his dance, and most of his pop.
 pub(crate) const WAVE_OVER_SECONDS: f32 = 2.2;
-/// A saved toast's middle keeps this far from the sides, so he is seen however fast the fleet
+/// A saved toast's middle turns back this far from the sides, so he is seen however fast the fleet
 /// carries his place past them.
 pub(crate) const SAVED_SIDE_ROOM: f32 = 30.0;
 

@@ -121,7 +121,10 @@ fn a_toast_saved_as_the_fleet_drops_keeps_his_row_and_one_carried_past_the_side_
     harness.context(|game, _| game.formation_offset.x = 400.0);
     clear_field(&mut harness, |invader| invader.column == 0);
     step_quietly(&mut harness, 1, &[]);
-    assert_eq!(position_of(&harness, toast).x, WIN_W / 2.0 - SAVED_SIDE_ROOM);
+    step_quietly(&mut harness, 1, &[]);
+    let x = position_of(&harness, toast).x;
+    let (place, side) = (OUTERMOST_COLUMN_X + 400.0, WIN_W / 2.0 - SAVED_SIDE_ROOM);
+    assert!((x - (2.0 * side - place)).abs() < 12.0, "{x} is not as far back as he went past");
 }
 
 #[test]
@@ -167,4 +170,195 @@ fn a_toast_stays_put_until_he_has_danced() {
     assert_eq!(pop_height(SAVED_STAYS_SECONDS), 0.0);
     let farthest = WIN_H / 2.0 - INVASION_Y;
     assert!(pop_height(SAVED_STAYS_SECONDS + 1.0) > farthest, "gone from anywhere within a second");
+}
+
+/// Save the slice at `row`, `column` with `player`'s jar, wearing `spread`.
+fn save_with(harness: &mut GameHarness<SpaceInvadersGame>, player: usize, spread: Spread, row: usize, column: usize) {
+    let target = slice(harness, row, column);
+    let kind = harness.game().invaders.iter().find(|slice| slice.entity == target).expect("alive").kind;
+    let before = harness.game().saved.len();
+    let shot = spawn_test_shot(harness, player);
+    harness.context(|_, ctx| ctx.world.add_component(&shot, spread).expect("a live shot"));
+    step_quietly(harness, 1, &[]);
+    aim_shot(harness, shot, Target::Invader(target), aim_for(kind));
+    step_quietly(harness, 2, &[]);
+    assert_eq!(harness.game().saved.len(), before + 1);
+}
+
+fn pairs(harness: &GameHarness<SpaceInvadersGame>) -> usize {
+    harness.game().saved.iter().filter(|toast| toast.half.is_some_and(|half| half.pairing.is_some())).count()
+}
+
+/// Steps enough for the later toast of a pair to have changed.
+const CHANGED: usize = (SAVED_CHANGE_SECONDS / FRAME) as usize + 2;
+
+#[test]
+fn two_neighbours_saved_together_slide_side_by_side_clap_dance_and_pop_as_one_sandwich() {
+    let mut harness = harness(GameMode::SinglePlayer, ChaosMode::Insiculous);
+    save_with(&mut harness, 0, Spread::Strawberry, 3, 4);
+    step_quietly(&mut harness, 10, &[]);
+    save_with(&mut harness, 0, Spread::Strawberry, 2, 5);
+    let points = Toasted::PlainWraith.spec().points;
+    assert_eq!(harness.game().players[0].score, points * 4, "each pays again");
+    assert_eq!(harness.game().notice.map(|(notice, _)| notice), Some(Notice::Sandwich(points * 2)));
+    assert_eq!(harness.game().invaders.len(), 38);
+    let toasts = [harness.game().saved[0].entity, harness.game().saved[1].entity];
+
+    let left = CHANGED - 5;
+    step_quietly(&mut harness, left, &[]);
+    let gap = position_of(&harness, toasts[1]) - position_of(&harness, toasts[0]);
+    assert!((gap - Vec2::X * SANDWICH_APART * 2.0).length() < 4.0, "side by side: {gap}");
+    let middle = (position_of(&harness, toasts[0]) + position_of(&harness, toasts[1])) / 2.0;
+    step_quietly(&mut harness, 5, &[]);
+
+    assert_eq!(harness.game().saved.len(), 1);
+    assert!(toasts.iter().all(|toast| !harness.world().entities().contains(toast)), "the two are one now");
+    let sandwich = harness.game().saved[0].entity;
+    assert_eq!(machine_state(&harness, sandwich), "join_strawberry_strawberry");
+    assert!(position_of(&harness, sandwich).distance(middle) < 20.0, "it stands between them, a few steps of the march on");
+    step_quietly(&mut harness, 55, &[]);
+    assert_eq!(machine_state(&harness, sandwich), "sandwich_strawberry_strawberry");
+    step_quietly(&mut harness, 120, &[]);
+    assert!(harness.game().saved.is_empty() && !harness.world().entities().contains(&sandwich));
+    assert_eq!(harness.game().players[0].score, points * 4, "paid once");
+}
+
+#[test]
+fn a_co_op_sandwich_shows_both_spreads_in_the_sheets_order_and_pays_each_jar_for_its_own_toast() {
+    let mut harness = harness(GameMode::TwoPlayerCoop, ChaosMode::Normal);
+    // Grape is on the left here, and the sheets draw strawberry there: the two change sides.
+    save_with(&mut harness, 1, Spread::Grape, 3, 4);
+    save_with(&mut harness, 0, Spread::Strawberry, 3, 5);
+    let points = Toasted::PlainWraith.spec().points;
+    assert_eq!([harness.game().players[0].score, harness.game().players[1].score], [points * 2; 2]);
+    let toasts = [harness.game().saved[0].entity, harness.game().saved[1].entity];
+    for _ in 0..CHANGED {
+        if harness.world().entities().contains(&toasts[0]) {
+            let apart = position_of(&harness, toasts[0]).distance(position_of(&harness, toasts[1]));
+            assert!(apart > 40.0, "they go round each other, not through: {apart} apart");
+        }
+        step_quietly(&mut harness, 1, &[]);
+    }
+    let sandwich = harness.game().saved[0].entity;
+    assert_eq!(machine_state(&harness, sandwich), "join_strawberry_grape");
+}
+
+#[test]
+fn every_pair_of_spreads_makes_its_sandwich_whichever_is_saved_first() {
+    for (index, left) in Spread::ALL.into_iter().enumerate() {
+        for right in Spread::ALL.into_iter().skip(index) {
+            for (first, second) in [(left, right), (right, left)] {
+                let mut harness = harness(GameMode::SinglePlayer, ChaosMode::Normal);
+                save_with(&mut harness, 0, first, 3, 4);
+                save_with(&mut harness, 0, second, 3, 5);
+                step_quietly(&mut harness, CHANGED, &[]);
+                assert_eq!(harness.game().saved.len(), 1);
+                assert_eq!(machine_state(&harness, harness.game().saved[0].entity), left.join_clip(right));
+            }
+        }
+    }
+}
+
+#[test]
+fn toasts_saved_too_late_too_far_apart_or_of_two_breads_stay_two_toasts_and_a_third_stays_single() {
+    let normal = || harness(GameMode::SinglePlayer, ChaosMode::Normal);
+    let mut late = normal();
+    save_with(&mut late, 0, Spread::Strawberry, 3, 4);
+    step_quietly(&mut late, (SANDWICH_SECONDS / FRAME) as usize, &[]);
+    save_with(&mut late, 0, Spread::Strawberry, 3, 5);
+    assert_eq!(pairs(&late), 0);
+
+    let mut far = normal();
+    save_with(&mut far, 0, Spread::Strawberry, 3, 4);
+    save_with(&mut far, 0, Spread::Strawberry, 3, 6);
+    assert_eq!(pairs(&far), 0);
+
+    let mut mixed = harness_classic_mixed(GameMode::SinglePlayer, ChaosMode::Normal);
+    save_with(&mut mixed, 0, Spread::Strawberry, 3, 4);
+    save_with(&mut mixed, 0, Spread::Strawberry, 2, 4);
+    assert_eq!(pairs(&mixed), 0);
+
+    let mut three = normal();
+    for column in [4, 5, 6] {
+        save_with(&mut three, 0, Spread::Strawberry, 3, column);
+    }
+    assert_eq!(pairs(&three), 2);
+    step_quietly(&mut three, CHANGED, &[]);
+    assert_eq!(three.game().saved.len(), 2, "a sandwich and a toast");
+    let points = Toasted::PlainWraith.spec().points;
+    assert_eq!(three.game().players[0].score, points * 5);
+}
+
+#[test]
+fn a_sandwich_that_ends_a_level_is_seen_through_and_the_next_level_has_its_own_bread_ready() {
+    let mut harness = harness(GameMode::SinglePlayer, ChaosMode::Normal);
+    clear_field(&mut harness, |invader| invader.row == 3 && (4..=5).contains(&invader.column));
+    save_with(&mut harness, 0, Spread::Strawberry, 3, 4);
+    save_with(&mut harness, 0, Spread::Strawberry, 3, 5);
+    step_quietly(&mut harness, CHANGED + 60, &[]);
+    let sandwich = harness.game().saved[0].entity;
+    assert_eq!(machine_state(&harness, sandwich), "sandwich_strawberry_strawberry");
+    let danced = position_of(&harness, sandwich).y;
+    step_quietly(&mut harness, 60, &[]);
+    assert_eq!(harness.game().state, GameState::Playing);
+    assert!(harness.game().saved.is_empty() || position_of(&harness, sandwich).y > danced + 40.0, "and seen to go");
+
+    see_the_last_one_off(&mut harness);
+    assert!(matches!(harness.game().state, GameState::LevelCard { .. }));
+    assert!(harness.game().saved.is_empty());
+    let bread = |harness: &GameHarness<SpaceInvadersGame>| harness.game().sheets.sandwich.as_ref().map(|(bread, _)| *bread);
+    assert_eq!(bread(&harness), Some(Toasted::RyeIP));
+    harness.context(|game, ctx| game.start_level_immediately(ctx, crate::levels::LEVEL_STAY_PUFFT));
+    assert_eq!(bread(&harness), None);
+    harness.context(|game, ctx| game.start_level_immediately(ctx, crate::levels::LEVEL_WHITE_BREAD));
+    assert_eq!(bread(&harness), Some(Toasted::PlainWraith));
+}
+
+#[test]
+fn a_pair_turns_back_at_the_side_as_one() {
+    let mut harness = harness(GameMode::SinglePlayer, ChaosMode::Normal);
+    save_with(&mut harness, 0, Spread::Strawberry, 3, 4);
+    save_with(&mut harness, 0, Spread::Strawberry, 3, 5);
+    let toasts = [harness.game().saved[0].entity, harness.game().saved[1].entity];
+    for step in 0..CHANGED + 20 {
+        harness.context(|game, _| game.formation_offset.x = 500.0);
+        step_quietly(&mut harness, 1, &[]);
+        let here: Vec<f32> = harness.game().saved.iter().map(|toast| position_of(&harness, toast.entity).x).collect();
+        assert!(here.iter().all(|x| *x <= WIN_W / 2.0 - SAVED_SIDE_ROOM + 1.0), "step {step}: {here:?}");
+        if harness.world().entities().contains(&toasts[0]) {
+            assert!((here[1] - here[0]).abs() > 50.0, "step {step}: {here:?}");
+        }
+    }
+}
+
+#[test]
+fn two_sandwiches_carried_past_the_side_are_still_two_to_look_at() {
+    let mut harness = harness(GameMode::SinglePlayer, ChaosMode::Insiculous);
+    for column in [6, 7, 8, 9] {
+        save_with(&mut harness, 0, Spread::Strawberry, 3, column);
+    }
+    step_quietly(&mut harness, CHANGED, &[]);
+    harness.context(|game, _| game.formation_offset.x = 330.0);
+    step_quietly(&mut harness, 2, &[]);
+    assert_eq!(harness.game().saved.len(), 2);
+    let [one, other] = [0, 1].map(|index| position_of(&harness, harness.game().saved[index].entity).x);
+    assert!((one - other).abs() > 90.0, "{one} and {other}");
+}
+
+#[test]
+fn the_time_between_two_saves_is_the_time_between_them_whatever_the_frames() {
+    // 24 even frames are 0.4 s; the length of the one the second hit lands on decides.
+    for (last_frame, makes_one) in [(0.08, true), (0.12, false)] {
+        let mut harness = harness(GameMode::SinglePlayer, ChaosMode::Normal);
+        save_with(&mut harness, 0, Spread::Strawberry, 3, 4);
+        let saved_for = harness.game().saved[0].age;
+        let target = slice(&harness, 3, 5);
+        let shot = spawn_test_shot(&mut harness, 0);
+        step_quietly(&mut harness, 24 - (saved_for / FRAME).round() as usize, &[]);
+        assert!((harness.game().saved[0].age - 0.4).abs() < 0.001);
+        aim_shot(&mut harness, shot, Target::Invader(target), aim_for(Toasted::PlainWraith));
+        harness.step(last_frame, &[]);
+        assert_eq!(harness.game().saved.len(), 2, "the hit lands on the long frame");
+        assert_eq!(pairs(&harness) == 2, makes_one, "0.4 s and {last_frame} s");
+    }
 }

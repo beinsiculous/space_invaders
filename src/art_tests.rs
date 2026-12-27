@@ -106,9 +106,39 @@ fn every_toasted_has_a_change_and_a_dance_in_every_spread() {
             let (saved, happy) = (clip(spread.saved_clip()), clip(spread.happy_clip()));
             assert!(!saved.looping && happy.looping, "{}", spec.path);
             let change = saved.frame_indices.len() as f32 / saved.fps;
-            assert!(change < SAVED_STAYS_SECONDS, "{} pops up before he has changed", spec.path);
+            assert!((change - SAVED_CHANGE_SECONDS).abs() < 0.001, "{} changes in {change} s", spec.path);
         }
     }
+}
+
+#[test]
+fn every_sandwich_starts_where_its_toasts_stand_and_joins_every_pair_before_it_pops() {
+    let breads = [Toasted::SourDoom, Toasted::Bagelgeist, Toasted::RyeIP, Toasted::PlainWraith, Toasted::Poptergeist, Toasted::PainPerdu];
+    for bread in breads {
+        let (toast, spec) = (bread.spec().sheet, bread.sandwich().expect("a sandwich"));
+        let sheet = sidecar(spec).sheet;
+        for (index, left) in Spread::ALL.into_iter().enumerate() {
+            for right in Spread::ALL.into_iter().skip(index) {
+                let clip = |wanted: String| sheet.clips.iter().find(|(name, _)| *name == wanted)
+                    .unwrap_or_else(|| panic!("{} has no {wanted}", spec.path)).1.clone();
+                let (join, dance) = (clip(left.join_clip(right)), clip(left.sandwich_clip(right)));
+                assert!(!join.looping && dance.looping, "{}", spec.path);
+                assert!((join.frame_indices.len() as f32) / join.fps < SAVED_STAYS_SECONDS, "{}", spec.path);
+            }
+        }
+        // `join_` opens on the two toasts as they are when they stop sliding: the box of that frame
+        // is one toast's either side, `SANDWICH_APART` from the middle.
+        let first = |spec: &SheetSpec, clip: &str| {
+            let frame = frames(spec, &[clip])[0];
+            frame_box(&pixels(spec), spec, frame).expect("a drawn frame")
+        };
+        let one = first(toast, "happy_strawberry");
+        let pair = first(spec, "join_strawberry_strawberry");
+        let aside = Vec2::new(toast.cell.x / 2.0, 0.0);
+        let (low, high) = (one.0 + aside - Vec2::X * SANDWICH_APART, one.1 + aside + Vec2::X * SANDWICH_APART);
+        assert!((pair.0 - low).abs().max_element() <= 1.0 && (pair.1 - high).abs().max_element() <= 1.0, "{}: {pair:?}, not {low} {high}", spec.path);
+    }
+    assert!(Toasted::StayPufft.sandwich().is_none());
 }
 
 #[test]

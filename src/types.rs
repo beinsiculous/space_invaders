@@ -1,6 +1,6 @@
 use engine_core::prelude::*;
 
-use crate::art::{Hero, Toasted, BUNKER_STATE_CLIPS};
+use crate::art::{Hero, Spread, Toasted, BUNKER_STATE_CLIPS};
 use crate::constants::{BUNKER_COUNT, BUNKER_STATE_DAMAGE, STARTING_LIVES};
 
 #[derive(Debug, Clone, PartialEq)]
@@ -114,13 +114,41 @@ pub(crate) struct Invader {
     pub(crate) hits_left: u32,
 }
 
-/// A Toasted that a spread has saved: a happy toast on his way off the screen.
+/// A Toasted that a spread has saved, or the sandwich two of them made, on the way off the screen.
 pub(crate) struct SavedToast {
     pub(crate) entity: EntityId,
     /// Where he stands, less the march when he goes along with it.
     pub(crate) place: Vec2,
     pub(crate) marches: bool,
     pub(crate) age: f32,
+    /// How near the sides the middle of him, or of his pair, comes before he turns back.
+    pub(crate) side_room: f32,
+    /// What he brings to a sandwich; `None` for anyone who makes none.
+    pub(crate) half: Option<SandwichHalf>,
+}
+
+/// One toast's part in a sandwich.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct SandwichHalf {
+    pub(crate) bread: Toasted,
+    pub(crate) spread: Spread,
+    /// The player who saved him, and is paid again when he finds a partner.
+    pub(crate) player: usize,
+    pub(crate) pairing: Option<Pairing>,
+}
+
+/// The sandwich a changing toast is on his way to.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct Pairing {
+    pub(crate) partner: EntityId,
+    pub(crate) is_left: bool,
+    /// The middle between the two when they met, where the sandwich will stand.
+    pub(crate) middle: Vec2,
+    /// How far he slides each second to be at his side of it in time.
+    pub(crate) slide: Vec2,
+    /// The height of his way round his partner: up, down, or 0 when nobody is in his way.
+    pub(crate) hop: f32,
+    pub(crate) seconds_left: f32,
 }
 
 /// What an enemy shot is: a burnt crumb from the formation, or dry crumbs from The Ala-Moan.
@@ -165,6 +193,7 @@ pub(crate) struct Flyer {
 pub(crate) enum Notice {
     SaucerBonus(u32),
     AlaMoanSaved,
+    Sandwich(u32),
     Clogged { player: usize },
 }
 
@@ -230,6 +259,9 @@ pub(crate) struct Sheets {
     pub(crate) stay_pufft: SpriteSheet,
     pub(crate) saucer: SpriteSheet,
     pub(crate) ala_moan: SpriteSheet,
+    /// This level's bread and the sandwich two of it make. One at a time: a sheet is 15 MB of
+    /// texture, and a level has one bread.
+    pub(crate) sandwich: Option<(Toasted, SpriteSheet)>,
     pub(crate) wide: SpriteSheet,
     pub(crate) narrow: SpriteSheet,
     /// Each jar's shot is the same jet in the flavour it wears.
@@ -299,6 +331,7 @@ impl Default for Sheets {
             stay_pufft: SpriteSheet::placeholder(),
             saucer: SpriteSheet::placeholder(),
             ala_moan: SpriteSheet::placeholder(),
+            sandwich: None,
             wide: SpriteSheet::placeholder(),
             narrow: SpriteSheet::placeholder(),
             wide_jet: SpriteSheet::placeholder(),
