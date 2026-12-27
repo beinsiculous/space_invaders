@@ -68,7 +68,7 @@ fn players_can_try_a_lid_at_the_title_and_equip_it_in_a_paused_match_by_touch() 
         harness.steps(3, FRAME);
         assert_eq!(harness.game().state, GameState::Playing);
         let cannon = harness.game().players[0].entity;
-        let before = harness.game().sheets.wide.texture.id;
+        let before = harness.game().sheets.wide_gear;
         harness.tap_control(GameAction::Menu);
         harness.steps(3, FRAME);
         tap_row(&mut harness, "Players");
@@ -89,7 +89,7 @@ fn players_can_try_a_lid_at_the_title_and_equip_it_in_a_paused_match_by_touch() 
         let game = harness.game();
         assert!(game.pause.is_active());
         assert_eq!(game.players[0].entity, cannon);
-        assert_ne!(game.sheets.wide.texture.id, before);
+        assert_ne!(game.sheets.wide_gear, before);
         assert_eq!(
             game.wardrobe.as_ref().unwrap().equipped(0).icon(0),
             "strawberry_wide_gold"

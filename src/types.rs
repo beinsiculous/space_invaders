@@ -327,6 +327,9 @@ pub(crate) struct Sheets {
     pub(crate) sandwich: Option<(Toasted, SpriteSheet)>,
     pub(crate) wide: SpriteSheet,
     pub(crate) narrow: SpriteSheet,
+    /// What each jar has on its mouth: a lid, or the heap of jelly on an open one.
+    pub(crate) wide_gear: Option<WornSprite>,
+    pub(crate) narrow_gear: Option<WornSprite>,
     /// Each jar's shot is the same jet in the flavour it wears.
     pub(crate) wide_jet: SpriteSheet,
     pub(crate) narrow_jet: SpriteSheet,
@@ -356,6 +359,13 @@ impl Sheets {
         match hero {
             Hero::Wide => &self.wide,
             Hero::Narrow => &self.narrow,
+        }
+    }
+
+    pub(crate) fn hero_gear(&self, hero: Hero) -> Option<&WornSprite> {
+        match hero {
+            Hero::Wide => self.wide_gear.as_ref(),
+            Hero::Narrow => self.narrow_gear.as_ref(),
         }
     }
 
@@ -399,6 +409,8 @@ impl Default for Sheets {
             sandwich: None,
             wide: SpriteSheet::placeholder(),
             narrow: SpriteSheet::placeholder(),
+            wide_gear: None,
+            narrow_gear: None,
             wide_jet: SpriteSheet::placeholder(),
             narrow_jet: SpriteSheet::placeholder(),
             burnt_crumb: SpriteSheet::placeholder(),

@@ -27,6 +27,12 @@ fn equip_from_pause(harness: &mut GameHarness<SpaceInvadersGame>, index: usize) 
     assert!(harness.game().pause.is_active());
 }
 
+/// The jar he is drawn as and what is on his mouth.
+fn look_of(game: &GameHarness<SpaceInvadersGame>, entity: EntityId) -> (u32, WornSprite) {
+    let world = game.world();
+    (world.get::<Sprite>(entity).unwrap().texture_handle, *world.get::<WornSprite>(entity).expect("a jar always wears something"))
+}
+
 fn choose_jar(harness: &mut GameHarness<SpaceInvadersGame>, index: usize) {
     harness.tap(KeyCode::Escape);
     equip_from_pause(harness, index);
@@ -76,9 +82,16 @@ fn a_fresh_title_can_dress_the_second_jar_before_coop_is_selected() {
     let jars = &game.game().sheets;
     assert_eq!(game.game().players.len(), 2);
     assert_eq!(jars.wide.path, "sprites/ai_strawberry_wide_3d.png");
-    assert_eq!(jars.narrow.path, "sprites/ai_grape_narrow_gold_3d.png");
+    assert_eq!(jars.narrow.path, "sprites/ai_grape_narrow_3d.png");
     let actual = game.world().get::<Sprite>(cannon(&game, 1)).unwrap();
     assert_eq!(actual.texture_handle, jars.narrow.texture.id);
+    let worn = |index| game.world().get::<WornSprite>(cannon(&game, index)).cloned();
+    assert_eq!((worn(0), worn(1)), (jars.wide_gear, jars.narrow_gear));
+    let wardrobe = game.game().wardrobe.as_ref().unwrap();
+    for (index, icon) in ["strawberry_wide", "grape_narrow_gold"].into_iter().enumerate() {
+        assert_eq!(wardrobe.equipped(index).icon(index), icon);
+        assert_eq!(worn(index), Some(wardrobe.equipped(index).gear[index]));
+    }
 }
 
 #[test]
@@ -162,24 +175,25 @@ fn both_jars_keep_their_lids_through_a_hit_and_restart() {
         let hurt = game.game().players[index]
             .hurt_entity
             .expect("detached hurt");
-        let before = game.world().get::<Sprite>(hurt).unwrap().texture_handle;
+        let before = look_of(&game, hurt);
         choose_jar(&mut game, index);
-        let current = game.world().get::<Sprite>(hurt).unwrap().texture_handle;
-        assert_ne!(current, before);
+        let current = look_of(&game, hurt);
+        assert!(current.0 != before.0 && current.1 != before.1);
+        assert_eq!(current.1, game.game().wardrobe.as_ref().unwrap().equipped(index).gear[index]);
         assert_eq!(
-            game.world().get::<Sprite>(entity).unwrap().texture_handle,
+            look_of(&game, entity),
             current
         );
         step_quietly(&mut game, 30, &[]);
         assert!(game.world().get::<Sprite>(entity).unwrap().visible);
         assert_eq!(
-            game.world().get::<Sprite>(entity).unwrap().texture_handle,
+            look_of(&game, entity),
             current
         );
         game.context(|game, ctx| game.restart_match(ctx));
         let fresh = cannon(&game, index);
         assert_eq!(
-            game.world().get::<Sprite>(fresh).unwrap().texture_handle,
+            look_of(&game, fresh),
             current
         );
     }
@@ -244,13 +258,10 @@ fn matching_outfits_leave_both_cannons_and_their_shots_on_the_same_paths() {
 fn a_remote_seat_uses_defaults_and_restores_the_local_look_on_disconnect() {
     let mut game = harness(GameMode::TwoPlayerCoop, ChaosMode::Normal);
     let actor = cannon(&game, 1);
-    let skin = |game: &GameHarness<SpaceInvadersGame>| {
-        game.world().get::<Sprite>(actor).unwrap().texture_handle
-    };
-    let bare = skin(&game);
+    let bare = look_of(&game, actor);
     choose_jar(&mut game, 1);
-    let dressed = skin(&game);
-    assert_ne!(dressed, bare);
+    let dressed = look_of(&game, actor);
+    assert!(dressed.0 != bare.0 && dressed.1 != bare.1);
     game.tap(KeyCode::Escape);
     game.tap(KeyCode::ArrowDown);
     game.tap(KeyCode::Enter);
@@ -266,9 +277,9 @@ fn a_remote_seat_uses_defaults_and_restores_the_local_look_on_disconnect() {
     );
     assert!(!game.game().wardrobe.as_ref().unwrap().is_open());
     assert!(game.game().pause.is_active());
-    assert_eq!(skin(&game), bare);
+    assert_eq!(look_of(&game, actor), bare);
     game.step(FRAME, &[InputEvent::RemotePlayerCleared(PlayerId::P2)]);
-    assert_eq!(skin(&game), dressed);
+    assert_eq!(look_of(&game, actor), dressed);
 }
 
 #[test]
@@ -284,6 +295,9 @@ fn last_life_keeps_the_lid_on_the_held_pose_until_an_explicit_change() {
     let skin = |game: &GameHarness<SpaceInvadersGame>| {
         game.world().get::<Sprite>(hurt).unwrap().texture_handle
     };
+    let worn = |game: &GameHarness<SpaceInvadersGame>| game.world().get::<WornSprite>(hurt).cloned();
+    let lid = worn(&game);
+    assert!(lid.is_some() && lid == game.game().sheets.narrow_gear, "he is hurt in what he wore");
     assert_eq!(skin(&game), dressed);
     game.tap(KeyCode::Escape);
     game.tap(KeyCode::ArrowDown);
@@ -300,11 +314,12 @@ fn last_life_keeps_the_lid_on_the_held_pose_until_an_explicit_change() {
             }
         } else {
             game.tap(Escape);
-            assert_eq!(skin(&game), dressed);
+            assert_eq!((skin(&game), worn(&game)), (dressed, lid));
         }
         assert!(game.game().pause.is_active());
     }
-    assert_ne!(skin(&game), dressed);
+    assert_eq!(skin(&game), dressed, "the same grape glass");
+    assert!(worn(&game).is_some() && worn(&game) != lid, "he took his lid off");
     assert_eq!(
         game.game().wardrobe.as_ref().unwrap().equipped(1).icon(1),
         "grape_narrow"
@@ -504,4 +519,21 @@ fn the_player_number_belongs_to_the_held_hurt_and_leaves_with_it() {
     run.step(1. / 60., &[]);
     assert!(marker_center(&run, "P1").is_some());
     assert!(marker_center(&run, "P2").is_none());
+}
+
+/// The narrow jar has no such gear, so the wide one's is not left behind.
+#[test]
+fn half_a_pair_of_gear_is_given_back() {
+    use crate::wardrobe::pair;
+    let mut game = harness(GameMode::TwoPlayerCoop, ChaosMode::Normal);
+    game.context(|game, ctx| {
+        let bodies = [game.sheets.wide.clone(), game.sheets.narrow.clone()];
+        let held = ctx.assets.texture_count();
+        let mut unlike = bodies.clone();
+        unlike[1].clips.clear();
+        assert!(pair(ctx.assets, &unlike, "gold", Spread::Grape).is_none());
+        assert_eq!(ctx.assets.texture_count(), held);
+        assert!(pair(ctx.assets, &bodies, "gold", Spread::Grape).is_some());
+        assert_eq!(ctx.assets.texture_count(), held + 2);
+    });
 }
