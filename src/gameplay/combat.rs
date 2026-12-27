@@ -5,11 +5,10 @@ use engine_core::prelude::*;
 
 use crate::art::*;
 use crate::constants::*;
-use crate::spawning::{spawn_effect, spawn_shot, Effect, ShotRecipe};
+use crate::spawning::{invader_home_for_kind, spawn_effect, spawn_shot, Effect, ShotRecipe};
 use crate::music::Moment;
 use crate::types::*;
 
-use super::bunkers::Chip;
 use super::players::ShotOutcome;
 use super::{entity_position, rects_overlap};
 
@@ -47,6 +46,11 @@ pub(crate) fn passes_through_hole(shot_x: f32, cell_left: f32) -> bool {
     shot_x >= cell_left + first && shot_x < cell_left + past_last
 }
 
+/// The spread `shot` left its jar with.
+fn carried(world: &World, shot: EntityId) -> Spread {
+    world.get::<Spread>(shot).copied().unwrap_or_default()
+}
+
 impl SpaceInvadersGame {
     /// The formation's return fire: a per-frame pseudo-random draw against the fleet's
     /// fire rate; the crumb drops from the lowest Toasted of a pseudo-randomly chosen
@@ -81,7 +85,7 @@ impl SpaceInvadersGame {
         let spec = kind.sheet();
         let (depth, name) = match kind {
             EnemyShotKind::Crumb => (BURNT_CRUMB_DEPTH, "Burnt Crumb"),
-            EnemyShotKind::JamGlob => (JAM_GLOB_DEPTH, "Jam Glob"),
+            EnemyShotKind::DryCrumb => (DRY_CRUMB_DEPTH, "Dry Crumbs"),
         };
         let recipe = ShotRecipe { name, spec, sheet: self.sheets.enemy_shot(kind), depth, half_collider: half_size(spec) };
         let entity = spawn_shot(world, &mut self.physics, &recipe, position, Vec2::new(0.0, -speed));
@@ -150,7 +154,7 @@ impl SpaceInvadersGame {
                         fan.butter_hits += 1;
                         fan.butter_hits <= 2
                     }) {
-                        self.damage_bunker(ctx, block, Chip::Butter);
+                        self.damage_bunker(ctx, block);
                     }
                     self.finish_player_shot(ctx, index, shot, ShotOutcome::Miss);
                 }
@@ -181,24 +185,35 @@ impl SpaceInvadersGame {
         }
 
         let invader = self.invaders.remove(target);
-        self.bust_slice(ctx, index, invader);
+        self.save_slice(ctx, index, invader, shot);
         ShotOutcome::Kill
     }
 
-    fn bust_slice(&mut self, ctx: &mut GameContext, index: usize, invader: Invader) {
+    /// The spread in `shot` turns the slice into a happy toast, in place of a death.
+    fn save_slice(&mut self, ctx: &mut GameContext, index: usize, invader: Invader, shot: EntityId) {
         let spec = invader.kind.spec();
         self.players[index].score += spec.points;
         if let Some(position) = entity_position(ctx.world, invader.entity) {
-            let theme = ChaosTheme::for_mode(self.chaos_mode);
-            ctx.particles.spawn_burst(position, &crate::effects::crouton_burst(spec.burst_color, &theme, self.sheets.white));
-            let burst = spawn_effect(ctx.world, &Effect {
-                name: "Crouton Burst", spec: &CROUTON_BURST, sheet: &self.sheets.crouton_burst,
-                depth: CROUTON_BURST_DEPTH, clip: BURST_DIE, position, facing: Facing::Right,
-            }, false);
-            self.transient_visuals.push(burst);
+            let sheet = self.sheets.toasted(invader.kind).clone();
+            let marches = invader.kind != Toasted::StayPufft;
+            let place = if marches { invader_home_for_kind(invader.kind, invader.row, invader.column) } else { position };
+            self.splash_spread(ctx, shot, position);
+            self.save_with_shot(ctx, (spec.sheet, &sheet), shot, place, marches);
         }
         self.physics.destroy_entity(ctx.world, invader.entity);
         self.music.play(ctx, Moment::Bust(invader.kind));
+    }
+
+    /// Splash the spread `shot` carries where it landed.
+    pub(super) fn splash_spread(&mut self, ctx: &mut GameContext, shot: EntityId, position: Vec2) {
+        let theme = ChaosTheme::for_mode(self.chaos_mode);
+        ctx.particles.spawn_burst(position, &crate::effects::spread_splash(carried(ctx.world, shot).color(), &theme, self.sheets.white));
+    }
+
+    /// Leave a toast saved in the spread `shot` carries; see [`Self::save_toast`].
+    pub(super) fn save_with_shot(&mut self, ctx: &mut GameContext, art: (&SheetSpec, &SpriteSheet), shot: EntityId, place: Vec2, marches: bool) {
+        let spread = carried(ctx.world, shot);
+        self.save_toast(ctx.world, art, spread, place, marches);
     }
 
     pub(crate) fn spawn_ice_burst(&mut self, world: &mut World, position: Vec2) {
@@ -209,14 +224,14 @@ impl SpaceInvadersGame {
         self.transient_visuals.push(burst);
     }
 
-    /// Resolve the crumbs and globs: a crumb on a live cannon costs it a life, a glob
-    /// jams it; either chips a bunker block it touches. A glob passes the Toasted, and
+    /// Resolve the crumbs: a burnt one on a live cannon costs it a life, dry crumbs
+    /// clog it; either chips a bunker block it touches. Dry crumbs pass the Toasted, and
     /// a cannon waiting out a hit is never struck.
     pub(crate) fn resolve_enemy_shots(&mut self, ctx: &mut GameContext, collisions: &[CollisionData]) {
         let mut spent: Vec<EntityId> = Vec::new();
         let mut hit: Vec<usize> = Vec::new();
-        let mut jammed: Vec<usize> = Vec::new();
-        let mut chips: Vec<(BunkerBlock, Chip)> = Vec::new();
+        let mut clogged: Vec<usize> = Vec::new();
+        let mut chips: Vec<BunkerBlock> = Vec::new();
         for shot in &self.enemy_shots {
             let started = |other: EntityId| {
                 collisions.iter().any(|collision| collision.event.started && collision.event.involves(shot.entity, other))
@@ -228,13 +243,13 @@ impl SpaceInvadersGame {
                 spent.push(shot.entity);
                 match shot.kind {
                     EnemyShotKind::Crumb => hit.push(index),
-                    EnemyShotKind::JamGlob => jammed.push(index),
+                    EnemyShotKind::DryCrumb => clogged.push(index),
                 }
                 continue;
             }
             if let Some(block) = self.bunker_blocks.iter().copied().find(|block| started(block.entity)) {
                 spent.push(shot.entity);
-                chips.push((block, if shot.kind == EnemyShotKind::JamGlob { Chip::Jam } else { Chip::Butter }));
+                chips.push(block);
             }
         }
 
@@ -242,11 +257,11 @@ impl SpaceInvadersGame {
             self.enemy_shots.retain(|live| live.entity != shot);
             self.physics.destroy_entity(ctx.world, shot);
         }
-        for (block, chip) in chips {
-            self.damage_bunker(ctx, block, chip);
+        for block in chips {
+            self.damage_bunker(ctx, block);
         }
-        for index in jammed {
-            self.jam_cannon(index);
+        for index in clogged {
+            self.clog_cannon(index);
         }
         // One crumb a frame is a hit; interleaved hits ([0, 1, 0]) must not cost a life twice.
         hit.sort_unstable();
@@ -272,8 +287,8 @@ impl SpaceInvadersGame {
                 let my_velocity = self.physics.get_body_velocity(mine)
                     .map_or(Vec2::new(0.0, PLAYER_SHOT_SPEED), |(velocity, _)| velocity);
                 let crossing = self.enemy_shots.iter().find(|theirs| {
-                    let fallback_speed = if theirs.kind == EnemyShotKind::JamGlob {
-                        JAM_GLOB_SPEED
+                    let fallback_speed = if theirs.kind == EnemyShotKind::DryCrumb {
+                        DRY_CRUMB_SPEED
                     } else {
                         CRUMB_SPEED
                     };
@@ -334,16 +349,32 @@ impl SpaceInvadersGame {
         {
             return;
         }
+        let last_level = self.current_level + 1 == crate::levels::LEVEL_COUNT;
+        if let Some(seconds_left) = self.wave_over_in {
+            let seconds_left = seconds_left - ctx.delta_time;
+            if seconds_left > 0.0 {
+                self.wave_over_in = Some(seconds_left);
+            } else if last_level {
+                self.wave_over_in = None;
+                self.finish_game(ctx, true);
+            } else {
+                self.advance_to_next_level(ctx);
+            }
+            return;
+        }
+        // It is won now, so nothing in the air may take a life or a streak from it.
+        self.wave_over_in = Some(WAVE_OVER_SECONDS);
+        self.destroy_all_shots(ctx.world);
+        self.destroy_flyer(ctx.world);
         self.music.play(ctx, Moment::Clear);
         ctx.emit_room_cue(&RoomCue::haptic(PlayerId::P1, "score"));
         if self.mode == GameMode::TwoPlayerCoop {
             ctx.emit_room_cue(&RoomCue::haptic(PlayerId::P2, "score"));
         }
-        if self.current_level + 1 < crate::levels::LEVEL_COUNT {
-            self.advance_to_next_level(ctx);
-        } else {
+        if last_level {
+            // With the achievements, before the dance: the pause menu can end the match during it.
             self.unlock_win_achievements(ctx);
-            self.finish_game(ctx, true);
+            self.submit_scores(ctx);
         }
     }
 }

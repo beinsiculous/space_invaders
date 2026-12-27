@@ -69,16 +69,14 @@ fn every_sheet() -> Vec<(&'static SheetSpec, Vec<&'static str>, Vec<&'static str
         (&PAIN_PERDU, vec![MARCH], vec![]),
         (&STAY_PUFFT, vec![MARCH, ATTACK], vec![]),
         (&SAUCER, vec![FLY], vec![]),
-        (&JAMMER, vec![MARCH], vec![]),
+        (&ALA_MOAN, vec![MARCH, ATTACK], vec![]),
         (&WIDE, vec![IDLE, WALK, FIRE, RAPID, SPREAD, HURT], vec![FIRE, SPREAD, HURT]),
         (&NARROW, vec![IDLE, WALK, FIRE, RAPID, SPREAD, HURT], vec![FIRE, SPREAD, HURT]),
         (&JET, vec![FLY], vec![]),
         (&BURNT_CRUMB, vec![FLY], vec![]),
-        (&JAM_GLOB, vec![FLY], vec![]),
-        (&CROUTON_BURST, vec![BURST_DIE], vec![BURST_DIE]),
+        (&DRY_CRUMB, vec![FLY], vec![]),
         (&ICE_BURST, vec![BURST_HIT], vec![BURST_HIT]),
         (&BUTTER_SPLASH, vec![SPLAT], vec![SPLAT]),
-        (&JAM_SPLATTER, vec![SPLAT], vec![SPLAT]),
         (&BUTTER_BUNKER, BUNKER_STATE_CLIPS.to_vec(), vec![]),
         (&COUNTERTOP, vec![], vec![]),
         (&LIFE_ICON, vec![LIFE_ICON_WIDE, LIFE_ICON_NARROW], vec![]),
@@ -93,6 +91,22 @@ fn every_clip_the_game_types_is_declared_and_every_one_shot_plays_once() {
             let (_, clip) = sheet.clips.iter().find(|(clip_name, _)| clip_name == name)
                 .unwrap_or_else(|| panic!("{} has no clip {name}", spec.path));
             assert_eq!(!clip.looping, one_shots.contains(&name), "{} {name}'s looping", spec.path);
+        }
+    }
+}
+
+#[test]
+fn every_toasted_has_a_change_and_a_dance_in_every_spread() {
+    let kinds = [&SOUR_DOOM, &BAGELGEIST, &RYE_I_P, &PLAIN_WRAITH, &POPTERGEIST, &PAIN_PERDU, &STAY_PUFFT, &ALA_MOAN];
+    for spec in kinds {
+        let sheet = sidecar(spec).sheet;
+        for spread in Spread::ALL {
+            let clip = |wanted: String| sheet.clips.iter().find(|(name, _)| *name == wanted)
+                .unwrap_or_else(|| panic!("{} has no {wanted}", spec.path)).1.clone();
+            let (saved, happy) = (clip(spread.saved_clip()), clip(spread.happy_clip()));
+            assert!(!saved.looping && happy.looping, "{}", spec.path);
+            let change = saved.frame_indices.len() as f32 / saved.fps;
+            assert!(change < SAVED_STAYS_SECONDS, "{} pops up before he has changed", spec.path);
         }
     }
 }
@@ -122,10 +136,10 @@ fn every_measured_box_is_the_union_of_the_frames_its_subject_plays() {
         (&PAIN_PERDU, &[MARCH]),
         (&STAY_PUFFT, &[MARCH, ATTACK]),
         (&SAUCER, &[FLY]),
-        (&JAMMER, &[MARCH]),
+        (&ALA_MOAN, &[MARCH, ATTACK]),
         (&JET, &[FLY]),
         (&BURNT_CRUMB, &[FLY]),
-        (&JAM_GLOB, &[FLY]),
+        (&DRY_CRUMB, &[FLY]),
     ] {
         assert_eq!(measured(spec, clips), spec.bounds, "{} over {clips:?}", spec.path);
     }
@@ -178,18 +192,18 @@ fn the_bunker_slice_table_is_the_sheets_own_pixels() {
 #[test]
 fn each_sheet_draws_at_one_depth_nested_from_the_counter_up_under_the_particles() {
     let ladder = [
-        COUNTERTOP_DEPTH, BUNKER_DEPTH, JAM_GLOB_DEPTH, PLAIN_WRAITH_DEPTH, RYE_I_P_DEPTH,
+        COUNTERTOP_DEPTH, BUNKER_DEPTH, DRY_CRUMB_DEPTH, SAVED_DEPTH, PLAIN_WRAITH_DEPTH, RYE_I_P_DEPTH,
         BAGELGEIST_DEPTH, SOUR_DOOM_DEPTH, POPTERGEIST_DEPTH, PAIN_PERDU_DEPTH, STAY_PUFFT_DEPTH,
-        SAUCER_DEPTH, JAMMER_DEPTH, WIDE_DEPTH, NARROW_DEPTH,
-        JET_DEPTH, BURNT_CRUMB_DEPTH, CROUTON_BURST_DEPTH, ICE_BURST_DEPTH,
-        BUTTER_SPLASH_DEPTH, JAM_SPLATTER_DEPTH,
+        SAUCER_DEPTH, ALA_MOAN_DEPTH, WIDE_DEPTH, NARROW_DEPTH,
+        JET_DEPTH, BURNT_CRUMB_DEPTH, ICE_BURST_DEPTH,
+        BUTTER_SPLASH_DEPTH,
     ];
     assert!(ladder.windows(2).all(|pair| pair[0] < pair[1]), "the ladder rises, one depth per sheet");
     let distinct: BTreeSet<i32> = ladder.iter().map(|depth| (depth * 100.0) as i32).collect();
     assert_eq!(distinct.len(), ladder.len());
     assert!(ladder.iter().all(|&depth| depth < 0.5), "every sheet under the engine's particles");
     for kind in ROSTER {
-        assert!(JAM_GLOB_DEPTH < kind.spec().depth, "a glob falls behind the formation");
+        assert!(DRY_CRUMB_DEPTH < kind.spec().depth, "dry crumbs fall behind the formation");
     }
 }
 

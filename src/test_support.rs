@@ -89,6 +89,11 @@ pub(crate) fn step_quietly(harness: &mut GameHarness<SpaceInvadersGame>, frames:
     }
 }
 
+/// Step past the wait that shows the last saved toast dancing.
+pub(crate) fn see_the_last_one_off(harness: &mut GameHarness<SpaceInvadersGame>) {
+    step_quietly(harness, (crate::constants::WAVE_OVER_SECONDS / FRAME).ceil() as usize + 6, &[]);
+}
+
 fn sweep_strays(harness: &mut GameHarness<SpaceInvadersGame>, keep: &[EntityId]) {
     harness.context(|game, ctx| {
         let (kept, strays): (Vec<EnemyShot>, Vec<EnemyShot>) =

@@ -1,5 +1,5 @@
 //! The defending cannons — Wide, and Narrow in co-op: movement and facing, the
-//! trigger, being jammed, and taking a hit. Everything is parameterized by player index,
+//! trigger, being clogged, and taking a hit. Everything is parameterized by player index,
 //! so single player (one cannon) and co-op (two) share one code path.
 
 use engine_core::prelude::*;
@@ -52,7 +52,7 @@ impl SpaceInvadersGame {
     fn update_one_cannon(&mut self, ctx: &mut GameContext, index: usize) {
         let Some(entity) = self.players[index].entity else { return };
         let hero = self.players[index].hero;
-        self.players[index].jammed_for = (self.players[index].jammed_for - ctx.delta_time).max(0.0);
+        self.players[index].clogged_for = (self.players[index].clogged_for - ctx.delta_time).max(0.0);
 
         if let Some(seconds_left) = self.players[index].respawn_in {
             let seconds_left = seconds_left - ctx.delta_time;
@@ -159,7 +159,7 @@ impl SpaceInvadersGame {
         self.players[index].fire_cooldown = (self.players[index].fire_cooldown - ctx.delta_time).max(0.0);
 
         let player = &self.players[index];
-        if !player.is_active() || player.jammed_for > 0.0 || player.fire_cooldown > 0.0 || !self.fire_held(ctx, index) {
+        if !player.is_active() || player.clogged_for > 0.0 || player.fire_cooldown > 0.0 || !self.fire_held(ctx, index) {
             return;
         }
         let (shots, max_live) = player_fire_caps(self.chaos_mode);
@@ -220,6 +220,9 @@ impl SpaceInvadersGame {
         };
         let position = muzzle + Vec2::new(0.0, half_size(&JET).y);
         let shot = spawn_shot(world, &mut self.physics, &recipe, position, Vec2::new(horizontal_speed, PLAYER_SHOT_SPEED));
+        let spread = self.wardrobe.as_ref().map_or(Spread::default(), |jars| jars.equipped(index).spread);
+        // The shot keeps the spread it left with, whatever the jar wears by the time it lands.
+        world.add_component(&shot, spread).ok();
         self.players[index].shots.push(shot);
     }
 
@@ -237,7 +240,7 @@ impl SpaceInvadersGame {
         let facing = self.players[index].facing;
         let position = entity_position(ctx.world, entity).unwrap_or(Vec2::new(self.players[index].x, cannon_y(hero)));
         let theme = ChaosTheme::for_mode(self.chaos_mode);
-        let filling = self.wardrobe.as_ref().map_or(STRAWBERRY, |jars| jars.equipped(index).filling);
+        let filling = self.wardrobe.as_ref().map_or(Spread::default(), |jars| jars.equipped(index).spread).color();
         crate::effects::player_hit_burst(
             ctx.particles, position, half_size(hero.spec().sheet).x, filling, &theme, self.sheets.white,
         );
@@ -245,7 +248,7 @@ impl SpaceInvadersGame {
         self.destroy_all_shots(ctx.world);
         let player = &mut self.players[index];
         player.shot_streak = 0;
-        player.jammed_for = 0.0;
+        player.clogged_for = 0.0;
         player.lives = player.lives.saturating_sub(1);
         let last_life = player.lives == 0;
 
@@ -272,11 +275,11 @@ impl SpaceInvadersGame {
         }
     }
 
-    /// Cannon `index` took a jam glob: no shot until the jam runs out, a second glob
-    /// refreshing it. No life is lost.
-    pub(super) fn jam_cannon(&mut self, index: usize) {
-        self.players[index].jammed_for = JAM_SECONDS;
-        self.show_notice(Notice::Jammed { player: index });
+    /// Cannon `index` took dry crumbs: no shot until they clear, a second shake
+    /// refreshing the wait. No life is lost.
+    pub(super) fn clog_cannon(&mut self, index: usize) {
+        self.players[index].clogged_for = CLOG_SECONDS;
+        self.show_notice(Notice::Clogged { player: index });
     }
 
     pub(super) fn record_bust(&mut self, ctx: &mut GameContext, index: usize) {

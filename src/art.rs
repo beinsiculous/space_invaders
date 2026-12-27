@@ -16,7 +16,6 @@ const SAUCER_CELL: Vec2 = Vec2::new(96.0, 80.0);
 const HERO_CELL: Vec2 = Vec2::new(64.0, 64.0);
 const SHOT_CELL: Vec2 = Vec2::new(16.0, 16.0);
 const SPLASH_CELL: Vec2 = Vec2::new(32.0, 32.0);
-const BURST_CELL: Vec2 = Vec2::new(64.0, 64.0);
 pub(crate) const BUNKER_CELL: Vec2 = Vec2::new(64.0, 48.0);
 pub(crate) const COUNTERTOP_TILE_PX: f32 = 64.0;
 const LIFE_ICON_CELL: Vec2 = Vec2::new(16.0, 16.0);
@@ -83,11 +82,11 @@ pub(crate) const SAUCER: SheetSpec = SheetSpec {
     cell: SAUCER_CELL,
     bounds: (Vec2::new(10.0, 13.0), Vec2::new(85.0, 72.0)),
 };
-/// Jammer crossing the lane, its `march` frames' union: 36 x 46.
-pub(crate) const JAMMER: SheetSpec = SheetSpec {
-    path: "sprites/ai_jammer.png",
+/// The Ala-Moan crossing the lane, his `march` and `attack` frames' union: 48 x 49.
+pub(crate) const ALA_MOAN: SheetSpec = SheetSpec {
+    path: "sprites/ai_ala_moan_3d.png",
     cell: TOASTED_CELL,
-    bounds: (Vec2::new(13.0, 11.0), Vec2::new(49.0, 57.0)),
+    bounds: (Vec2::new(5.0, 8.0), Vec2::new(53.0, 57.0)),
 };
 
 // --- the cannons -------------------------------------------------------------------------
@@ -120,20 +119,15 @@ pub(crate) const BURNT_CRUMB: SheetSpec = SheetSpec {
     cell: SHOT_CELL,
     bounds: (Vec2::new(3.0, 4.0), Vec2::new(12.0, 12.0)),
 };
-/// What Jammer drops: 9 x 11.
-pub(crate) const JAM_GLOB: SheetSpec = SheetSpec {
-    path: "sprites/ai_jam_glob_16x16.png",
+/// What The Ala-Moan shakes down: 10 x 11.
+pub(crate) const DRY_CRUMB: SheetSpec = SheetSpec {
+    path: "sprites/ai_dry_crumb_16x16.png",
     cell: SHOT_CELL,
-    bounds: (Vec2::new(4.0, 3.0), Vec2::new(13.0, 14.0)),
+    bounds: (Vec2::new(3.0, 3.0), Vec2::new(13.0, 14.0)),
 };
 
 // --- the one-shots, each drawn centred on where it happens -----------------------------
 
-pub(crate) const CROUTON_BURST: SheetSpec = SheetSpec {
-    path: "sprites/ai_crouton_burst_64x64.png",
-    cell: BURST_CELL,
-    bounds: whole_cell(BURST_CELL),
-};
 pub(crate) const ICE_BURST: SheetSpec = SheetSpec {
     path: "sprites/ai_ice_burst_32x32.png",
     cell: SPLASH_CELL,
@@ -141,11 +135,6 @@ pub(crate) const ICE_BURST: SheetSpec = SheetSpec {
 };
 pub(crate) const BUTTER_SPLASH: SheetSpec = SheetSpec {
     path: "sprites/ai_butter_splash_32x32.png",
-    cell: SPLASH_CELL,
-    bounds: whole_cell(SPLASH_CELL),
-};
-pub(crate) const JAM_SPLATTER: SheetSpec = SheetSpec {
-    path: "sprites/ai_jam_splatter_32x32.png",
     cell: SPLASH_CELL,
     bounds: whole_cell(SPLASH_CELL),
 };
@@ -183,7 +172,6 @@ pub(crate) const WALK: &str = "walk";
 pub(crate) const FIRE: &str = "fire";
 pub(crate) const RAPID: &str = "fire_machine_gun";
 pub(crate) const SPREAD: &str = "fire_shotgun";
-pub(crate) const BURST_DIE: &str = "die";
 pub(crate) const BURST_HIT: &str = "hit";
 pub(crate) const SPLAT: &str = "splat";
 /// The bunker's four damage states, intact first: the clip names, and the order
@@ -196,12 +184,15 @@ pub(crate) const LIFE_ICON_NARROW: &str = "strawberry_narrow";
 // One depth per sheet: the renderer draws each sheet's sprites as one batch, ordered by
 // its lowest depth, and transparent texels write depth — so a sheet with entities both
 // under and over another sheet's would punch holes in it. Nested from the counter up;
-// every one stays under the particles the engine draws at 0.5. A jam glob draws behind
-// the formation it falls through.
+// every one stays under the particles the engine draws at 0.5. A dry crumb and a
+// saved toast draw behind the formation.
 
 pub(crate) const COUNTERTOP_DEPTH: f32 = -2.0;
 pub(crate) const BUNKER_DEPTH: f32 = -1.0;
-pub(crate) const JAM_GLOB_DEPTH: f32 = -0.60;
+pub(crate) const DRY_CRUMB_DEPTH: f32 = -0.60;
+/// A saved toast is off the same sheet as the slices of its kind still marching. That is safe
+/// because the shader discards a clear texel, so his cell punches no hole in theirs.
+pub(crate) const SAVED_DEPTH: f32 = -0.58;
 pub(crate) const PLAIN_WRAITH_DEPTH: f32 = -0.56;
 pub(crate) const RYE_I_P_DEPTH: f32 = -0.52;
 pub(crate) const BAGELGEIST_DEPTH: f32 = -0.48;
@@ -210,30 +201,72 @@ pub(crate) const POPTERGEIST_DEPTH: f32 = -0.40;
 pub(crate) const PAIN_PERDU_DEPTH: f32 = -0.36;
 pub(crate) const STAY_PUFFT_DEPTH: f32 = -0.32;
 pub(crate) const SAUCER_DEPTH: f32 = -0.30;
-pub(crate) const JAMMER_DEPTH: f32 = -0.25;
+pub(crate) const ALA_MOAN_DEPTH: f32 = -0.25;
 pub(crate) const WIDE_DEPTH: f32 = -0.20;
 pub(crate) const NARROW_DEPTH: f32 = -0.15;
 pub(crate) const JET_DEPTH: f32 = -0.10;
 pub(crate) const BURNT_CRUMB_DEPTH: f32 = 0.0;
-pub(crate) const CROUTON_BURST_DEPTH: f32 = 0.10;
 pub(crate) const ICE_BURST_DEPTH: f32 = 0.15;
 pub(crate) const BUTTER_SPLASH_DEPTH: f32 = 0.20;
-pub(crate) const JAM_SPLATTER_DEPTH: f32 = 0.25;
 
 // --- the burst colours -------------------------------------------------------------------
 
-/// Crouton particles when a Toasted is busted: the toast's own crust and crumb.
-pub(crate) const TOAST_CRUST_COLOR: Vec4 = rgb(0xD8A05C);
+/// Dry crumbs, in the HUD's words about them.
 pub(crate) const PLAIN_CRUMB_COLOR: Vec4 = rgb(0xF2D6A0);
 /// Maxwell's saucer going down: the cake's frosting red.
 pub(crate) const SAUCER_BURST_COLOR: Vec4 = rgb(0xD33F4C);
-/// Match the spray to the jar that was hit.
+/// Each spread as it flies: off a jar that is hit, and off a Toasted it saves.
 pub(crate) const STRAWBERRY: Vec4 = rgb(0xD33F4C);
 pub(crate) const GRAPE: Vec4 = rgb(0xA66FD4);
 pub(crate) const CHOCO_NUT: Vec4 = rgb(0x7A4A3A);
 pub(crate) const PEANUT_BUTTER: Vec4 = rgb(0xB77818);
 /// Ice particles where shots cancel.
 pub(crate) const ICE_WATER_COLOR: Vec4 = rgb(0x29D1EA);
+
+// --- the spreads ------------------------------------------------------------------------
+
+/// What a jar holds, and so what a shot of his carries and a Toasted he saves ends up wearing.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub(crate) enum Spread {
+    #[default]
+    Strawberry,
+    Grape,
+    ChocoNut,
+    PeanutButter,
+}
+
+impl Spread {
+    pub(crate) const ALL: [Spread; 4] = [Self::Strawberry, Self::Grape, Self::ChocoNut, Self::PeanutButter];
+
+    /// The name the art and the wardrobe know it by.
+    pub(crate) fn id(self) -> &'static str {
+        match self {
+            Self::Strawberry => "strawberry",
+            Self::Grape => "grape",
+            Self::ChocoNut => "choco_nut",
+            Self::PeanutButter => "peanut_butter",
+        }
+    }
+
+    pub(crate) fn color(self) -> Vec4 {
+        match self {
+            Self::Strawberry => STRAWBERRY,
+            Self::Grape => GRAPE,
+            Self::ChocoNut => CHOCO_NUT,
+            Self::PeanutButter => PEANUT_BUTTER,
+        }
+    }
+
+    /// The clip that turns a Toasted into a living toast wearing it.
+    pub(crate) fn saved_clip(self) -> String {
+        format!("saved_{}", self.id())
+    }
+
+    /// The living toast's dance.
+    pub(crate) fn happy_clip(self) -> String {
+        format!("happy_{}", self.id())
+    }
+}
 
 // --- the roster -------------------------------------------------------------------------
 
@@ -250,43 +283,42 @@ pub(crate) enum Toasted {
 }
 
 /// What one kind of Toasted is: the sheet it marches on and its depth, what it pays,
-/// how many hits it takes, and the colour of its crouton burst.
+/// and how many hits it takes.
 pub(crate) struct ToastedSpec {
     pub(crate) sheet: &'static SheetSpec,
     pub(crate) depth: f32,
     pub(crate) points: u32,
     pub(crate) hits: u32,
-    pub(crate) burst_color: Vec4,
     pub(crate) name: &'static str,
 }
 
 const SOUR_DOOM_SPEC: ToastedSpec = ToastedSpec {
     sheet: &SOUR_DOOM, depth: SOUR_DOOM_DEPTH, points: 30, hits: 2,
-    burst_color: TOAST_CRUST_COLOR, name: "Sour-Doom",
+    name: "Sour-Doom",
 };
 const BAGELGEIST_SPEC: ToastedSpec = ToastedSpec {
     sheet: &BAGELGEIST, depth: BAGELGEIST_DEPTH, points: 20, hits: 1,
-    burst_color: TOAST_CRUST_COLOR, name: "Bagelgeist",
+    name: "Bagelgeist",
 };
 const RYE_I_P_SPEC: ToastedSpec = ToastedSpec {
     sheet: &RYE_I_P, depth: RYE_I_P_DEPTH, points: 20, hits: 1,
-    burst_color: TOAST_CRUST_COLOR, name: "Rye.I.P.",
+    name: "Rye.I.P.",
 };
 const PLAIN_WRAITH_SPEC: ToastedSpec = ToastedSpec {
     sheet: &PLAIN_WRAITH, depth: PLAIN_WRAITH_DEPTH, points: 10, hits: 1,
-    burst_color: PLAIN_CRUMB_COLOR, name: "Plain Wraith",
+    name: "Plain Wraith",
 };
 const POPTERGEIST_SPEC: ToastedSpec = ToastedSpec {
     sheet: &POPTERGEIST, depth: POPTERGEIST_DEPTH, points: 25, hits: 1,
-    burst_color: TOAST_CRUST_COLOR, name: "Poptergeist",
+    name: "Poptergeist",
 };
 const PAIN_PERDU_SPEC: ToastedSpec = ToastedSpec {
     sheet: &PAIN_PERDU, depth: PAIN_PERDU_DEPTH, points: 30, hits: 2,
-    burst_color: TOAST_CRUST_COLOR, name: "Pain Perdu",
+    name: "Pain Perdu",
 };
 const STAY_PUFFT_SPEC: ToastedSpec = ToastedSpec {
     sheet: &STAY_PUFFT, depth: STAY_PUFFT_DEPTH, points: 500, hits: 24,
-    burst_color: PLAIN_CRUMB_COLOR, name: "Stay Pufft",
+    name: "Stay Pufft",
 };
 
 /// The four original formation kinds.

@@ -3,7 +3,7 @@
 Space Invaders, re-skinned into the Deion world and built on the sibling
 [`insiculous_2d`](../../insiculous_2d) engine. Two jelly jars hold
 the counter against four rows of the **Toasted**: haunted slices of bread marching
-over four butter bunkers, while Maxwell's cake saucer and Jammer cross the lane
+over four butter bunkers, while Maxwell's cake saucer and The Ala-Moan cross the lane
 above them. Everything is pixel art drawn at one art pixel per window pixel.
 
 ## Running
@@ -83,8 +83,10 @@ replacing it. A newer or unreadable file stays untouched.
   the Toasted chomping through them — and every block draws its bunker's damage
   state: intact, damaged, critical, melted.
 - **The flyby lane:** Maxwell's cake saucer pays a mystery 50/100/150/300 bonus.
-  Once in four flybys it is **Jammer** instead, who drops jam globs: a glob on a
-  cannon jams it for a moment — no shot, no life lost. Busting Jammer pays 100.
+  Once in four flybys it is **The Ala-Moan** instead, a Texas toast who shakes down
+  dry crumbs: they clog a jar for a moment — no shot, no life lost. Saving him pays 100.
+- **Nobody eats plain toast**, and that is all that ails them. The hit that would finish
+  a Toasted turns it into a happy toast wearing your spread, who dances and pops away.
 - **Insane** speeds up the march 1.8×. Hold fire to send rapid jets
   as the jar refills. Each player can keep four shots in flight.
 - **Ridiculous** speeds up enemy fire 2.4×. Each jar launches five jets

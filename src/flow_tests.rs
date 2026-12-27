@@ -301,9 +301,9 @@ fn every_hud_string_fits_its_box_in_the_real_font() {
         (Slot::Score { player: 1 }, "P2 9999999".to_string()),
         (Slot::Streak { player: 0 }, "STREAK x999".to_string()),
         (Slot::Name { player: 0 }, "WWWWWWWWWWWWWWWW (16)".to_string()),
-        (Slot::Transient, "HE JAMMED ME!".to_string()),
+        (Slot::Transient, "CRUMBS IN THE JAR!".to_string()),
         (Slot::Transient, "SAUCER +300".to_string()),
-        (Slot::Transient, "JAMMER +100".to_string()),
+        (Slot::Transient, "THE ALA-MOAN +100".to_string()),
     ];
     let banners: Vec<(Slot, String)> = ChaosMode::ALL.iter()
         .filter_map(|&mode| ChaosTheme::for_mode(mode).banner_text)
@@ -325,12 +325,17 @@ fn a_restart_or_a_quit_ends_every_one_shot_and_every_shot() {
         let mut harness = harness(GameMode::SinglePlayer, ChaosMode::Normal);
         harness.context(|game, ctx| {
             game.spawn_ice_burst(ctx.world, Vec2::ZERO);
-            game.spawn_enemy_shot(ctx.world, EnemyShotKind::JamGlob, Vec2::new(0.0, 100.0), JAM_GLOB_SPEED);
+            let sheet = game.sheets.plain_wraith.clone();
+            game.save_toast(ctx.world, (&PLAIN_WRAITH, &sheet), Spread::Grape, Vec2::ZERO, true);
+            game.wave_over_in = Some(1.0);
+            game.spawn_enemy_shot(ctx.world, EnemyShotKind::DryCrumb, Vec2::new(0.0, 100.0), DRY_CRUMB_SPEED);
             game.spawn_player_shot(ctx.world, 0, Vec2::new(0.0, -100.0));
         });
-        let effects = harness.game().transient_visuals.clone();
+        let mut effects = harness.game().transient_visuals.clone();
+        effects.push(harness.game().saved[0].entity);
         harness.context(|game, ctx| if quit { game.reset_to_title(ctx.world) } else { game.start_game(ctx) });
         let game = harness.game();
+        assert!(game.saved.is_empty() && game.wave_over_in.is_none());
         assert!(game.transient_visuals.is_empty() && game.enemy_shots.is_empty() && game.players[0].shots.is_empty());
         for effect in effects {
             assert!(!harness.world().entities().contains(&effect), "quit {quit}");

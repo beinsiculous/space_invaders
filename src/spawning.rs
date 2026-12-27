@@ -77,6 +77,24 @@ pub(crate) fn spawn_effect(world: &mut World, effect: &Effect, hold: bool) -> En
     entity
 }
 
+/// Spawn a toast as `spread` saves it: it changes, then dances. Sprite-only, no collider, and in
+/// its own colours, because the chaos shade goes with the haunting.
+pub(crate) fn spawn_saved_toast(world: &mut World, spec: &SheetSpec, sheet: &SpriteSheet, spread: Spread, position: Vec2, depth: f32) -> EntityId {
+    let (sprite, animation) = art_components(sheet, spec, depth);
+    let (saved, happy) = (spread.saved_clip(), spread.happy_clip());
+    let machine = ClipStateMachine::new(&saved, vec![
+        (saved.clone(), ClipState::new(&saved, OnFinished::Next(happy.clone()))),
+        (happy.clone(), ClipState::staying(&happy)),
+    ]);
+    world.spawn()
+        .with(Name::new("Saved Toast"))
+        .with(Transform2D::from_parts(position, 0.0, spec.scale()))
+        .with(sprite)
+        .with(animation)
+        .with(machine)
+        .id()
+}
+
 /// Turn `entity`'s art to `facing`: a negative x-scale mirrors the cell, and the
 /// sprite offset's x is negated with it, because the engine turns an offset with the
 /// entity's rotation but never scales it.
@@ -286,7 +304,7 @@ pub(crate) fn spawn_cannon(world: &mut World, sheet: &SpriteSheet, hero: Hero, x
     let spec = hero.spec();
     let size = hero.half_envelope() * 2.0;
     let (sprite, mut animation) = art_components(sheet, spec.sheet, spec.depth);
-    // Each accepted shot owns one cycle. A jam, release or full cap must stop the loop.
+    // Each accepted shot owns one cycle. A clog, release or full cap must stop the loop.
     for (name, clip) in &mut animation.clips {
         let poses = match name.as_str() {
             RAPID => &RAPID_POSES[..],
@@ -345,7 +363,7 @@ pub(crate) fn spawn_shot(world: &mut World, physics: &mut PhysicsSystem, recipe:
 pub(crate) fn flyer_art(kind: FlyerKind) -> (&'static SheetSpec, f32, &'static str, &'static str) {
     match kind {
         FlyerKind::Saucer => (&SAUCER, SAUCER_DEPTH, FLY, "Maxwell's Saucer"),
-        FlyerKind::Jammer => (&JAMMER, JAMMER_DEPTH, MARCH, "Jammer"),
+        FlyerKind::AlaMoan => (&ALA_MOAN, ALA_MOAN_DEPTH, MARCH, "The Ala-Moan"),
     }
 }
 
@@ -354,13 +372,20 @@ pub(crate) fn flyer_art(kind: FlyerKind) -> (&'static SheetSpec, f32, &'static s
 pub(crate) fn spawn_flyer(world: &mut World, sheet: &SpriteSheet, kind: FlyerKind, x: f32) -> EntityId {
     let (spec, depth, clip, name) = flyer_art(kind);
     let size = spec.bounds.1 - spec.bounds.0;
-    let (sprite, animation) = art_components(sheet, spec, depth);
+    let (sprite, mut animation) = art_components(sheet, spec, depth);
+    // The Ala-Moan's `attack` loops in the sheet; here it is one shake for each lot of crumbs.
+    for (_, clip) in animation.clips.iter_mut().filter(|(name, _)| name == ATTACK) {
+        clip.looping = false;
+    }
     world.spawn()
         .with(Name::new(name))
         .with(Transform2D::from_parts(spec.position_for_cell(Vec2::new(x, FLYBY_CELL_Y)), 0.0, spec.scale()))
         .with(sprite)
         .with(animation)
-        .with(ClipStateMachine::single(clip))
+        .with(ClipStateMachine::new(clip, vec![
+            (clip.to_string(), ClipState::staying(clip)),
+            (ATTACK.to_string(), ClipState::new(ATTACK, OnFinished::Next(clip.to_string()))),
+        ]))
         .with(RigidBody::new_kinematic().with_rotation_locked(true))
         .with(Collider::box_collider(size.x, size.y).with_friction(0.0))
         .id()

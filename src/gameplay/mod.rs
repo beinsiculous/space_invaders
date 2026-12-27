@@ -10,11 +10,14 @@ mod flow;
 mod flyers;
 mod formation;
 mod players;
+mod saved;
 
 pub(crate) use boss::{boss_max_hp, BossState, STAY_PUFFT_CELL_Y};
 
 #[cfg(test)]
-pub(crate) use bunkers::{lose_block, Chip};
+pub(crate) use bunkers::lose_block;
+#[cfg(test)]
+pub(crate) use saved::pop_height;
 #[cfg(test)]
 pub(crate) use combat::{invader_fire_rate, passes_through_hole, pick_shooter_column, player_fire_caps};
 #[cfg(test)]
@@ -98,10 +101,12 @@ impl SpaceInvadersGame {
         self.handle_state_input(ctx);
         if self.state == GameState::Playing {
             self.tick_notice(ctx.delta_time);
-            self.update_firing(ctx);
+            if self.wave_over_in.is_none() {
+                self.update_firing(ctx);
+            }
             if self.is_boss_level() {
                 self.update_boss(ctx);
-            } else {
+            } else if self.wave_over_in.is_none() {
                 self.update_flyer(ctx);
                 self.update_invader_fire(ctx);
                 self.march_formation(ctx);
@@ -124,6 +129,7 @@ impl SpaceInvadersGame {
             self.music.bob(ctx, &self.invaders);
         }
 
+        self.update_saved(ctx);
         self.emit_collider_overlay(ctx);
     }
 
@@ -163,6 +169,7 @@ impl SpaceInvadersGame {
             .chain(self.players.iter().flat_map(|player| player.shots.iter().copied()))
             .chain(self.enemy_shots.iter().map(|shot| shot.entity))
             .chain(self.transient_visuals.iter().copied())
+            .chain(self.saved.iter().map(|toast| toast.entity))
             .collect();
         set_sprites_visible(ctx.world, entities, in_match);
 

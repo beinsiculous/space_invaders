@@ -34,18 +34,36 @@ pub(crate) const FLYBY_CELL_Y: f32 = 221.0;
 pub(crate) const FLYER_SPEED: f32 = 130.0;
 /// Average flyer appearances per second (one every 15 s).
 pub(crate) const FLYER_SPAWN_RATE: f32 = 1.0 / 15.0;
-/// Of every four flybys, this many are Jammer's; the rest are Maxwell's saucer.
-pub(crate) const JAMMER_SHARE_OF_FOUR: u32 = 1;
+/// Of every four flybys, this many are The Ala-Moan's; the rest are Maxwell's saucer.
+pub(crate) const ALA_MOAN_SHARE_OF_FOUR: u32 = 1;
 /// Maxwell's mystery bonus — a hash draw picks one per saucer (the classic table).
 pub(crate) const SAUCER_BONUS_VALUES: [u32; 4] = [50, 100, 150, 300];
-pub(crate) const JAMMER_POINTS: u32 = 100;
-/// Jammer drops a jam glob this often while over the field.
-pub(crate) const JAM_GLOB_INTERVAL: f32 = 1.2;
-pub(crate) const JAM_GLOB_SPEED: f32 = 180.0;
-/// A glob on a live cannon jams it: no shot for this long, a second glob refreshing it.
-pub(crate) const JAM_SECONDS: f32 = 1.5;
-/// Seconds a flyby flash or a jam notice stays in the HUD's transient slot.
+pub(crate) const ALA_MOAN_POINTS: u32 = 100;
+/// The Ala-Moan shakes down dry crumbs this often while over the field.
+pub(crate) const DRY_CRUMB_INTERVAL: f32 = 1.2;
+pub(crate) const DRY_CRUMB_SPEED: f32 = 180.0;
+/// Dry crumbs in a live jar clog it: no shot for this long, a second shake refreshing it.
+pub(crate) const CLOG_SECONDS: f32 = 1.5;
+/// Seconds a flyby or a clog notice stays in the HUD's transient slot.
 pub(crate) const NOTICE_SECONDS: f32 = 1.5;
+
+// --- the saved -------------------------------------------------------------------------
+
+/// A saved toast stays in his place this long: the 0.9 s change, then a dance.
+pub(crate) const SAVED_STAYS_SECONDS: f32 = 1.6;
+/// Then he pops up, this much faster each second, and is gone within one.
+pub(crate) const SAVED_POP_ACCELERATION: f32 = 1200.0;
+
+/// The next level or the win waits this long for the last of them: his dance, and most of his pop.
+pub(crate) const WAVE_OVER_SECONDS: f32 = 2.2;
+/// A saved toast's middle keeps this far from the sides, so he is seen however fast the fleet
+/// carries his place past them.
+pub(crate) const SAVED_SIDE_ROOM: f32 = 30.0;
+
+/// Popping up, he fades over this many pixels and is gone when his middle reaches the HUD band. His
+/// head is in the band for the last few frames, mostly faded: measured from his head, the fade would
+/// reach down into the flyby lane, where The Ala-Moan dances.
+pub(crate) const SAVED_FADE_HEIGHT: f32 = 30.0;
 
 // --- the formation ----------------------------------------------------------------------
 
@@ -140,7 +158,7 @@ pub(crate) const PLAYER_SHOT_SPEED: f32 = 540.0;
 pub(crate) const PLAYER_SHOT_COLLIDER_WIDTH: f32 = 2.0;
 pub(crate) const CRUMB_SPEED: f32 = 240.0;
 /// Safety-net auto-despawn for any shot that somehow escapes the culling. Long enough for
-/// the slowest shot — a jam glob from the lane — to fall past the cull line first, or a
+/// the slowest shot — a dry crumb from the lane — to fall past the cull line first, or a
 /// glob that missed would blink out above the window's edge.
 pub(crate) const SHOT_LIFETIME: f32 = 3.5;
 /// Seconds between a cannon's shots.

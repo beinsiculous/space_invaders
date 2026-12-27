@@ -254,7 +254,7 @@ fn the_last_slice_busts_then_clears_on_one_frame_and_the_last_chord_is_held_and_
     assert_eq!(before.pending_events, 0, "nothing else has triggered");
     shoot_into(&mut harness, 0, Target::Invader(wraith), aim_for(Toasted::PlainWraith));
     assert_eq!(next_trace(&mut harness, &[]), ["plain_wraith", "clear"]);
-    assert!(matches!(harness.game().state, GameState::LevelCard { .. }));
+    assert!(harness.game().wave_over_in.is_some());
     poll(&mut harness, DRAINED, "the bust and the stinger accepted, the chord held", |harness| {
         let now = conductor(harness);
         now.accepted_triggers == before.accepted_triggers + 2 && now.pending_events > 0

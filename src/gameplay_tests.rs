@@ -251,15 +251,15 @@ fn a_melt_never_counts_as_damage() {
 // --- the flyby lane ---
 
 #[test]
-fn the_flyby_sends_jammer_one_roll_in_four_and_the_saucer_otherwise() {
+fn the_flyby_sends_the_ala_moan_one_roll_in_four_and_the_saucer_otherwise() {
     let kinds: Vec<FlyerKind> = (0..8).map(flyer_kind_for).collect();
-    assert_eq!(kinds.iter().filter(|&&kind| kind == FlyerKind::Jammer).count(), 2);
+    assert_eq!(kinds.iter().filter(|&&kind| kind == FlyerKind::AlaMoan).count(), 2);
     assert_eq!(kinds.iter().filter(|&&kind| kind == FlyerKind::Saucer).count(), 6);
 }
 
 #[test]
 fn a_flyer_enters_off_screen_and_leaves_only_past_the_far_edge() {
-    for kind in [FlyerKind::Saucer, FlyerKind::Jammer] {
+    for kind in [FlyerKind::Saucer, FlyerKind::AlaMoan] {
         let (left, rightward) = flyer_entry(0, kind);
         let (right, leftward) = flyer_entry(1, kind);
         assert!(left < -WIN_W / 2.0 && rightward == 1.0);
@@ -271,11 +271,11 @@ fn a_flyer_enters_off_screen_and_leaves_only_past_the_far_edge() {
 }
 
 #[test]
-fn a_glob_that_misses_falls_past_the_cull_line_before_its_lifetime_ends() {
-    let jammer_bottom = JAMMER.position_for_cell(Vec2::new(0.0, FLYBY_CELL_Y)).y - half_size(&JAMMER).y;
+fn dry_crumbs_that_miss_fall_past_the_cull_line_before_its_lifetime_ends() {
+    let ala_moan_bottom = ALA_MOAN.position_for_cell(Vec2::new(0.0, FLYBY_CELL_Y)).y - half_size(&ALA_MOAN).y;
     let cull_line = -(WIN_H / 2.0 + SHOT_CULL_PAD);
-    let seconds_to_cull = (jammer_bottom - cull_line) / JAM_GLOB_SPEED;
-    assert!(seconds_to_cull < SHOT_LIFETIME, "a glob needs {seconds_to_cull} s, its lifetime is {SHOT_LIFETIME} s");
+    let seconds_to_cull = (ala_moan_bottom - cull_line) / DRY_CRUMB_SPEED;
+    assert!(seconds_to_cull < SHOT_LIFETIME, "dry crumbs need {seconds_to_cull} s, their lifetime is {SHOT_LIFETIME} s");
 }
 
 #[test]
@@ -336,7 +336,7 @@ fn a_players_shot_reaches_a_toasted_the_flyer_and_a_bunker_block() {
 #[test]
 fn a_crumb_and_a_glob_reach_a_cannon() {
     let sheets = Sheets::default();
-    for kind in [EnemyShotKind::Crumb, EnemyShotKind::JamGlob] {
+    for kind in [EnemyShotKind::Crumb, EnemyShotKind::DryCrumb] {
         let mut game = SpaceInvadersGame::default();
         let mut world = World::new();
         let cannon = spawn_cannon(&mut world, &sheets.wide, Hero::Wide, 0.0);

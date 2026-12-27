@@ -13,13 +13,14 @@ fn radial_burst(color: Vec4, count: f32, theme: &ChaosTheme, texture: u32) -> Pa
         .with_texture(texture)
 }
 
-/// Croutons flying off a busted Toasted, in its crust's colour.
-pub(crate) fn crouton_burst(color: Vec4, theme: &ChaosTheme, texture: u32) -> ParticleConfig {
+/// The spread that saves a Toasted, splashing where it lands on him.
+pub(crate) fn spread_splash(color: Vec4, theme: &ChaosTheme, texture: u32) -> ParticleConfig {
     radial_burst(color, 26.0, theme, texture)
         .with_lifetime(0.25, 0.6)
         .with_speed(100.0, 320.0)
         .with_scale(5.0, 0.5)
         .with_drag(2.2)
+        .with_emissive(0.15)
 }
 
 /// Send the jelly past the sides so the hurt face and lid stay visible.

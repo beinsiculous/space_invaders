@@ -127,7 +127,7 @@ impl SpaceInvadersGame {
             })
             .collect();
         for block in chomped {
-            self.damage_bunker(ctx, block, crate::gameplay::bunkers::Chip::Butter);
+            self.damage_bunker(ctx, block);
         }
     }
 

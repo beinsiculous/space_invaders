@@ -1,4 +1,5 @@
 //! Jar silhouettes and shot rules belong to seats. Players supply spreads and lids.
+use crate::art::Spread;
 use crate::types::{GameMode, Sheets, SpaceInvadersGame};
 use engine_core::{
     players::{Roster, Seat},
@@ -33,7 +34,7 @@ pub(crate) fn optional_asset(path: &str) -> bool {
 }
 
 pub(crate) struct Jar {
-    pub(crate) filling: Vec4,
+    pub(crate) spread: Spread,
     icons: [String; 2],
     bodies: [SpriteSheet; 2],
     shot: SpriteSheet,
@@ -77,12 +78,7 @@ pub(crate) fn load(ctx: &mut GameContext, sheets: &Sheets) -> Wardrobe<Jar> {
     });
     Wardrobe::load(roster, bases, &POSES, |look| {
         let strawberry = look.base == SPREADS[0].id;
-        let filling = match look.base.as_str() {
-            "grape" => crate::art::GRAPE,
-            "choco_nut" => crate::art::CHOCO_NUT,
-            "peanut_butter" => crate::art::PEANUT_BUTTER,
-            _ => crate::art::STRAWBERRY,
-        };
+        let spread = Spread::ALL.into_iter().find(|spread| spread.id() == look.base)?;
         let shot = if strawberry {
             sheets.wide_jet.clone()
         } else {
@@ -103,7 +99,7 @@ pub(crate) fn load(ctx: &mut GameContext, sheets: &Sheets) -> Wardrobe<Jar> {
             ]
         };
         Some(Jar {
-            filling,
+            spread,
             shot,
             icons,
             bodies,

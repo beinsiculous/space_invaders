@@ -122,7 +122,12 @@ fn changing_flavor_keeps_the_live_volley_and_dresses_the_next_one() {
             assert_eq!(new_texture != old_texture, entity == actor);
             assert_eq!(new_pose, old_pose);
         }
+        for shot in &game.game().players[index].shots {
+            assert_eq!(game.world().get::<Spread>(*shot), Some(&Spread::Strawberry), "a live shot keeps what it left with");
+        }
         assert_eq!(pose(game.world(), other), partner);
+        let worn = game.game().wardrobe.as_ref().unwrap().equipped(index).spread;
+        assert_ne!(worn, Spread::Strawberry);
         let next_flavor = game
             .game()
             .sheets
@@ -137,6 +142,7 @@ fn changing_flavor_keeps_the_live_volley_and_dresses_the_next_one() {
         assert_eq!(next.len(), 5);
         for &shot in next {
             assert_eq!(pose(game.world(), shot).0, next_flavor);
+            assert_eq!(game.world().get::<Spread>(shot), Some(&worn));
         }
     }
 }
@@ -331,7 +337,7 @@ fn gear_changes_leave_the_device_scores_and_win_achievements_intact() {
         assert_eq!(game.achievements().unlocked_count(), 1);
         assert!(game.scores().top("coop").is_empty());
         clear_field(&mut game, |_| false);
-        step_quietly(&mut game, 1, &[]);
+        see_the_last_one_off(&mut game);
         assert_eq!(game.game().state, GameState::GameOver { won: true });
         assert_eq!(game.scores().best("single"), Some(1234));
         let scores = game

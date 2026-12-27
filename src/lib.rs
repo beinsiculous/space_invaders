@@ -33,6 +33,8 @@ mod music;
 mod music_tests;
 mod spawning;
 #[cfg(test)]
+mod saved_tests;
+#[cfg(test)]
 mod settings_tests;
 #[cfg(test)]
 mod test_support;
@@ -119,17 +121,15 @@ impl Game for SpaceInvadersGame {
             (&mut sheets.pain_perdu, &PAIN_PERDU),
             (&mut sheets.stay_pufft, &STAY_PUFFT),
             (&mut sheets.saucer, &SAUCER),
-            (&mut sheets.jammer, &JAMMER),
+            (&mut sheets.ala_moan, &ALA_MOAN),
             (&mut sheets.wide, &WIDE),
             (&mut sheets.narrow, &NARROW),
             (&mut sheets.wide_jet, &JET),
             (&mut sheets.narrow_jet, &JET),
             (&mut sheets.burnt_crumb, &BURNT_CRUMB),
-            (&mut sheets.jam_glob, &JAM_GLOB),
-            (&mut sheets.crouton_burst, &CROUTON_BURST),
+            (&mut sheets.dry_crumb, &DRY_CRUMB),
             (&mut sheets.ice_burst, &ICE_BURST),
             (&mut sheets.butter_splash, &BUTTER_SPLASH),
-            (&mut sheets.jam_splatter, &JAM_SPLATTER),
             (&mut sheets.butter_bunker, &BUTTER_BUNKER),
             (&mut sheets.countertop, &COUNTERTOP),
             (&mut sheets.life_icon, &LIFE_ICON),
@@ -184,6 +184,8 @@ impl Game for SpaceInvadersGame {
         self.enemy_shots.clear();
         self.passing.clear();
         self.transient_visuals.clear();
+        self.saved.clear();
+        self.wave_over_in = None;
         self.players = vec![PlayerState::fresh(Hero::Wide, 0.0)];
         self.march_dir = 1.0;
         self.formation_offset = Vec2::ZERO;

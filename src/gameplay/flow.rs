@@ -91,7 +91,7 @@ impl SpaceInvadersGame {
             if self.players[index].respawn_in.is_some() {
                 self.respawn_cannon(world, index);
             }
-            self.players[index].jammed_for = 0.0;
+            self.players[index].clogged_for = 0.0;
             self.players[index].fire_cooldown = 0.0;
         }
         let wave_bodies: Vec<EntityId> = self
@@ -138,6 +138,14 @@ impl SpaceInvadersGame {
         self.destroy_all_shots(ctx.world);
         self.destroy_flyer(ctx.world);
         self.music.rest_bob(ctx.world, &self.invaders);
+        // A win's went in when the last Toasted was saved.
+        if !won {
+            self.submit_scores(ctx);
+        }
+        self.state = GameState::GameOver { won };
+    }
+
+    pub(crate) fn submit_scores(&self, ctx: &mut GameContext) {
         let mode = match self.mode {
             GameMode::SinglePlayer => "single",
             GameMode::TwoPlayerCoop => "coop",
@@ -145,7 +153,6 @@ impl SpaceInvadersGame {
         for player in &self.players {
             let _ = ctx.scores.submit(mode, u64::from(player.score));
         }
-        self.state = GameState::GameOver { won };
     }
 
     /// Leave the match for the title: every shot, flyer and one-shot goes, so nothing
@@ -192,12 +199,13 @@ impl SpaceInvadersGame {
         self.passing.clear();
     }
 
-    /// End every burst, splash and hurt still playing or holding.
+    /// End every burst, splash, hurt and saved toast still playing, and the wait for the last of them.
     pub(crate) fn clear_transient_visuals(&mut self, world: &mut World) {
         for player in &mut self.players {
             player.hurt_entity = None;
         }
-        for entity in self.transient_visuals.drain(..) {
+        self.wave_over_in = None;
+        for entity in self.transient_visuals.drain(..).chain(self.saved.drain(..).map(|toast| toast.entity)) {
             world.remove_entity(&entity).ok();
         }
     }

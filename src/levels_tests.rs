@@ -92,7 +92,7 @@ fn full_seven_level_run_walks_every_bread_preserves_state_and_unlocks_only_after
             expected_kind.spec().sheet.cell.x / 2.0
         };
         shoot_into(&mut harness, 0, Target::Invader(target), aim);
-        step_quietly(&mut harness, 6, &[]);
+        see_the_last_one_off(&mut harness);
 
         if index + 1 < LEVEL_COUNT {
             assert!(
@@ -138,7 +138,7 @@ fn wave_transition_clears_outstanding_shots_without_breaking_streak_or_fire_caps
     let _extra_p1 = spawn_test_shot(&mut harness, 0);
     let _extra_p2 = spawn_test_shot(&mut harness, 1);
     shoot_into(&mut harness, 0, Target::Invader(target), 32.0);
-    step_quietly(&mut harness, 6, &[]);
+    see_the_last_one_off(&mut harness);
 
     assert!(matches!(harness.game().state, GameState::LevelCard { .. }));
     assert_eq!(harness.game().current_level, LEVEL_RYE);
@@ -206,7 +206,7 @@ fn boss_killing_volley_triggers_clear_and_score_submission_exactly_once() {
     step_quietly(&mut harness, 1, &[]);
     aim_shot(&mut harness, first, Target::Invader(boss_entity), STAY_PUFFT.cell.x * 0.45);
     aim_shot(&mut harness, second, Target::Invader(boss_entity), STAY_PUFFT.cell.x * 0.55);
-    step_quietly(&mut harness, 6, &[]);
+    see_the_last_one_off(&mut harness);
 
     assert_eq!(harness.game().state, GameState::GameOver { won: true });
     assert_eq!(harness.game().music.counts.clears, 1, "exactly one clear trigger");
@@ -244,7 +244,7 @@ fn boss_encounter_is_isolated_from_formation_pipeline_and_falls_to_either_jar() 
 
     harness.game_mut().invaders[0].hits_left = 1;
     shoot_into(&mut harness, 1, Target::Invader(boss_entity), STAY_PUFFT.cell.x / 2.0);
-    step_quietly(&mut harness, 6, &[]);
+    see_the_last_one_off(&mut harness);
     assert_eq!(harness.game().state, GameState::GameOver { won: true });
 }
 

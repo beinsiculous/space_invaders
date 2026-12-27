@@ -1,4 +1,4 @@
-//! The butter bunkers: every destruction — a shot, a crumb, a glob or the chomping
+//! The butter bunkers: every destruction — a shot, a crumb or the chomping
 //! fleet — goes through one `damage_bunker`. A bunker's state comes from how many of
 //! its blocks were destroyed; when the state changes, every block whose slice of the
 //! new state draws too little melts away without adding damage, so the state never
@@ -12,13 +12,6 @@ use crate::types::*;
 
 use super::entity_position;
 
-/// What a chip throws: butter for a shot, a crumb or a chomp; jam for a glob.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Chip {
-    Butter,
-    Jam,
-}
-
 /// A bunker after one more of its blocks is destroyed.
 pub(crate) fn lose_block(bunker: Bunker) -> Bunker {
     let damage = bunker.damage + 1;
@@ -28,17 +21,14 @@ pub(crate) fn lose_block(bunker: Bunker) -> Bunker {
 impl SpaceInvadersGame {
     /// Destroy `block`, splash it, and count it against its bunker. A block already gone
     /// this frame — two things struck it at once — counts once.
-    pub(crate) fn damage_bunker(&mut self, ctx: &mut GameContext, block: BunkerBlock, chip: Chip) {
+    pub(crate) fn damage_bunker(&mut self, ctx: &mut GameContext, block: BunkerBlock) {
         if !self.bunker_blocks.contains(&block) {
             return;
         }
         if let Some(position) = entity_position(ctx.world, block.entity) {
-            let (spec, sheet, depth) = match chip {
-                Chip::Butter => (&BUTTER_SPLASH, &self.sheets.butter_splash, BUTTER_SPLASH_DEPTH),
-                Chip::Jam => (&JAM_SPLATTER, &self.sheets.jam_splatter, JAM_SPLATTER_DEPTH),
-            };
             let splash = spawn_effect(ctx.world, &Effect {
-                name: "Splash", spec, sheet, depth, clip: SPLAT, position, facing: Facing::Right,
+                name: "Splash", spec: &BUTTER_SPLASH, sheet: &self.sheets.butter_splash,
+                depth: BUTTER_SPLASH_DEPTH, clip: SPLAT, position, facing: Facing::Right,
             }, false);
             self.transient_visuals.push(splash);
         }

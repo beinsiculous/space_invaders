@@ -71,8 +71,8 @@ pub(crate) struct PlayerState {
     pub(crate) score: u32,
     pub(crate) lives: u32,
     pub(crate) shot_streak: u32,
-    /// Seconds left jammed by a glob: no shot until it runs out.
-    pub(crate) jammed_for: f32,
+    /// Seconds left clogged by dry crumbs: no shot until it runs out.
+    pub(crate) clogged_for: f32,
     /// While set, the cannon is hidden and inert for this many more seconds after a
     /// surviving hit; it reappears at its spawn when it runs out.
     pub(crate) respawn_in: Option<f32>,
@@ -93,7 +93,7 @@ impl PlayerState {
             score: 0,
             lives: STARTING_LIVES,
             shot_streak: 0,
-            jammed_for: 0.0,
+            clogged_for: 0.0,
             respawn_in: None,
         }
     }
@@ -114,18 +114,27 @@ pub(crate) struct Invader {
     pub(crate) hits_left: u32,
 }
 
-/// What an enemy shot is: a burnt crumb from the formation, or a jam glob from Jammer.
+/// A Toasted that a spread has saved: a happy toast on his way off the screen.
+pub(crate) struct SavedToast {
+    pub(crate) entity: EntityId,
+    /// Where he stands, less the march when he goes along with it.
+    pub(crate) place: Vec2,
+    pub(crate) marches: bool,
+    pub(crate) age: f32,
+}
+
+/// What an enemy shot is: a burnt crumb from the formation, or dry crumbs from The Ala-Moan.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum EnemyShotKind {
     Crumb,
-    JamGlob,
+    DryCrumb,
 }
 
 impl EnemyShotKind {
     pub(crate) fn sheet(self) -> &'static SheetSpec {
         match self {
             Self::Crumb => &crate::art::BURNT_CRUMB,
-            Self::JamGlob => &crate::art::JAM_GLOB,
+            Self::DryCrumb => &crate::art::DRY_CRUMB,
         }
     }
 }
@@ -139,7 +148,7 @@ pub(crate) struct EnemyShot {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum FlyerKind {
     Saucer,
-    Jammer,
+    AlaMoan,
 }
 
 pub(crate) struct Flyer {
@@ -147,16 +156,16 @@ pub(crate) struct Flyer {
     pub(crate) kind: FlyerKind,
     /// +1.0 flying right, -1.0 flying left.
     pub(crate) direction: f32,
-    /// Seconds until Jammer's next glob.
-    pub(crate) glob_in: f32,
+    /// Seconds until The Ala-Moan's next shake.
+    pub(crate) crumbs_in: f32,
 }
 
 /// The one message the HUD's transient slot shows; a newer one replaces the older.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Notice {
     SaucerBonus(u32),
-    JammerBusted,
-    Jammed { player: usize },
+    AlaMoanSaved,
+    Clogged { player: usize },
 }
 
 /// A bunker's four damage states, which its blocks draw.
@@ -220,18 +229,16 @@ pub(crate) struct Sheets {
     pub(crate) pain_perdu: SpriteSheet,
     pub(crate) stay_pufft: SpriteSheet,
     pub(crate) saucer: SpriteSheet,
-    pub(crate) jammer: SpriteSheet,
+    pub(crate) ala_moan: SpriteSheet,
     pub(crate) wide: SpriteSheet,
     pub(crate) narrow: SpriteSheet,
     /// Each jar's shot is the same jet in the flavour it wears.
     pub(crate) wide_jet: SpriteSheet,
     pub(crate) narrow_jet: SpriteSheet,
     pub(crate) burnt_crumb: SpriteSheet,
-    pub(crate) jam_glob: SpriteSheet,
-    pub(crate) crouton_burst: SpriteSheet,
+    pub(crate) dry_crumb: SpriteSheet,
     pub(crate) ice_burst: SpriteSheet,
     pub(crate) butter_splash: SpriteSheet,
-    pub(crate) jam_splatter: SpriteSheet,
     pub(crate) butter_bunker: SpriteSheet,
     pub(crate) countertop: SpriteSheet,
     pub(crate) life_icon: SpriteSheet,
@@ -267,14 +274,14 @@ impl Sheets {
     pub(crate) fn flyer(&self, kind: FlyerKind) -> &SpriteSheet {
         match kind {
             FlyerKind::Saucer => &self.saucer,
-            FlyerKind::Jammer => &self.jammer,
+            FlyerKind::AlaMoan => &self.ala_moan,
         }
     }
 
     pub(crate) fn enemy_shot(&self, kind: EnemyShotKind) -> &SpriteSheet {
         match kind {
             EnemyShotKind::Crumb => &self.burnt_crumb,
-            EnemyShotKind::JamGlob => &self.jam_glob,
+            EnemyShotKind::DryCrumb => &self.dry_crumb,
         }
     }
 }
@@ -291,17 +298,15 @@ impl Default for Sheets {
             pain_perdu: SpriteSheet::placeholder(),
             stay_pufft: SpriteSheet::placeholder(),
             saucer: SpriteSheet::placeholder(),
-            jammer: SpriteSheet::placeholder(),
+            ala_moan: SpriteSheet::placeholder(),
             wide: SpriteSheet::placeholder(),
             narrow: SpriteSheet::placeholder(),
             wide_jet: SpriteSheet::placeholder(),
             narrow_jet: SpriteSheet::placeholder(),
             burnt_crumb: SpriteSheet::placeholder(),
-            jam_glob: SpriteSheet::placeholder(),
-            crouton_burst: SpriteSheet::placeholder(),
+            dry_crumb: SpriteSheet::placeholder(),
             ice_burst: SpriteSheet::placeholder(),
             butter_splash: SpriteSheet::placeholder(),
-            jam_splatter: SpriteSheet::placeholder(),
             butter_bunker: SpriteSheet::placeholder(),
             countertop: SpriteSheet::placeholder(),
             life_icon: SpriteSheet::placeholder(),
@@ -323,7 +328,7 @@ pub struct SpaceInvadersGame {
     pub(crate) notice: Option<(Notice, f32)>,
     pub(crate) bunkers: [Bunker; BUNKER_COUNT],
     pub(crate) bunker_blocks: Vec<BunkerBlock>,
-    /// The Toasted's crumbs and Jammer's globs: one list, so a hit, a restart and the
+    /// The Toasted's burnt crumbs and The Ala-Moan's dry ones: one list, so a hit, a restart and the
     /// culling cover both.
     pub(crate) enemy_shots: Vec<EnemyShot>,
     /// A player shot that started touching a Bagelgeist through its hole, and that
@@ -334,6 +339,10 @@ pub struct SpaceInvadersGame {
     /// Detached one-shots — bursts, splashes and the cannons' hurts — kept so a restart
     /// or a quit ends every one of them.
     pub(crate) transient_visuals: Vec<EntityId>,
+    pub(crate) saved: Vec<SavedToast>,
+    /// Seconds until the next level or the win, once nobody is left to save: long enough to see
+    /// the last one dance.
+    pub(crate) wave_over_in: Option<f32>,
 
     /// The defending cannons: one in single player, two in co-op.
     pub(crate) players: Vec<PlayerState>,
@@ -379,6 +388,8 @@ impl Default for SpaceInvadersGame {
             passing: Vec::new(),
             countertop: None,
             transient_visuals: Vec::new(),
+            saved: Vec::new(),
+            wave_over_in: None,
             // One cannon until the title menu picks a mode and `start_game` rebuilds
             // the roster.
             players: vec![PlayerState::fresh(Hero::Wide, 0.0)],
