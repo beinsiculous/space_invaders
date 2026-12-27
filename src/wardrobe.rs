@@ -93,7 +93,7 @@ pub(crate) fn saved_players(ctx: &GameContext) -> Roster {
     if cfg!(any(test, feature = "editor")) || !ctx.settings.has_game_slot() {
         Roster::default()
     } else {
-        Roster::for_game("toast-busters")
+        Roster::for_player_profiles("toast-busters")
     }
 }
 
