@@ -33,6 +33,8 @@ mod music;
 mod music_tests;
 mod spawning;
 #[cfg(test)]
+mod pals_tests;
+#[cfg(test)]
 mod saved_tests;
 #[cfg(test)]
 mod settings_tests;
@@ -122,6 +124,8 @@ impl Game for SpaceInvadersGame {
             (&mut sheets.stay_pufft, &STAY_PUFFT),
             (&mut sheets.saucer, &SAUCER),
             (&mut sheets.ala_moan, &ALA_MOAN),
+            (&mut sheets.butter_stick, &BUTTER_STICK),
+            (&mut sheets.butterknife, &BUTTERKNIFE),
             (&mut sheets.wide, &WIDE),
             (&mut sheets.narrow, &NARROW),
             (&mut sheets.wide_jet, &JET),
@@ -185,6 +189,8 @@ impl Game for SpaceInvadersGame {
         self.passing.clear();
         self.transient_visuals.clear();
         self.saved.clear();
+        self.pals = None;
+        self.melting_bunker = None;
         self.wave_over_in = None;
         self.players = vec![PlayerState::fresh(Hero::Wide, 0.0)];
         self.march_dir = 1.0;

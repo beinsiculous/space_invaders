@@ -76,6 +76,34 @@ pub(crate) const SAVED_SIDE_ROOM: f32 = 30.0;
 /// reach down into the flyby lane, where The Ala-Moan dances.
 pub(crate) const SAVED_FADE_HEIGHT: f32 = 30.0;
 
+// --- the butter pals --------------------------------------------------------------------
+/// The butter stick and the butterknife stand where the bunkers do: their feet are 29 px below the
+/// middle of their cells.
+pub(crate) const PALS_CELL_Y: f32 = BUNKER_CELL_Y - BUNKER_CELL.y / 2.0 + 29.0;
+pub(crate) const PALS_WALK_SPEED: f32 = 130.0;
+/// Outside the window by the whole of either, where they come from and where the stick goes.
+pub(crate) const PALS_OFFSCREEN_X: f32 = WIN_W / 2.0 + 32.0;
+/// The stick works this far from the middle of a bunker, where the butter in his hand meets it.
+pub(crate) const STICK_WORK_REACH: f32 = 44.0;
+/// One round of his `patch` clip, which gives the bunker back one state.
+pub(crate) const PATCH_SECONDS: f32 = 24.0 / 22.222;
+/// He gives this many and goes, even if it is being eaten as fast: enough for one melted through.
+pub(crate) const PATCH_ROUNDS: u32 = 3;
+/// The knife's post, in the middle gap between the bunkers.
+pub(crate) const KNIFE_POST_X: f32 = 0.0;
+/// He goes for a Toasted whose feet are within this of the bunkers' tops, two drops before it eats.
+pub(crate) const KNIFE_WATCH_HEIGHT: f32 = 28.0;
+/// He starts a swipe this near; the lunge covers the rest.
+pub(crate) const KNIFE_REACH: f32 = 70.0;
+/// His `swipe` clip, and its frame 8, when his tip is furthest out and up, this far from his middle.
+pub(crate) const SWIPE_SECONDS: f32 = 16.0 / 28.571;
+pub(crate) const SWIPE_STRIKES_AT: f32 = 8.0 / 28.571;
+pub(crate) const SWIPE_TIP_X: f32 = 18.0;
+pub(crate) const SWIPE_TIP_Y: f32 = 20.0;
+/// He leaps or stoops as he strikes until his tip is this far inside the Toasted.
+pub(crate) const SWIPE_DEPTH: f32 = 6.0;
+pub(crate) const KNIFE_REST_SECONDS: f32 = 4.0;
+
 // --- the formation ----------------------------------------------------------------------
 
 pub(crate) const FORMATION_COLUMNS: usize = 10;

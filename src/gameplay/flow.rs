@@ -143,6 +143,7 @@ impl SpaceInvadersGame {
         // A win's went in when the last Toasted was saved.
         if !won {
             self.submit_scores(ctx);
+            self.pals_take_it_in(ctx.world, false);
         }
         self.state = GameState::GameOver { won };
     }
@@ -201,12 +202,13 @@ impl SpaceInvadersGame {
         self.passing.clear();
     }
 
-    /// End every burst, splash, hurt and saved toast still playing, and the wait for the last of them.
+    /// End every burst, splash, hurt and saved toast still playing, send the pals off, and the wait for the last of them.
     pub(crate) fn clear_transient_visuals(&mut self, world: &mut World) {
         for player in &mut self.players {
             player.hurt_entity = None;
         }
         self.wave_over_in = None;
+        self.clear_pals(world);
         for entity in self.transient_visuals.drain(..).chain(self.saved.drain(..).map(|toast| toast.entity)) {
             world.remove_entity(&entity).ok();
         }

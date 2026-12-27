@@ -46,9 +46,24 @@ pub(crate) fn passes_through_hole(shot_x: f32, cell_left: f32) -> bool {
     shot_x >= cell_left + first && shot_x < cell_left + past_last
 }
 
-/// The spread `shot` left its jar with.
-fn carried(world: &World, shot: EntityId) -> Spread {
-    world.get::<Spread>(shot).copied().unwrap_or_default()
+/// A hit on a Toasted: the spread in it, where it lands, and the player it is for. The butterknife's
+/// is for nobody.
+#[derive(Debug, Clone, Copy)]
+pub(super) struct Hit {
+    pub(super) spread: Spread,
+    pub(super) position: Option<Vec2>,
+    pub(super) player: Option<usize>,
+}
+
+impl Hit {
+    /// `player`'s `shot`, with the spread it left the jar with.
+    pub(super) fn by_shot(world: &World, player: usize, shot: EntityId) -> Hit {
+        Hit {
+            spread: world.get::<Spread>(shot).copied().unwrap_or_default(),
+            position: entity_position(world, shot),
+            player: Some(player),
+        }
+    }
 }
 
 impl SpaceInvadersGame {
@@ -140,7 +155,7 @@ impl SpaceInvadersGame {
                     collisions.iter().any(|collision| collision.event.started && collision.event.involves(shot, other))
                 };
                 if let Some(target) = self.invaders.iter().position(|invader| started(invader.entity)) {
-                    let outcome = self.strike_invader(ctx, index, target, shot);
+                    let outcome = self.strike_invader(ctx, target, Hit::by_shot(ctx.world, index, shot));
                     self.finish_player_shot(ctx, index, shot, outcome);
                     continue;
                 }
@@ -162,9 +177,9 @@ impl SpaceInvadersGame {
         }
     }
 
-    /// Cannon `index`'s shot struck the Toasted at `target`. Multi-hit foes absorb
+    /// `hit` struck the Toasted at `target`. Multi-hit foes absorb
     /// non-fatal hits (Sour-Doom winces through `hurt`, Stay Pufft flashes white).
-    fn strike_invader(&mut self, ctx: &mut GameContext, index: usize, target: usize, shot: EntityId) -> ShotOutcome {
+    pub(super) fn strike_invader(&mut self, ctx: &mut GameContext, target: usize, hit: Hit) -> ShotOutcome {
         if self.invaders[target].hits_left > 1 {
             self.invaders[target].hits_left -= 1;
             let entity = self.invaders[target].entity;
@@ -178,44 +193,40 @@ impl SpaceInvadersGame {
                 }
             }
             self.music.play(ctx, Moment::Singe(entity));
-            if let Some(position) = entity_position(ctx.world, shot) {
+            if let Some(position) = hit.position {
                 self.spawn_ice_burst(ctx.world, position);
             }
             return ShotOutcome::Absorbed;
         }
 
         let invader = self.invaders.remove(target);
-        self.save_slice(ctx, index, invader, shot);
+        self.save_slice(ctx, invader, hit);
         ShotOutcome::Kill
     }
 
-    /// The spread in `shot` turns the slice into a happy toast, in place of a death.
-    fn save_slice(&mut self, ctx: &mut GameContext, index: usize, invader: Invader, shot: EntityId) {
+    /// The spread in `hit` turns the slice into a happy toast, in place of a death.
+    fn save_slice(&mut self, ctx: &mut GameContext, invader: Invader, hit: Hit) {
         let spec = invader.kind.spec();
-        self.players[index].score += spec.points;
+        if let Some(player) = hit.player {
+            self.players[player].score += spec.points;
+        }
         if let Some(position) = entity_position(ctx.world, invader.entity) {
             let sheet = self.sheets.toasted(invader.kind).clone();
             let marches = invader.kind != Toasted::StayPufft;
             let place = if marches { invader_home_for_kind(invader.kind, invader.row, invader.column) } else { position };
-            self.splash_spread(ctx, shot, position);
-            let half = SandwichHalf { bread: invader.kind, spread: carried(ctx.world, shot), player: index, pairing: None };
-            self.save_with_shot(ctx, (spec.sheet, &sheet), shot, place, marches);
+            self.splash_spread(ctx, hit.spread, position);
+            self.save_toast(ctx.world, (spec.sheet, &sheet), hit.spread, place, marches);
+            let half = SandwichHalf { bread: invader.kind, spread: hit.spread, player: hit.player, pairing: None };
             self.look_for_a_partner(half);
         }
         self.physics.destroy_entity(ctx.world, invader.entity);
         self.music.play(ctx, Moment::Bust(invader.kind));
     }
 
-    /// Splash the spread `shot` carries where it landed.
-    pub(super) fn splash_spread(&mut self, ctx: &mut GameContext, shot: EntityId, position: Vec2) {
+    /// Splash `spread` where it landed.
+    pub(super) fn splash_spread(&mut self, ctx: &mut GameContext, spread: Spread, position: Vec2) {
         let theme = ChaosTheme::for_mode(self.chaos_mode);
-        ctx.particles.spawn_burst(position, &crate::effects::spread_splash(carried(ctx.world, shot).color(), &theme, self.sheets.white));
-    }
-
-    /// Leave a toast saved in the spread `shot` carries; see [`Self::save_toast`].
-    pub(super) fn save_with_shot(&mut self, ctx: &mut GameContext, art: (&SheetSpec, &SpriteSheet), shot: EntityId, place: Vec2, marches: bool) {
-        let spread = carried(ctx.world, shot);
-        self.save_toast(ctx.world, art, spread, place, marches);
+        ctx.particles.spawn_burst(position, &crate::effects::spread_splash(spread.color(), &theme, self.sheets.white));
     }
 
     pub(crate) fn spawn_ice_burst(&mut self, world: &mut World, position: Vec2) {
@@ -367,6 +378,7 @@ impl SpaceInvadersGame {
         // It is won now, so nothing in the air may take a life or a streak from it.
         let joining = self.saved.iter().filter_map(|toast| toast.half?.pairing).map(|pairing| pairing.seconds_left);
         self.wave_over_in = Some(WAVE_OVER_SECONDS + joining.fold(0.0, f32::max));
+        self.pals_take_it_in(ctx.world, true);
         self.destroy_all_shots(ctx.world);
         self.destroy_flyer(ctx.world);
         self.music.play(ctx, Moment::Clear);

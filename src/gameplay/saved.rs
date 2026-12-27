@@ -102,10 +102,12 @@ impl SpaceInvadersGame {
         pair(partner, newest_entity, !newest_is_left);
 
         let points = half.bread.spec().points;
-        for player in [half.player, other.player] {
+        let mut paid = 0;
+        for player in [half.player, other.player].into_iter().flatten() {
             self.players[player].score += points;
+            paid += points;
         }
-        self.show_notice(Notice::Sandwich(points * 2));
+        self.show_notice(Notice::Sandwich(paid));
     }
 
     /// Carry every saved toast along, clap the pairs that are ready into sandwiches, and let go of

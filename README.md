@@ -87,6 +87,9 @@ replacing it. A newer or unreadable file stays untouched.
   dry crumbs: they clog a jar for a moment — no shot, no life lost. Saving him pays 100.
 - **Nobody eats plain toast**, and that is all that ails them. The hit that would finish
   a Toasted turns it into a happy toast wearing your spread, who dances and pops away.
+- **The butter pals** turn up once a level, when a bunker is badly melted. The butter
+  stick patches it up and goes home; the butterknife stays and butters any Toasted that
+  gets down to the bunkers. Nothing can hurt them, and nobody scores for what he saves.
 - **Save two neighbours within half a second** and they clap into a sandwich with both
   spreads inside. Each of them pays its points again to whoever saved it.
 - **Insane** speeds up the march 1.8×. Hold fire to send rapid jets

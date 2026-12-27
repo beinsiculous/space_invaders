@@ -270,26 +270,50 @@ pub(crate) fn block_tex_region(sheet: &SpriteSheet, state: BunkerState, row: usi
 /// draws too little never spawns.
 pub(crate) fn spawn_bunkers(world: &mut World, sheet: &SpriteSheet) -> Vec<BunkerBlock> {
     let mut blocks = Vec::new();
-    let block_scale = Vec2::splat(BUNKER_BLOCK_PX / RENDER_UNIT);
     for bunker in 0..BUNKER_COUNT {
         for row in 0..BUNKER_BLOCK_ROWS {
             for column in 0..BUNKER_BLOCK_COLUMNS {
                 if !block_stands(BunkerState::Intact, row, column) {
                     continue;
                 }
-                let [x, y, width, height] = block_tex_region(sheet, BunkerState::Intact, row, column);
-                let entity = world.spawn()
-                    .with(Name::new(format!("Bunker {bunker} r{row} c{column}")))
-                    .with(Transform2D::from_parts(bunker_block_position(bunker, row, column), 0.0, block_scale))
-                    .with(sheet.sprite().with_tex_region(x, y, width, height).with_depth(BUNKER_DEPTH))
-                    .with(RigidBody::new_static())
-                    .with(Collider::box_collider(BUNKER_BLOCK_PX, BUNKER_BLOCK_PX).as_sensor())
-                    .id();
-                blocks.push(BunkerBlock { entity, bunker, row, column });
+                blocks.push(spawn_block(world, sheet, BunkerState::Intact, bunker, row, column));
             }
         }
     }
     blocks
+}
+
+/// Spawn one block of `bunker`, drawing its slice of `state`.
+pub(crate) fn spawn_block(world: &mut World, sheet: &SpriteSheet, state: BunkerState, bunker: usize, row: usize, column: usize) -> BunkerBlock {
+    let [x, y, width, height] = block_tex_region(sheet, state, row, column);
+    let entity = world.spawn()
+        .with(Name::new(format!("Bunker {bunker} r{row} c{column}")))
+        .with(Transform2D::from_parts(bunker_block_position(bunker, row, column), 0.0, Vec2::splat(BUNKER_BLOCK_PX / RENDER_UNIT)))
+        .with(sheet.sprite().with_tex_region(x, y, width, height).with_depth(BUNKER_DEPTH))
+        .with(RigidBody::new_static())
+        .with(Collider::box_collider(BUNKER_BLOCK_PX, BUNKER_BLOCK_PX).as_sensor())
+        .id();
+    BunkerBlock { entity, bunker, row, column }
+}
+
+/// Spawn a butter pal at cell centre `x`, walking. Sprite-only: nothing touches him. `work` is the
+/// clip of his trade, and he idles when a play-once one ends.
+pub(crate) fn spawn_pal(world: &mut World, name: &str, art: (&SheetSpec, &SpriteSheet), depth: f32, work: &str, x: f32) -> EntityId {
+    let (spec, sheet) = art;
+    let (sprite, animation) = art_components(sheet, spec, depth);
+    let machine = ClipStateMachine::new(WALK, vec![
+        (IDLE.to_string(), ClipState::staying(IDLE)),
+        (WALK.to_string(), ClipState::staying(WALK)),
+        (CHEER.to_string(), ClipState::staying(CHEER)),
+        (work.to_string(), ClipState::new(work, OnFinished::Next(IDLE.to_string()))),
+    ]);
+    world.spawn()
+        .with(Name::new(name))
+        .with(Transform2D::from_parts(spec.position_for_cell(Vec2::new(x, PALS_CELL_Y)), 0.0, spec.scale()))
+        .with(sprite)
+        .with(animation)
+        .with(machine)
+        .id()
 }
 
 /// The poses of a special's clip that a jar plays, over its full time. The moving projectiles own

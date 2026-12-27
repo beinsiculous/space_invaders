@@ -110,6 +110,21 @@ pub(crate) const ALA_MOAN: SheetSpec = SheetSpec {
     bounds: (Vec2::new(5.0, 8.0), Vec2::new(53.0, 57.0)),
 };
 
+// --- the butter pals --------------------------------------------------------------------
+
+/// A stick of butter in torn foil, his `idle` frames' union: 36 x 44.
+pub(crate) const BUTTER_STICK: SheetSpec = SheetSpec {
+    path: "sprites/ai_butter_stick_3d.png",
+    cell: TOASTED_CELL,
+    bounds: (Vec2::new(15.0, 17.0), Vec2::new(51.0, 61.0)),
+};
+/// A butterknife with butter for hair, his `idle` frames' union: 27 x 50.
+pub(crate) const BUTTERKNIFE: SheetSpec = SheetSpec {
+    path: "sprites/ai_butterknife_3d.png",
+    cell: TOASTED_CELL,
+    bounds: (Vec2::new(19.0, 11.0), Vec2::new(46.0, 61.0)),
+};
+
 // --- the cannons -------------------------------------------------------------------------
 
 /// Wide's collision envelope: the union of every look's `idle`, `walk` and `fire` boxes,
@@ -190,6 +205,9 @@ pub(crate) const HURT: &str = "hurt";
 pub(crate) const FLY: &str = "fly";
 pub(crate) const IDLE: &str = "idle";
 pub(crate) const WALK: &str = "walk";
+pub(crate) const CHEER: &str = "cheer";
+pub(crate) const PATCH: &str = "patch";
+pub(crate) const SWIPE: &str = "swipe";
 pub(crate) const FIRE: &str = "fire";
 pub(crate) const RAPID: &str = "fire_machine_gun";
 pub(crate) const SPREAD: &str = "fire_shotgun";
@@ -222,6 +240,9 @@ pub(crate) const POPTERGEIST_DEPTH: f32 = -0.40;
 pub(crate) const PAIN_PERDU_DEPTH: f32 = -0.36;
 pub(crate) const STAY_PUFFT_DEPTH: f32 = -0.32;
 pub(crate) const SAUCER_DEPTH: f32 = -0.30;
+/// The pals work among the lowest Toasted, in front of them, or they would be lost to sight.
+pub(crate) const BUTTER_STICK_DEPTH: f32 = -0.29;
+pub(crate) const BUTTERKNIFE_DEPTH: f32 = -0.28;
 pub(crate) const ALA_MOAN_DEPTH: f32 = -0.25;
 pub(crate) const WIDE_DEPTH: f32 = -0.20;
 pub(crate) const NARROW_DEPTH: f32 = -0.15;
@@ -237,6 +258,7 @@ pub(crate) const PLAIN_CRUMB_COLOR: Vec4 = rgb(0xF2D6A0);
 /// Maxwell's saucer going down: the cake's frosting red.
 pub(crate) const SAUCER_BURST_COLOR: Vec4 = rgb(0xD33F4C);
 /// Each spread as it flies: off a jar that is hit, and off a Toasted it saves.
+pub(crate) const BUTTER: Vec4 = rgb(0xFFE08A);
 pub(crate) const STRAWBERRY: Vec4 = rgb(0xD33F4C);
 pub(crate) const GRAPE: Vec4 = rgb(0xA66FD4);
 pub(crate) const CHOCO_NUT: Vec4 = rgb(0x7A4A3A);
@@ -252,18 +274,21 @@ pub(crate) enum Spread {
     #[default]
     Strawberry,
     Grape,
+    /// The butterknife's own; no jar holds it.
+    Butter,
     ChocoNut,
     PeanutButter,
 }
 
 impl Spread {
-    pub(crate) const ALL: [Spread; 4] = [Self::Strawberry, Self::Grape, Self::ChocoNut, Self::PeanutButter];
+    pub(crate) const ALL: [Spread; 5] = [Self::Strawberry, Self::Grape, Self::Butter, Self::ChocoNut, Self::PeanutButter];
 
     /// The name the art and the wardrobe know it by.
     pub(crate) fn id(self) -> &'static str {
         match self {
             Self::Strawberry => "strawberry",
             Self::Grape => "grape",
+            Self::Butter => "butter",
             Self::ChocoNut => "choco_nut",
             Self::PeanutButter => "peanut_butter",
         }
@@ -273,6 +298,7 @@ impl Spread {
         match self {
             Self::Strawberry => STRAWBERRY,
             Self::Grape => GRAPE,
+            Self::Butter => BUTTER,
             Self::ChocoNut => CHOCO_NUT,
             Self::PeanutButter => PEANUT_BUTTER,
         }

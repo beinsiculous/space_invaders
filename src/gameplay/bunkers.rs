@@ -7,7 +7,8 @@
 use engine_core::prelude::*;
 
 use crate::art::*;
-use crate::spawning::{block_stands, block_tex_region, spawn_effect, Effect};
+use crate::constants::{BUNKER_BLOCK_COLUMNS, BUNKER_BLOCK_ROWS};
+use crate::spawning::{block_stands, block_tex_region, spawn_block, spawn_effect, Effect};
 use crate::types::*;
 
 use super::entity_position;
@@ -18,7 +19,30 @@ pub(crate) fn lose_block(bunker: Bunker) -> Bunker {
     Bunker { damage, state: BunkerState::for_damage(damage) }
 }
 
+/// A bunker with its last state of damage made good.
+pub(crate) fn mend(bunker: Bunker) -> Bunker {
+    let state = bunker.state.before();
+    Bunker { damage: state.least_damage(), state }
+}
+
 impl SpaceInvadersGame {
+    /// Give `bunker` back one state: every block that state draws stands again, a block shot out
+    /// of it included.
+    pub(crate) fn patch_bunker(&mut self, world: &mut World, bunker: usize) {
+        let mended = mend(self.bunkers[bunker]);
+        self.bunkers[bunker] = mended;
+        for row in 0..BUNKER_BLOCK_ROWS {
+            for column in 0..BUNKER_BLOCK_COLUMNS {
+                let standing = self.bunker_blocks.iter()
+                    .any(|block| (block.bunker, block.row, block.column) == (bunker, row, column));
+                if !standing && block_stands(mended.state, row, column) {
+                    self.bunker_blocks.push(spawn_block(world, &self.sheets.butter_bunker, mended.state, bunker, row, column));
+                }
+            }
+        }
+        self.redraw_bunker(world, bunker);
+    }
+
     /// Destroy `block`, splash it, and count it against its bunker. A block already gone
     /// this frame — two things struck it at once — counts once.
     pub(crate) fn damage_bunker(&mut self, ctx: &mut GameContext, block: BunkerBlock) {
@@ -38,6 +62,10 @@ impl SpaceInvadersGame {
         let after = lose_block(before);
         self.bunkers[block.bunker] = after;
         if after.state != before.state {
+            if after.state == BunkerState::Critical && self.melting_bunker.is_none() && !self.invaders.is_empty() {
+                self.melting_bunker = Some(block.bunker);
+                self.call_pals(ctx.world, block.bunker);
+            }
             self.redraw_bunker(ctx.world, block.bunker);
         }
     }

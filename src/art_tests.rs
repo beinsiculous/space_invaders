@@ -70,6 +70,8 @@ fn every_sheet() -> Vec<(&'static SheetSpec, Vec<&'static str>, Vec<&'static str
         (&STAY_PUFFT, vec![MARCH, ATTACK], vec![]),
         (&SAUCER, vec![FLY], vec![]),
         (&ALA_MOAN, vec![MARCH, ATTACK], vec![]),
+        (&BUTTER_STICK, vec![IDLE, WALK, CHEER, PATCH], vec![]),
+        (&BUTTERKNIFE, vec![IDLE, WALK, CHEER, SWIPE], vec![SWIPE]),
         (&WIDE, vec![IDLE, WALK, FIRE, RAPID, SPREAD, HURT], vec![FIRE, SPREAD, HURT]),
         (&NARROW, vec![IDLE, WALK, FIRE, RAPID, SPREAD, HURT], vec![FIRE, SPREAD, HURT]),
         (&JET, vec![FLY], vec![]),
@@ -139,6 +141,35 @@ fn every_sandwich_starts_where_its_toasts_stand_and_joins_every_pair_before_it_p
         assert!((pair.0 - low).abs().max_element() <= 1.0 && (pair.1 - high).abs().max_element() <= 1.0, "{}: {pair:?}, not {low} {high}", spec.path);
     }
     assert!(Toasted::StayPufft.sandwich().is_none());
+}
+
+#[test]
+fn the_pals_are_timed_by_their_clips_and_stand_on_the_bunkers_line() {
+    let seconds = |spec: &SheetSpec, clip: &str| {
+        let sheet = sidecar(spec).sheet;
+        let clip = sheet.clips.iter().find(|(name, _)| name == clip).expect("a clip").1.clone();
+        clip.frame_indices.len() as f32 / clip.fps
+    };
+    assert!((seconds(&BUTTER_STICK, PATCH) - PATCH_SECONDS).abs() < 0.001);
+    assert!((seconds(&BUTTERKNIFE, SWIPE) - SWIPE_SECONDS).abs() < 0.001);
+    for spec in [&BUTTER_STICK, &BUTTERKNIFE] {
+        let (_, high) = measured(spec, &[IDLE]);
+        assert_eq!(PALS_CELL_Y + spec.cell.y / 2.0 - high.y, BUNKER_CELL_Y - BUNKER_CELL.y / 2.0, "{} stands where they do", spec.path);
+    }
+    // The butter in the stick's hand meets the bunker he works on, and the knife's tip is where
+    // the lunge puts it.
+    let (_, hand) = measured(&BUTTER_STICK, &[PATCH]);
+    let reach = hand.x - BUTTER_STICK.cell.x / 2.0;
+    // Drawn columns of the whole bunker in the middle of its cell, where his hand is.
+    let bunker = pixels(&BUTTER_BUNKER);
+    let row = BUNKER_CELL.y as u32 / 2;
+    let edge = (0..BUNKER_CELL.x as u32).filter(|&x| bunker.get_pixel(x, row).0[3] > 0).max().expect("butter") as f32 + 1.0;
+    let gap = STICK_WORK_REACH - reach - (edge - BUNKER_CELL.x / 2.0);
+    assert!((-4.0..=1.0).contains(&gap), "{gap} px between the butter in his hand and the bunker");
+    let (_, tip) = frame_box(&pixels(&BUTTERKNIFE), &BUTTERKNIFE, frames(&BUTTERKNIFE, &[SWIPE])[8]).expect("drawn");
+    assert!((tip.x - BUTTERKNIFE.cell.x / 2.0 - SWIPE_TIP_X).abs() <= 3.0, "{tip}");
+    let (top, _) = frame_box(&pixels(&BUTTERKNIFE), &BUTTERKNIFE, frames(&BUTTERKNIFE, &[SWIPE])[8]).expect("drawn");
+    assert!((BUTTERKNIFE.cell.y / 2.0 - top.y - SWIPE_TIP_Y).abs() <= 3.0, "{top}");
 }
 
 #[test]
@@ -224,7 +255,7 @@ fn each_sheet_draws_at_one_depth_nested_from_the_counter_up_under_the_particles(
     let ladder = [
         COUNTERTOP_DEPTH, BUNKER_DEPTH, DRY_CRUMB_DEPTH, SAVED_DEPTH, PLAIN_WRAITH_DEPTH, RYE_I_P_DEPTH,
         BAGELGEIST_DEPTH, SOUR_DOOM_DEPTH, POPTERGEIST_DEPTH, PAIN_PERDU_DEPTH, STAY_PUFFT_DEPTH,
-        SAUCER_DEPTH, ALA_MOAN_DEPTH, WIDE_DEPTH, NARROW_DEPTH,
+        SAUCER_DEPTH, BUTTER_STICK_DEPTH, BUTTERKNIFE_DEPTH, ALA_MOAN_DEPTH, WIDE_DEPTH, NARROW_DEPTH,
         JET_DEPTH, BURNT_CRUMB_DEPTH, ICE_BURST_DEPTH,
         BUTTER_SPLASH_DEPTH,
     ];

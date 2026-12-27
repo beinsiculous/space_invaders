@@ -39,6 +39,10 @@ pub(crate) enum Facing {
 }
 
 impl Facing {
+    pub(crate) fn toward(direction: f32) -> Facing {
+        if direction < 0.0 { Facing::Left } else { Facing::Right }
+    }
+
     /// +1 facing right, -1 facing left: the x-scale's sign and the muzzle's mirror.
     pub(crate) fn sign(self) -> f32 {
         match self {
@@ -132,8 +136,8 @@ pub(crate) struct SavedToast {
 pub(crate) struct SandwichHalf {
     pub(crate) bread: Toasted,
     pub(crate) spread: Spread,
-    /// The player who saved him, and is paid again when he finds a partner.
-    pub(crate) player: usize,
+    /// The player who saved him, and is paid again when he finds a partner; the knife is not paid.
+    pub(crate) player: Option<usize>,
     pub(crate) pairing: Option<Pairing>,
 }
 
@@ -149,6 +153,48 @@ pub(crate) struct Pairing {
     /// The height of his way round his partner: up, down, or 0 when nobody is in his way.
     pub(crate) hop: f32,
     pub(crate) seconds_left: f32,
+}
+
+/// The two allies on the field. Nothing touches them, and nobody steers them.
+pub(crate) struct ButterPals {
+    /// Gone once he has patched his bunker and walked off.
+    pub(crate) stick: Option<ButterStick>,
+    pub(crate) knife: Butterknife,
+}
+
+pub(crate) struct ButterStick {
+    pub(crate) entity: EntityId,
+    pub(crate) x: f32,
+    /// The side he comes from, works on and leaves by: -1.0 left, +1.0 right.
+    pub(crate) side: f32,
+    pub(crate) bunker: usize,
+    pub(crate) task: StickTask,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(crate) enum StickTask {
+    Arriving,
+    /// Seconds until the bunker has its next state back, and how many he has left to give.
+    Patching { next_in: f32, rounds: u32 },
+    Leaving,
+}
+
+pub(crate) struct Butterknife {
+    pub(crate) entity: EntityId,
+    pub(crate) x: f32,
+    pub(crate) rest: f32,
+    pub(crate) swipe: Option<Swipe>,
+}
+
+/// One swipe under way, at the Toasted he went for.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct Swipe {
+    pub(crate) target: EntityId,
+    pub(crate) from_x: f32,
+    pub(crate) side: f32,
+    pub(crate) age: f32,
+    /// How far up, or down, his tip has to go to be in the Toasted.
+    pub(crate) leap: f32,
 }
 
 /// What an enemy shot is: a burnt crumb from the formation, or dry crumbs from The Ala-Moan.
@@ -194,6 +240,7 @@ pub(crate) enum Notice {
     SaucerBonus(u32),
     AlaMoanSaved,
     Sandwich(u32),
+    ButterPals,
     Clogged { player: usize },
 }
 
@@ -214,6 +261,20 @@ impl BunkerState {
             1 => BunkerState::Damaged,
             2 => BunkerState::Critical,
             _ => BunkerState::Melted,
+        }
+    }
+
+    /// The fewest blocks lost that draw it.
+    pub(crate) fn least_damage(self) -> u32 {
+        self.index().checked_sub(1).map_or(0, |index| BUNKER_STATE_DAMAGE[index])
+    }
+
+    /// The state it was in before this one.
+    pub(crate) fn before(self) -> BunkerState {
+        match self {
+            BunkerState::Intact | BunkerState::Damaged => BunkerState::Intact,
+            BunkerState::Critical => BunkerState::Damaged,
+            BunkerState::Melted => BunkerState::Critical,
         }
     }
 
@@ -259,6 +320,8 @@ pub(crate) struct Sheets {
     pub(crate) stay_pufft: SpriteSheet,
     pub(crate) saucer: SpriteSheet,
     pub(crate) ala_moan: SpriteSheet,
+    pub(crate) butter_stick: SpriteSheet,
+    pub(crate) butterknife: SpriteSheet,
     /// This level's bread and the sandwich two of it make. One at a time: a sheet is 15 MB of
     /// texture, and a level has one bread.
     pub(crate) sandwich: Option<(Toasted, SpriteSheet)>,
@@ -331,6 +394,8 @@ impl Default for Sheets {
             stay_pufft: SpriteSheet::placeholder(),
             saucer: SpriteSheet::placeholder(),
             ala_moan: SpriteSheet::placeholder(),
+            butter_stick: SpriteSheet::placeholder(),
+            butterknife: SpriteSheet::placeholder(),
             sandwich: None,
             wide: SpriteSheet::placeholder(),
             narrow: SpriteSheet::placeholder(),
@@ -373,6 +438,9 @@ pub struct SpaceInvadersGame {
     /// or a quit ends every one of them.
     pub(crate) transient_visuals: Vec<EntityId>,
     pub(crate) saved: Vec<SavedToast>,
+    pub(crate) pals: Option<ButterPals>,
+    /// The first bunker of the level to melt badly: the pals come for it, once.
+    pub(crate) melting_bunker: Option<usize>,
     /// Seconds until the next level or the win, once nobody is left to save: long enough to see
     /// the last one dance.
     pub(crate) wave_over_in: Option<f32>,
@@ -422,6 +490,8 @@ impl Default for SpaceInvadersGame {
             countertop: None,
             transient_visuals: Vec::new(),
             saved: Vec::new(),
+            pals: None,
+            melting_bunker: None,
             wave_over_in: None,
             // One cannon until the title menu picks a mode and `start_game` rebuilds
             // the roster.

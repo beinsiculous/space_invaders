@@ -11,6 +11,7 @@ use crate::spawning::{face, flyer_art, spawn_flyer};
 use crate::music::Moment;
 use crate::types::*;
 
+use super::combat::Hit;
 use super::players::ShotOutcome;
 use super::entity_position;
 
@@ -124,8 +125,9 @@ impl SpaceInvadersGame {
                 self.show_notice(Notice::AlaMoanSaved);
                 if let Some(position) = position {
                     let sheet = self.sheets.ala_moan.clone();
-                    self.splash_spread(ctx, shot, position);
-                    self.save_with_shot(ctx, (&ALA_MOAN, &sheet), shot, position, false);
+                    let spread = Hit::by_shot(ctx.world, index, shot).spread;
+                    self.splash_spread(ctx, spread, position);
+                    self.save_toast(ctx.world, (&ALA_MOAN, &sheet), spread, position, false);
                 }
             }
         }

@@ -9,6 +9,7 @@ mod combat;
 mod flow;
 mod flyers;
 mod formation;
+mod pals;
 mod players;
 mod saved;
 
@@ -16,6 +17,8 @@ pub(crate) use boss::{boss_max_hp, BossState, STAY_PUFFT_CELL_Y};
 
 #[cfg(test)]
 pub(crate) use bunkers::lose_block;
+#[cfg(test)]
+pub(crate) use pals::{leap_share, leap_to};
 #[cfg(test)]
 pub(crate) use saved::pop_height;
 #[cfg(test)]
@@ -120,6 +123,7 @@ impl SpaceInvadersGame {
                 self.check_flyer_hit(ctx, &collisions);
             }
             self.resolve_enemy_shots(ctx, &collisions);
+            self.update_pals(ctx);
             self.cancel_crossing_shots(ctx);
             self.cull_stray_shots(ctx);
             if !self.is_boss_level() {
@@ -173,6 +177,7 @@ impl SpaceInvadersGame {
             .chain(self.enemy_shots.iter().map(|shot| shot.entity))
             .chain(self.transient_visuals.iter().copied())
             .chain(self.saved.iter().map(|toast| toast.entity))
+            .chain(self.pals.iter().flat_map(ButterPals::entities))
             .collect();
         set_sprites_visible(ctx.world, entities, in_match);
 
