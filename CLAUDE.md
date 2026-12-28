@@ -186,9 +186,8 @@ recipes and complete build/install/audition instructions live in `music-source/R
   slot and the `toast-busters` game slot. The title's Settings row answers to this machine's
   devices only (`MenuInput::read_local_title_confirm`), never to a Party Room guest. `settings_tests.rs`
   holds it.
-- The latest build is `/games/toast-busters/v21/`; the next is v22. The local editor with jar
-  art uses `/playground/invaders/v11/`. The site's editor stays on v10 with its own
-  matching assets until a separate editor rollout in `insiculous_web`.
+- The latest build is `/games/toast-busters/v21/`; the next is v22. The editor, with the
+  modelled jars, is `/playground/invaders/v12/`; its next build is v13.
   Keep the current and previous versions on the site for deploy overlap and rollback; older releases live in Git history. The four-place checklists in
   `src/web_entry.rs` must agree for every later release.
 
