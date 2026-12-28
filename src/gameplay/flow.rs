@@ -52,6 +52,9 @@ impl SpaceInvadersGame {
             self.players[index].entity = Some(entity);
         }
 
+        if let Some(wardrobe) = &mut self.wardrobe {
+            wardrobe.begin_match(ctx, self.mode.humans());
+        }
         self.refresh_actors(ctx);
         self.spawn_current_wave(ctx.world);
         self.load_sandwich(ctx.assets);
@@ -63,9 +66,8 @@ impl SpaceInvadersGame {
             GameState::Playing
         };
         self.music.restart(ctx, &self.invaders);
-        ctx.emit_room_cue(&RoomCue::identity(PlayerId::P1, "Player 1 — Wide jar", "#3DFA7E"));
-        if self.mode == GameMode::TwoPlayerCoop {
-            ctx.emit_room_cue(&RoomCue::identity(PlayerId::P2, "Player 2 — Narrow jar", "#F5C451"));
+        for (player, jar) in [(PlayerId::P1, "Wide jar"), (PlayerId::P2, "Narrow jar")].into_iter().take(count) {
+            ctx.emit_room_cue(&ctx.identities.room_cue(player, jar));
         }
     }
 

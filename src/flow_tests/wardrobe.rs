@@ -2,83 +2,49 @@
 use super::*;
 use engine_core::test_support::{GameHarness, InputEvent};
 
-fn equip_from_pause(harness: &mut GameHarness<SpaceInvadersGame>, index: usize) {
-    use KeyCode::{ArrowDown, ArrowRight, ArrowUp, Enter};
-    harness.tap(ArrowDown);
-    harness.tap(Enter);
+/// From a match, open Profile on the pause menu and dress a seat in `picks`, each a screen and what
+/// is chosen on it.
+fn dress_from_pause(harness: &mut GameHarness<SpaceInvadersGame>, index: usize, picks: &[[&str; 2]]) {
+    harness.tap(KeyCode::ArrowDown);
+    harness.tap(KeyCode::Enter);
     assert!(harness.game().wardrobe.as_ref().unwrap().is_open());
     if index == 1 {
-        harness.tap(ArrowRight);
+        harness.choose_on_player_screen("Player 2 (P2)");
     }
-    for key in [
-        ArrowDown, ArrowRight, ArrowDown, ArrowRight, ArrowUp, ArrowUp, ArrowUp, ArrowUp, Enter,
-    ] {
-        harness.tap(key);
-    }
-    if harness.game().wardrobe.as_ref().unwrap().is_open() {
-        harness.tap(Enter);
-    }
-    let wardrobe = harness.game().wardrobe.as_ref().unwrap();
-    assert!(!wardrobe.is_open());
-    assert_eq!(
-        wardrobe.equipped(index).icon(index),
-        ["grape_wide_gold", "grape_narrow_gold"][index]
-    );
+    dress(harness, picks);
     assert!(harness.game().pause.is_active());
+}
+
+fn dress(harness: &mut GameHarness<SpaceInvadersGame>, picks: &[[&str; 2]]) {
+    for name in picks.iter().flatten() {
+        harness.choose_on_player_screen(name);
+    }
+    harness.choose_on_player_screen("Close");
+    if harness.game().wardrobe.as_ref().unwrap().is_open() {
+        // Nothing here is saved, which a player is told once.
+        harness.choose_on_player_screen("Continue");
+    }
+    assert!(!harness.game().wardrobe.as_ref().unwrap().is_open());
+}
+
+const GRAPE_AND_GOLD: [[&str; 2]; 2] = [["Look", "Grape"], ["Lid", "Gold lid"]];
+
+fn equip_from_pause(harness: &mut GameHarness<SpaceInvadersGame>, index: usize) {
+    dress_from_pause(harness, index, &GRAPE_AND_GOLD);
+    let wardrobe = harness.game().wardrobe.as_ref().unwrap();
+    assert_eq!(wardrobe.equipped(index).icon(index), ["grape_wide_gold", "grape_narrow_gold"][index]);
+}
+
+/// The jar he is drawn as and what is on his mouth.
+fn look_of(game: &GameHarness<SpaceInvadersGame>, entity: EntityId) -> (u32, WornSprites) {
+    let world = game.world();
+    (world.get::<Sprite>(entity).unwrap().texture_handle, world.get::<WornSprites>(entity).expect("a jar always wears something").clone())
 }
 
 fn choose_jar(harness: &mut GameHarness<SpaceInvadersGame>, index: usize) {
     harness.tap(KeyCode::Escape);
     equip_from_pause(harness, index);
     harness.tap(KeyCode::Escape);
-}
-
-#[test]
-fn a_fresh_title_can_dress_the_second_jar_before_coop_is_selected() {
-    use crate::menu::{title_index, TitleItem};
-    use KeyCode::{ArrowDown, ArrowRight, ArrowUp, Enter};
-    let mut game = title_harness();
-    let players = title_index(TitleItem::Players);
-    for _ in 0..players {
-        game.tap(ArrowDown);
-    }
-    game.tap(Enter);
-    assert!(game.game().wardrobe.as_ref().unwrap().is_open());
-    for key in [
-        ArrowRight, ArrowDown, ArrowDown, ArrowDown, ArrowRight, ArrowDown, ArrowRight, ArrowDown,
-        ArrowDown, ArrowDown, ArrowDown, Enter,
-    ] {
-        game.tap(key);
-    }
-    if game.game().wardrobe.as_ref().unwrap().is_open() {
-        game.tap(Enter);
-    }
-    assert!(!game.game().wardrobe.as_ref().unwrap().is_open());
-    assert_eq!(
-        game.game().state,
-        GameState::TitleScreen { selection: players }
-    );
-    for _ in title_index(TitleItem::TwoPlayerCoop)..players {
-        game.tap(ArrowUp);
-    }
-    assert_eq!(
-        game.game().state,
-        GameState::TitleScreen {
-            selection: title_index(TitleItem::TwoPlayerCoop)
-        }
-    );
-    game.tap(Enter);
-    assert_eq!(game.game().mode, GameMode::TwoPlayerCoop);
-    game.tap(Enter);
-    assert!(matches!(game.game().state, GameState::LevelCard { .. }));
-    game.tap(Enter);
-    assert_eq!(game.game().state, GameState::Playing);
-    let jars = &game.game().sheets;
-    assert_eq!(game.game().players.len(), 2);
-    assert_eq!(jars.wide.path, "sprites/ai_strawberry_wide_3d.png");
-    assert_eq!(jars.narrow.path, "sprites/ai_grape_narrow_gold_3d.png");
-    let actual = game.world().get::<Sprite>(cannon(&game, 1)).unwrap();
-    assert_eq!(actual.texture_handle, jars.narrow.texture.id);
 }
 
 #[test]
@@ -162,24 +128,25 @@ fn both_jars_keep_their_lids_through_a_hit_and_restart() {
         let hurt = game.game().players[index]
             .hurt_entity
             .expect("detached hurt");
-        let before = game.world().get::<Sprite>(hurt).unwrap().texture_handle;
+        let before = look_of(&game, hurt);
         choose_jar(&mut game, index);
-        let current = game.world().get::<Sprite>(hurt).unwrap().texture_handle;
-        assert_ne!(current, before);
+        let current = look_of(&game, hurt);
+        assert!(current.0 != before.0 && current.1 != before.1);
+        assert_eq!(current.1, game.game().wardrobe.as_ref().unwrap().equipped(index).gear[index]);
         assert_eq!(
-            game.world().get::<Sprite>(entity).unwrap().texture_handle,
+            look_of(&game, entity),
             current
         );
         step_quietly(&mut game, 30, &[]);
         assert!(game.world().get::<Sprite>(entity).unwrap().visible);
         assert_eq!(
-            game.world().get::<Sprite>(entity).unwrap().texture_handle,
+            look_of(&game, entity),
             current
         );
         game.context(|game, ctx| game.restart_match(ctx));
         let fresh = cannon(&game, index);
         assert_eq!(
-            game.world().get::<Sprite>(fresh).unwrap().texture_handle,
+            look_of(&game, fresh),
             current
         );
     }
@@ -244,13 +211,10 @@ fn matching_outfits_leave_both_cannons_and_their_shots_on_the_same_paths() {
 fn a_remote_seat_uses_defaults_and_restores_the_local_look_on_disconnect() {
     let mut game = harness(GameMode::TwoPlayerCoop, ChaosMode::Normal);
     let actor = cannon(&game, 1);
-    let skin = |game: &GameHarness<SpaceInvadersGame>| {
-        game.world().get::<Sprite>(actor).unwrap().texture_handle
-    };
-    let bare = skin(&game);
+    let bare = look_of(&game, actor);
     choose_jar(&mut game, 1);
-    let dressed = skin(&game);
-    assert_ne!(dressed, bare);
+    let dressed = look_of(&game, actor);
+    assert!(dressed.0 != bare.0 && dressed.1 != bare.1);
     game.tap(KeyCode::Escape);
     game.tap(KeyCode::ArrowDown);
     game.tap(KeyCode::Enter);
@@ -266,9 +230,9 @@ fn a_remote_seat_uses_defaults_and_restores_the_local_look_on_disconnect() {
     );
     assert!(!game.game().wardrobe.as_ref().unwrap().is_open());
     assert!(game.game().pause.is_active());
-    assert_eq!(skin(&game), bare);
+    assert_eq!(look_of(&game, actor), bare);
     game.step(FRAME, &[InputEvent::RemotePlayerCleared(PlayerId::P2)]);
-    assert_eq!(skin(&game), dressed);
+    assert_eq!(look_of(&game, actor), dressed);
 }
 
 #[test]
@@ -284,27 +248,17 @@ fn last_life_keeps_the_lid_on_the_held_pose_until_an_explicit_change() {
     let skin = |game: &GameHarness<SpaceInvadersGame>| {
         game.world().get::<Sprite>(hurt).unwrap().texture_handle
     };
+    let worn = |game: &GameHarness<SpaceInvadersGame>| game.world().get::<WornSprites>(hurt).cloned().unwrap();
+    let lid = worn(&game);
+    assert!(lid == game.game().sheets.narrow_gear, "he is hurt in what he wore");
     assert_eq!(skin(&game), dressed);
     game.tap(KeyCode::Escape);
-    game.tap(KeyCode::ArrowDown);
-    for apply in [false, true] {
-        use KeyCode::{ArrowDown, ArrowRight, ArrowUp, Enter, Escape};
-        for key in [
-            Enter, ArrowRight, ArrowDown, ArrowDown, ArrowRight, ArrowRight, ArrowRight, ArrowRight,
-        ] {
-            game.tap(key);
-        }
-        if apply {
-            for key in [ArrowUp, ArrowUp, ArrowUp, ArrowUp, Enter, Enter] {
-                game.tap(key);
-            }
-        } else {
-            game.tap(Escape);
-            assert_eq!(skin(&game), dressed);
-        }
-        assert!(game.game().pause.is_active());
-    }
-    assert_ne!(skin(&game), dressed);
+    dress_from_pause(&mut game, 1, &[["Look", "Grape"]]);
+    assert_eq!((skin(&game), worn(&game)), (dressed, lid.clone()), "nothing was changed");
+    game.tap(KeyCode::ArrowUp);
+    dress_from_pause(&mut game, 1, &[["Lid", "None"]]);
+    assert_eq!(skin(&game), dressed, "the same grape glass");
+    assert!(worn(&game) != lid, "he took his lid off");
     assert_eq!(
         game.game().wardrobe.as_ref().unwrap().equipped(1).icon(1),
         "grape_narrow"
@@ -356,7 +310,7 @@ fn gear_changes_leave_the_device_scores_and_win_achievements_intact() {
 
 #[test]
 fn joining_mid_edit_keeps_the_host_jar_and_its_shot_committed() {
-    use KeyCode::{ArrowDown, ArrowRight, Enter, Escape};
+    use KeyCode::{ArrowDown, Enter, Escape};
     let mut game = harness(GameMode::TwoPlayerCoop, ChaosMode::Normal);
     let wide = cannon(&game, 0);
     let committed = |run: &GameHarness<SpaceInvadersGame>| {
@@ -375,16 +329,13 @@ fn joining_mid_edit_keeps_the_host_jar_and_its_shot_committed() {
         )
     };
     let before = committed(&game);
-    for key in [Escape, ArrowDown, Enter, ArrowDown, ArrowRight] {
+    for key in [Escape, ArrowDown, Enter] {
         game.tap(key);
     }
-    let showing = |run: &GameHarness<SpaceInvadersGame>, text: &str| {
-        run.ui_commands()
-            .iter()
-            .any(|draw| matches!(draw, DrawCommand::Text { data, .. } if data.text.contains(text)))
-    };
-    assert!(showing(&game, "Grape"));
-    assert!(showing(&game, "Seat"));
+    game.choose_on_player_screen("Player 2 (P2)");
+    game.choose_on_player_screen("Player 1 (P1)");
+    game.choose_on_player_screen("Look");
+    game.choose_on_player_screen("Grape");
     game.step(
         FRAME,
         &[InputEvent::RemotePlayerUpdated {
@@ -399,12 +350,51 @@ fn joining_mid_edit_keeps_the_host_jar_and_its_shot_committed() {
     assert_eq!(committed(&game), before);
     game.tap(Enter);
     assert!(game.game().wardrobe.as_ref().unwrap().is_open());
-    assert!(showing(&game, "Strawberry"));
-    assert!(!showing(&game, "Seat"));
-    game.tap(ArrowRight);
-    assert!(showing(&game, "Grape"));
-    game.tap(Escape);
+    game.choose_on_player_screen("Look");
+    game.choose_on_player_screen("Close");
+    assert!(!game.game().wardrobe.as_ref().unwrap().is_open());
     assert_eq!(committed(&game), before);
+}
+
+/// Each lid is seen under each topping, and an old single choice is one of the two.
+#[test]
+fn a_jar_wears_a_lid_and_a_topping_at_once() {
+    let mut game = harness(GameMode::TwoPlayerCoop, ChaosMode::Normal);
+    game.tap(KeyCode::Escape);
+    dress_from_pause(&mut game, 0, &[["Lid", "Gingham"], ["Topping", "Crown"]]);
+    let wardrobe = game.game().wardrobe.as_ref().unwrap();
+    let both = wardrobe.equipped(0).gear[0].clone();
+    assert_eq!(both.0.len(), 2);
+    assert_eq!(wardrobe.equipped(0).icon(0), "strawberry_wide_crown", "the icon shows what is on top");
+    assert_eq!(look_of(&game, cannon(&game, 0)).1, both);
+    game.tap(KeyCode::ArrowUp);
+    dress_from_pause(&mut game, 0, &[["Topping", "None"]]);
+    let lid = game.game().wardrobe.as_ref().unwrap().equipped(0).gear[0].clone();
+    assert_eq!(lid.0, both.0[..1], "the lid is under the topping, and stays");
+}
+
+#[test]
+fn every_combination_shares_one_dyed_sheet_for_each_piece() {
+    let mut game = harness(GameMode::TwoPlayerCoop, ChaosMode::Normal);
+    game.context(|game, ctx| {
+        let held = ctx.assets.texture_count();
+        let wardrobe = crate::wardrobe::load(ctx, &game.sheets, engine_core::players::Roster::default());
+        // Four gear pieces and the jelly, for four jars in two shapes.
+        assert_eq!(ctx.assets.texture_count(), held + 5 * 4 * 2);
+        drop(wardrobe);
+    });
+}
+
+#[test]
+fn every_listed_jar_has_gear_in_its_own_jelly() {
+    let listing = crate::wardrobe::listing();
+    assert_eq!(listing.looks.len(), 4);
+    for look in &listing.looks {
+        let spread = crate::art::Spread::ALL.into_iter().find(|spread| spread.id() == look.choice.id).unwrap();
+        let jelly = spread.jelly().unwrap();
+        let dyes = &look.bare.as_ref().unwrap().dyes;
+        assert!(dyes.iter().map(|(_, dyed)| *dyed).eq(jelly), "{}", look.choice.id);
+    }
 }
 
 #[test]
@@ -504,4 +494,21 @@ fn the_player_number_belongs_to_the_held_hurt_and_leaves_with_it() {
     run.step(1. / 60., &[]);
     assert!(marker_center(&run, "P1").is_some());
     assert!(marker_center(&run, "P2").is_none());
+}
+
+/// The narrow jar has no such gear, so the wide one's is not left behind.
+#[test]
+fn half_a_pair_of_gear_is_given_back() {
+    use crate::wardrobe::pair;
+    let mut game = harness(GameMode::TwoPlayerCoop, ChaosMode::Normal);
+    game.context(|game, ctx| {
+        let bodies = [game.sheets.wide.clone(), game.sheets.narrow.clone()];
+        let held = ctx.assets.texture_count();
+        let mut unlike = bodies.clone();
+        unlike[1].clips.clear();
+        assert!(pair(ctx.assets, &unlike, "gold", Spread::Grape).is_none());
+        assert_eq!(ctx.assets.texture_count(), held);
+        assert!(pair(ctx.assets, &bodies, "gold", Spread::Grape).is_some());
+        assert_eq!(ctx.assets.texture_count(), held + 2);
+    });
 }

@@ -29,6 +29,11 @@ impl GameMode {
             GameMode::TwoPlayerCoop => 2,
         }
     }
+
+    /// Which seats a person plays.
+    pub(crate) fn humans(self) -> [bool; 2] {
+        [true, self == GameMode::TwoPlayerCoop]
+    }
 }
 
 /// The way a cannon faces: the way it last moved. The heroes are drawn facing right.
@@ -327,6 +332,9 @@ pub(crate) struct Sheets {
     pub(crate) sandwich: Option<(Toasted, SpriteSheet)>,
     pub(crate) wide: SpriteSheet,
     pub(crate) narrow: SpriteSheet,
+    /// What each jar has on its mouth: a lid, a topping, both, or the heap of jelly on an open one.
+    pub(crate) wide_gear: WornSprites,
+    pub(crate) narrow_gear: WornSprites,
     /// Each jar's shot is the same jet in the flavour it wears.
     pub(crate) wide_jet: SpriteSheet,
     pub(crate) narrow_jet: SpriteSheet,
@@ -356,6 +364,13 @@ impl Sheets {
         match hero {
             Hero::Wide => &self.wide,
             Hero::Narrow => &self.narrow,
+        }
+    }
+
+    pub(crate) fn hero_gear(&self, hero: Hero) -> &WornSprites {
+        match hero {
+            Hero::Wide => &self.wide_gear,
+            Hero::Narrow => &self.narrow_gear,
         }
     }
 
@@ -399,6 +414,8 @@ impl Default for Sheets {
             sandwich: None,
             wide: SpriteSheet::placeholder(),
             narrow: SpriteSheet::placeholder(),
+            wide_gear: WornSprites::default(),
+            narrow_gear: WornSprites::default(),
             wide_jet: SpriteSheet::placeholder(),
             narrow_jet: SpriteSheet::placeholder(),
             burnt_crumb: SpriteSheet::placeholder(),
@@ -498,7 +515,7 @@ impl Default for SpaceInvadersGame {
             players: vec![PlayerState::fresh(Hero::Wide, 0.0)],
             mode: GameMode::SinglePlayer,
             state: GameState::TitleScreen { selection: 0 },
-            pause: PauseMenu::with_settings(crate::menu::settings_descriptor()).with_players(),
+            pause: PauseMenu::with_settings(crate::menu::settings_descriptor()).with_profile(),
             wardrobe: None,
             settings_menu: SettingsMenu::new(crate::menu::settings_descriptor()),
             chaos_mode: ChaosMode::Normal,

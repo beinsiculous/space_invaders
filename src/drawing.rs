@@ -1,3 +1,4 @@
+use engine_core::players::SeatIdentities;
 use engine_core::prelude::*;
 use crate::achievements::DISPLAY_SECTIONS;
 use crate::art::{PLAIN_CRUMB_COLOR, SAUCER_BURST_COLOR};
@@ -47,9 +48,9 @@ impl SpaceInvadersGame {
         let mut y = panel.begin(ctx.ui, &style);
         for (i, &item) in TITLE_ITEMS.iter().enumerate() {
             let label = if item == crate::menu::TitleItem::Players {
-                ctx.strings.tr_or("players.title", title_label(item))
+                ctx.strings.tr_or("players.profileTitle", title_label(item))
             } else if item == crate::menu::TitleItem::TwoPlayerCoop {
-                ctx.touch.wording(title_label(item), "Co-op (P2 on pad or keys)")
+                ctx.touch.wording(title_label(item), "Co-op (2nd on pad or keys)")
             } else { title_label(item) };
             y = panel.item(ctx.ui, y, label, i as u8 == selection, &style);
         }
@@ -139,7 +140,7 @@ impl SpaceInvadersGame {
             let style = self.menu_style();
             let panel = MenuPanel::new(message, centre, 400.0, 2).scaled(ctx.touch.menu_scale());
             let mut y = panel.begin(ctx.ui, &style);
-            y = panel.line(ctx.ui, y, &self.final_score_line(), &style);
+            y = panel.line(ctx.ui, y, &self.final_score_line(ctx.identities), &style);
             let players = ctx.players.for_match(self.mode == GameMode::SinglePlayer);
             let fire = |player| players.prompt_label(player, GameAction::Action1);
             let again = match ctx.touch.label(GameAction::Action1) {
@@ -172,7 +173,7 @@ impl SpaceInvadersGame {
                     .or_else(|| player.entity.and_then(position))
             });
             let plates = hud::seat_markers(ctx.game_ui_bounds(), &ctx.game_ui_camera(), positions);
-            engine_core::players_menu::markers::draw(ctx.ui, plates);
+            engine_core::players_menu::markers::draw_seats(ctx.ui, plates, ctx.identities);
         }
         let scaled = ctx.touch.menu_scale() > 1.0;
         let font_size = ctx.touch.hud_font_size(HUD_FONT_SIZE, 12.0);
@@ -180,7 +181,7 @@ impl SpaceInvadersGame {
         for (player, state) in self.players.iter().enumerate() {
             let score = match self.mode {
                 GameMode::SinglePlayer => format!("SCORE {}", state.score),
-                GameMode::TwoPlayerCoop => format!("P{} {}", player + 1, state.score),
+                GameMode::TwoPlayerCoop => format!("{} {}", ctx.identities.label(PlayerId(player as u8)), state.score),
             };
             let score_box = if scaled {
                 hud::phone_score_box(player)
@@ -193,7 +194,7 @@ impl SpaceInvadersGame {
                 score_box,
                 hud::slot_alignment(Slot::Score { player }),
                 &score,
-                HUD_TEXT_COLOR,
+                ctx.identities.color(PlayerId(player as u8)).color(),
                 font_size,
             );
             if !scaled && state.shot_streak >= 3 {
@@ -240,7 +241,7 @@ impl SpaceInvadersGame {
                     &layout,
                     hud::phone_banner_box(),
                     TextAlign::Center,
-                    &notice_text(notice, self.mode),
+                    &notice_text(notice, self.mode, ctx.identities),
                     notice_color(notice),
                     font_size,
                 );
@@ -258,21 +259,23 @@ impl SpaceInvadersGame {
         } else {
             draw_in_slot(ctx, &layout, Slot::Banner, &banner_label, banner_color);
             if let Some((notice, _)) = self.notice {
-                draw_in_slot(ctx, &layout, Slot::Transient, &notice_text(notice, self.mode), notice_color(notice));
+                draw_in_slot(ctx, &layout, Slot::Transient, &notice_text(notice, self.mode, ctx.identities), notice_color(notice));
             }
         }
     }
 
     /// Game-over final-score line: one score in single player, both in co-op.
-    fn final_score_line(&self) -> String {
+    fn final_score_line(&self, identities: &SeatIdentities) -> String {
         match self.mode {
             GameMode::SinglePlayer => {
                 format!("Final score: {}", self.players[0].score)
             }
             GameMode::TwoPlayerCoop => {
-                let p1 = self.players.first().map(|p| p.score).unwrap_or(0);
-                let p2 = self.players.get(1).map(|p| p.score).unwrap_or(0);
-                format!("P1 {p1}   P2 {p2}")
+                let scores = [PlayerId::P1, PlayerId::P2].map(|seat| {
+                    let score = self.players.get(seat.index()).map_or(0, |player| player.score);
+                    format!("{} {score}", identities.label(seat))
+                });
+                scores.join("   ")
             }
         }
     }
@@ -303,7 +306,7 @@ fn draw_in_box(
 
 /// What the transient slot says. A clog reads as the jar's own complaint solo,
 /// and names the player in co-op.
-pub(crate) fn notice_text(notice: Notice, mode: GameMode) -> String {
+pub(crate) fn notice_text(notice: Notice, mode: GameMode, identities: &SeatIdentities) -> String {
     match notice {
         Notice::SaucerBonus(bonus) => format!("SAUCER +{bonus}"),
         Notice::AlaMoanSaved => format!("THE ALA-MOAN +{ALA_MOAN_POINTS}"),
@@ -311,7 +314,7 @@ pub(crate) fn notice_text(notice: Notice, mode: GameMode) -> String {
         Notice::ButterPals => "BUTTER TO THE RESCUE!".to_string(),
         Notice::Clogged { player } => match mode {
             GameMode::SinglePlayer => "CRUMBS IN THE JAR!".to_string(),
-            GameMode::TwoPlayerCoop => format!("P{} CLOGGED!", player + 1),
+            GameMode::TwoPlayerCoop => format!("{} CLOGGED!", identities.label(PlayerId(player as u8))),
         },
     }
 }

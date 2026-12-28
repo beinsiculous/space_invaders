@@ -258,6 +258,7 @@ impl SpaceInvadersGame {
             clip: HURT, position, facing,
         }, last_life);
         player.hurt_entity = Some(hurt);
+        ctx.world.add_component(&hurt, self.sheets.hero_gear(hero).clone()).ok();
         self.transient_visuals.push(hurt);
         self.music.play(ctx, Moment::Hit);
         ctx.emit_room_cue(&RoomCue::haptic(PlayerId(index as u8), "eliminate"));

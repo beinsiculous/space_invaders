@@ -39,8 +39,12 @@ is player 1 and the narrow jar player 2, each on their own slot. Bindings persis
 
 ## Pick your preserves
 
-Start immediately as guests or open **Players** on the title screen. Pick
-P1 or P2, then choose a saved player or **New player**. You can keep up to
+The first time you play the desktop game it asks you to make your player: a name,
+a code of up to three characters that marks your jar and score in co-op, a color,
+a jar and a lid. **Play** keeps what is filled in, and **Use a saved player** picks someone
+already here. After that it just starts. Two players cannot share a code.
+
+Open **Profile** on the title screen to change any of it. Pick a seat, then choose a saved player or **New player**. You can keep up to
 16 players in this game. Type a nickname or use the D-pad to pick a letter,
 press A on **Add letter** and finish with **Use name**. Select a player
 assigned to the other seat to swap places. The controls stay with each seat.
@@ -51,9 +55,9 @@ Change **Pose** to see the jar move, fire or take a hit. Turn **Animate**
 off to step one frame at a time. **Apply** keeps your changes. Wait for
 **Saved** before closing the game. Guests dress for the session.
 
-During a match, pause and open **Players** to change the look of either local
+During a match, pause and open **Profile** to change the look of either local
 jar. **Cancel** discards edits. Shots already in flight keep their flavour.
-Both seats can wear the same lid. Watch the P1 and P2 marks above the jars.
+Both seats can wear the same lid. Watch the codes above the jars. A new code shows from the next match.
 Scores and achievements stay shared on this device.
 
 Your roster lives in this browser or in the native game settings folder.

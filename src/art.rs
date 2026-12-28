@@ -304,6 +304,17 @@ impl Spread {
         }
     }
 
+    /// Its dark, main and light jelly, as the jars are drawn. Butter has none: no jar holds it.
+    pub(crate) fn jelly(self) -> Option<[[u8; 3]; 3]> {
+        Some(match self {
+            Self::Strawberry => [[0x8A, 0x1E, 0x30], [0xD3, 0x3F, 0x4C], [0xF4, 0x79, 0x6F]],
+            Self::Grape => [[0x3D, 0x23, 0x52], [0x6E, 0x3E, 0x9C], [0xA6, 0x6F, 0xD4]],
+            Self::Butter => return None,
+            Self::ChocoNut => [[0x3A, 0x21, 0x1E], [0x7A, 0x4A, 0x3A], [0xD8, 0xA0, 0x5C]],
+            Self::PeanutButter => [[0x5C, 0x3A, 0x24], [0xB7, 0x78, 0x18], [0xFF, 0xE0, 0x8A]],
+        })
+    }
+
     /// The clip that turns a Toasted into a living toast wearing it.
     pub(crate) fn saved_clip(self) -> String {
         format!("saved_{}", self.id())

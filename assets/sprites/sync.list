@@ -8,11 +8,11 @@
 #
 # It carries the startup cards and the engine's window icon, which every game
 # shows, plus Toast Busters' enemies, bunkers, countertop, projectiles,
-# bursts and splashes, forty jar outfits, HUD icons and title art. The
+# bursts and splashes, the jars and their gear, HUD icons and title art. The
 # quarantined `ai_` prefix stays on the copies: a paid build's check_no_ai_assets.sh gate must
 # still find them until Jesse's cleanup pass.
 #
-# deion_assets 4c43d1fd2b2d4648a401a4cff19bdfe93c6fcf24
+# deion_assets 2a5b56312c12290e84edcfe3a9fb7c311a105e78
 ai/branding/be_insiculous/ai_be_insiculous_320x192.png
 ai/branding/insiculous_2d_cubert/ai_insiculous_2d_cubert_splash_320x192.png
 ai/branding/insiculous_2d_cubert/ai_insiculous_2d_cubert_icon_64x64.png
@@ -44,44 +44,22 @@ ai/sidescroller/props/butter_splash/ai_butter_splash_32x32.png
 ai/sidescroller/props/ice_burst/ai_ice_burst_32x32.png
 ai/sidescroller/tiles/toast_busters_countertop/ai_countertop_64x64.png
 ai/sidescroller/strawberry_wide_3d/ai_strawberry_wide_3d.png
-ai/sidescroller/strawberry_wide_gold_3d/ai_strawberry_wide_gold_3d.png
-ai/sidescroller/strawberry_wide_gingham_3d/ai_strawberry_wide_gingham_3d.png
-ai/sidescroller/strawberry_wide_crown_3d/ai_strawberry_wide_crown_3d.png
-ai/sidescroller/strawberry_wide_frosting_3d/ai_strawberry_wide_frosting_3d.png
-ai/sidescroller/strawberry_narrow_3d/ai_strawberry_narrow_3d.png
-ai/sidescroller/strawberry_narrow_gold_3d/ai_strawberry_narrow_gold_3d.png
-ai/sidescroller/strawberry_narrow_gingham_3d/ai_strawberry_narrow_gingham_3d.png
-ai/sidescroller/strawberry_narrow_crown_3d/ai_strawberry_narrow_crown_3d.png
-ai/sidescroller/strawberry_narrow_frosting_3d/ai_strawberry_narrow_frosting_3d.png
 ai/sidescroller/grape_wide_3d/ai_grape_wide_3d.png
-ai/sidescroller/grape_wide_gold_3d/ai_grape_wide_gold_3d.png
-ai/sidescroller/grape_wide_gingham_3d/ai_grape_wide_gingham_3d.png
-ai/sidescroller/grape_wide_crown_3d/ai_grape_wide_crown_3d.png
-ai/sidescroller/grape_wide_frosting_3d/ai_grape_wide_frosting_3d.png
-ai/sidescroller/grape_narrow_3d/ai_grape_narrow_3d.png
-ai/sidescroller/grape_narrow_gold_3d/ai_grape_narrow_gold_3d.png
-ai/sidescroller/grape_narrow_gingham_3d/ai_grape_narrow_gingham_3d.png
-ai/sidescroller/grape_narrow_crown_3d/ai_grape_narrow_crown_3d.png
-ai/sidescroller/grape_narrow_frosting_3d/ai_grape_narrow_frosting_3d.png
 ai/sidescroller/choco_nut_wide_3d/ai_choco_nut_wide_3d.png
-ai/sidescroller/choco_nut_wide_gold_3d/ai_choco_nut_wide_gold_3d.png
-ai/sidescroller/choco_nut_wide_gingham_3d/ai_choco_nut_wide_gingham_3d.png
-ai/sidescroller/choco_nut_wide_crown_3d/ai_choco_nut_wide_crown_3d.png
-ai/sidescroller/choco_nut_wide_frosting_3d/ai_choco_nut_wide_frosting_3d.png
-ai/sidescroller/choco_nut_narrow_3d/ai_choco_nut_narrow_3d.png
-ai/sidescroller/choco_nut_narrow_gold_3d/ai_choco_nut_narrow_gold_3d.png
-ai/sidescroller/choco_nut_narrow_gingham_3d/ai_choco_nut_narrow_gingham_3d.png
-ai/sidescroller/choco_nut_narrow_crown_3d/ai_choco_nut_narrow_crown_3d.png
-ai/sidescroller/choco_nut_narrow_frosting_3d/ai_choco_nut_narrow_frosting_3d.png
 ai/sidescroller/peanut_butter_wide_3d/ai_peanut_butter_wide_3d.png
-ai/sidescroller/peanut_butter_wide_gold_3d/ai_peanut_butter_wide_gold_3d.png
-ai/sidescroller/peanut_butter_wide_gingham_3d/ai_peanut_butter_wide_gingham_3d.png
-ai/sidescroller/peanut_butter_wide_crown_3d/ai_peanut_butter_wide_crown_3d.png
-ai/sidescroller/peanut_butter_wide_frosting_3d/ai_peanut_butter_wide_frosting_3d.png
+ai/sidescroller/jar_jelly_wide_3d/ai_jar_jelly_wide_3d.png
+ai/sidescroller/jar_gold_wide_3d/ai_jar_gold_wide_3d.png
+ai/sidescroller/jar_gingham_wide_3d/ai_jar_gingham_wide_3d.png
+ai/sidescroller/jar_crown_wide_3d/ai_jar_crown_wide_3d.png
+ai/sidescroller/jar_frosting_wide_3d/ai_jar_frosting_wide_3d.png
+ai/sidescroller/strawberry_narrow_3d/ai_strawberry_narrow_3d.png
+ai/sidescroller/grape_narrow_3d/ai_grape_narrow_3d.png
+ai/sidescroller/choco_nut_narrow_3d/ai_choco_nut_narrow_3d.png
 ai/sidescroller/peanut_butter_narrow_3d/ai_peanut_butter_narrow_3d.png
-ai/sidescroller/peanut_butter_narrow_gold_3d/ai_peanut_butter_narrow_gold_3d.png
-ai/sidescroller/peanut_butter_narrow_gingham_3d/ai_peanut_butter_narrow_gingham_3d.png
-ai/sidescroller/peanut_butter_narrow_crown_3d/ai_peanut_butter_narrow_crown_3d.png
-ai/sidescroller/peanut_butter_narrow_frosting_3d/ai_peanut_butter_narrow_frosting_3d.png
+ai/sidescroller/jar_jelly_narrow_3d/ai_jar_jelly_narrow_3d.png
+ai/sidescroller/jar_gold_narrow_3d/ai_jar_gold_narrow_3d.png
+ai/sidescroller/jar_gingham_narrow_3d/ai_jar_gingham_narrow_3d.png
+ai/sidescroller/jar_crown_narrow_3d/ai_jar_crown_narrow_3d.png
+ai/sidescroller/jar_frosting_narrow_3d/ai_jar_frosting_narrow_3d.png
 ai/sidescroller/props/jar_life_icon/ai_jar_life_icon_16x16.png
 ai/title_screens/toast_busters/ai_toast_busters_title_480x288.png

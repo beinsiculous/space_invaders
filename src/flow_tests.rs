@@ -298,9 +298,9 @@ fn every_hud_string_fits_its_box_in_the_real_font() {
     let mut harness = harness(GameMode::TwoPlayerCoop, ChaosMode::Insiculous);
     let longest: Vec<(Slot, String)> = vec![
         (Slot::Score { player: 0 }, "SCORE 9999999".to_string()),
-        (Slot::Score { player: 1 }, "P2 9999999".to_string()),
+        (Slot::Score { player: 1 }, "WWW 9999999".to_string()),
         (Slot::Streak { player: 0 }, "STREAK x999".to_string()),
-        (Slot::Name { player: 0 }, "WWWWWWWWWWWWWWWW (16)".to_string()),
+        (Slot::Name { player: 0 }, "WWWWWWWWWWWWWWWW".to_string()),
         (Slot::Transient, "CRUMBS IN THE JAR!".to_string()),
         (Slot::Transient, "SAUCER +300".to_string()),
         (Slot::Transient, "THE ALA-MOAN +100".to_string()),
@@ -490,4 +490,5 @@ fn editor_stop_then_play_runs_two_clean_coop_cycles() {
     }
 }
 
+mod creator;
 mod wardrobe;

@@ -46,18 +46,31 @@ fn tap_row(harness: &mut GameHarness<SpaceInvadersGame>, label: &str) {
     harness.steps(3, FRAME);
 }
 
+/// Tap the big button until the player screens are done, and past the word that nothing is saved.
+fn finish_players(harness: &mut GameHarness<SpaceInvadersGame>) {
+    for _ in 0..8 {
+        if !harness.game().wardrobe.as_ref().unwrap().is_open() {
+            return;
+        }
+        let shown = ["Next", "Done", "Continue"].into_iter().find(|label| harness.draws_text(label) || harness.draws_text(&format!(">  {label}")));
+        tap_row(harness, shown.expect("a way on"));
+    }
+    panic!("the big button leads nowhere");
+}
+
 #[test]
-fn players_can_try_a_lid_at_the_title_and_equip_it_in_a_paused_match_by_touch() {
+fn players_can_put_on_a_crown_at_the_title_and_a_lid_under_it_in_a_paused_match_by_touch() {
     for screen in [PhoneScreen::Portrait, PhoneScreen::Landscape] {
         let mut harness = title_harness();
         harness.use_phone(screen);
         harness.steps(3, FRAME);
-        assert!(harness.draws_text("Co-op (P2 on pad or keys)"));
-        tap_row(&mut harness, "Players");
-        tap_row(&mut harness, "Gear");
-        assert!(harness.draws_text("<  Gear   Gold lid  >"));
-        harness.tap_control(GameAction::Menu);
-        harness.steps(3, FRAME);
+        assert!(harness.draws_text("Co-op (2nd on pad or keys)"));
+        tap_row(&mut harness, "Profile");
+        tap_row(&mut harness, "Continue");
+        harness.choose_on_player_screen("Topping");
+        harness.choose_on_player_screen("Crown");
+        finish_players(&mut harness);
+        assert_eq!(harness.game().wardrobe.as_ref().unwrap().equipped(0).icon(0), "strawberry_wide_crown");
         assert!(!harness.game().wardrobe.as_ref().unwrap().is_open());
 
         tap_row(&mut harness, "1 Player");
@@ -68,31 +81,21 @@ fn players_can_try_a_lid_at_the_title_and_equip_it_in_a_paused_match_by_touch() 
         harness.steps(3, FRAME);
         assert_eq!(harness.game().state, GameState::Playing);
         let cannon = harness.game().players[0].entity;
-        let before = harness.game().sheets.wide.texture.id;
+        let before = harness.game().sheets.wide_gear.clone();
         harness.tap_control(GameAction::Menu);
         harness.steps(3, FRAME);
-        tap_row(&mut harness, "Players");
-        tap_row(&mut harness, "Gear");
-        assert!(harness.draws_text("<  Gear   Gold lid  >"));
-        if !harness.draws_text("Apply") {
-            // With motion off the extra Step pose row can push Apply onto page two.
-            let next = harness.context(|_, ctx| {
-                Vec2::new(ctx.window_size.x, 0.) + Vec2::new(-32., 32.) * ctx.touch.menu_scale()
-            });
-            harness.tap_window(next);
-            harness.steps(3, FRAME);
-        }
-        tap_row(&mut harness, "Apply");
-        if harness.game().wardrobe.as_ref().unwrap().is_open() {
-            tap_row(&mut harness, "Continue");
-        }
+        tap_row(&mut harness, "Profile");
+        harness.choose_on_player_screen("Lid");
+        harness.choose_on_player_screen("Gold lid");
+        finish_players(&mut harness);
         let game = harness.game();
         assert!(game.pause.is_active());
         assert_eq!(game.players[0].entity, cannon);
-        assert_ne!(game.sheets.wide.texture.id, before);
+        assert_ne!(game.sheets.wide_gear, before);
         assert_eq!(
             game.wardrobe.as_ref().unwrap().equipped(0).icon(0),
-            "strawberry_wide_gold"
+            "strawberry_wide_crown",
+            "the lid goes under the crown"
         );
         harness.tap_control(GameAction::Menu);
         assert!(!harness.game().pause.is_active());
@@ -120,7 +123,7 @@ fn the_touch_pad_and_a_guest_can_move_and_fire_their_own_jars() {
     let mut harness = title_harness();
     harness.use_phone(PhoneScreen::Portrait);
     harness.steps(3, FRAME);
-    tap_row(&mut harness, "Co-op (P2 on pad or keys)");
+    tap_row(&mut harness, "Co-op (2nd on pad or keys)");
     harness.tap_control(GameAction::Action1);
     harness.steps(3, FRAME);
     harness.tap_control(GameAction::Action1);

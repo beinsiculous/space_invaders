@@ -65,7 +65,7 @@ impl SpaceInvadersGame {
         if self.state == GameState::Playing {
             let action = self.pause.update_with_settings(ctx);
             if self.pause.take_players_request() {
-                self.open_players(ctx, engine_core::players_menu::Entry::Pause([true, self.players.len() == 2]));
+                self.open_players(ctx, engine_core::players_menu::Entry::Pause(self.mode.humans()));
             }
             ctx.time_scale = self.pause.time_scale();
             match action {
