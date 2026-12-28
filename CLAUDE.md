@@ -27,7 +27,7 @@ This is a single-crate game (`insiculous_space_invaders`), shipped as **Toast Bu
 
 **Module layout:**
 
-- `wardrobe.rs` — loads pairs of matched bodies, the spread's jet and its colour (four spreads, five lids counting bare glass) into the shared `Wardrobe<Jar>`. The hit spray travels outwards from the glass so the face and lid stay visible. Equip changes live and detached hurt textures in place. Keep the gameplay role independent of saved outfits.
+- `wardrobe.rs` — loads pairs of matched bodies, the spread's jet and its colour (four spreads, five lids counting bare glass) into the shared `Wardrobe<Jar>`. The hit spray travels outwards from the glass so the face and lid stay visible. **A jar and what is on his mouth are separate sheets**: eight bodies (spread × role) and ten pieces of gear (`ai_jar_<gear>_<role>_3d`), the engine's `WornSprite`. The heap of jelly on an open jar is gear too, so a jar always wears something. Gear is drawn in strawberry and dyed with `Spread::jelly` as it loads (`load_dyed_sheet`), so a new spread needs no new gear art. `GEAR_CELLS` and those colours are the bake's as well, in `sculpt_jar.py`, and `art_tests.rs` holds them to the sheets. Equip changes live and detached hurt textures and gear in place. Keep the gameplay role independent of saved outfits.
 - `art.rs` — one `SheetSpec` per synced sheet (path, cell, and the opaque box **measured** from the PNG over the frames the subject plays), the clip names the game types, one draw depth per sheet, the burst colours, the `Spread`s, the `Toasted` roster table (`ToastedSpec`: sheet, depth, points, hits) and the `Hero` table (wide and narrow jars, sheet, shot, muzzle, life icon)
 - `constants.rs` — the layout (the HUD band's rows, the flyby lane, the rows' and columns' cell centres, the bunkers, the ground) and all tuning (speeds, rates, caps, the bunker damage thresholds and the measured slice table, timers), plus the derived positions (`column_cell_x`, `cannon_y`, `cannon_max_x`, `cannon_spawn_x`)
 - `types.rs` — game state: `PlayerState` (hero, the game's own x, facing, shots, lives, streak, clog and respawn timers), `Invader`, `EnemyShot`, `Flyer`, `Notice`, `Bunker`/`BunkerState`/`BunkerBlock`, `Sheets`
@@ -186,7 +186,7 @@ recipes and complete build/install/audition instructions live in `music-source/R
   slot and the `toast-busters` game slot. The title's Settings row answers to this machine's
   devices only (`MenuInput::read_local_title_confirm`), never to a Party Room guest. `settings_tests.rs`
   holds it.
-- `dev` of the site serves `/games/toast-busters/v19/`; the next game build is v20. The local editor with jar
+- `dev` of the site serves `/games/toast-busters/v20/`; the next game build is v21. The local editor with jar
   art uses `/playground/invaders/v11/`. The site's editor stays on v10 with its own
   matching assets until a separate editor rollout in `insiculous_web`.
   Keep the current and previous versions on the site for deploy overlap and rollback; older releases live in Git history. The four-place checklists in

@@ -51,9 +51,12 @@ fn frame_box(image: &RgbaImage, spec: &SheetSpec, frame: u32) -> Option<(Vec2, V
 
 /// The union of the opaque boxes over `clips`.
 fn measured(spec: &SheetSpec, clips: &[&str]) -> (Vec2, Vec2) {
-    let image = pixels(spec);
+    measured_in(&pixels(spec), spec, clips)
+}
+
+fn measured_in(image: &RgbaImage, spec: &SheetSpec, clips: &[&str]) -> (Vec2, Vec2) {
     frames(spec, clips).into_iter()
-        .filter_map(|frame| frame_box(&image, spec, frame))
+        .filter_map(|frame| frame_box(image, spec, frame))
         .reduce(|(min, max), (low, high)| (min.min(low), max.max(high)))
         .unwrap_or_else(|| panic!("{} draws nothing in {clips:?}", spec.path))
 }
@@ -281,9 +284,48 @@ fn jars() -> Vec<(String, Hero)> {
     jars
 }
 
-fn jar_sheet(look: &str, hero: Hero) -> SheetSpec {
-    let path: &'static str = Box::leak(format!("sprites/ai_{look}_3d.png").into_boxed_str());
-    SheetSpec { path, ..*hero.spec().sheet }
+/// A look as the game draws it: his spread's jar with the gear, in his colours, laid over every cell.
+fn dressed(look: &str, hero: Hero) -> (SheetSpec, RgbaImage) {
+    use crate::wardrobe::{GEAR_CELLS, OPEN};
+    let role = if hero == Hero::Wide { "_wide" } else { "_narrow" };
+    let (id, lid) = look.split_once(role).expect("a role");
+    let path = |name: String| -> &'static str { Box::leak(format!("sprites/ai_{name}_3d.png").into_boxed_str()) };
+    let jar = SheetSpec { path: path(format!("{id}{role}")), ..*hero.spec().sheet };
+    let lid = lid.strip_prefix('_').unwrap_or(OPEN);
+    let [left, top, width, height] = GEAR_CELLS.into_iter().find(|(each, _)| *each == hero).expect("a role").1;
+    let gear = SheetSpec { path: path(format!("jar_{lid}{role}")), cell: Vec2::new(width, height), ..jar };
+    let (worn, own) = (sidecar(&gear).sheet, sidecar(&jar).sheet);
+    assert_eq!(worn.clips, own.clips, "{look}'s gear and his jar");
+    let spread = Spread::ALL.into_iter().find(|spread| spread.id() == id).expect("a spread");
+    let dyes: Vec<_> = Spread::Strawberry.jelly().expect("drawn").into_iter().zip(spread.jelly().expect("a jar's")).collect();
+    let (mut image, layer) = (pixels(&jar), pixels(&gear));
+    assert_eq!((layer.width(), layer.height()), (worn.grid.cols * width as u32, worn.grid.rows * height as u32), "{}'s cell", gear.path);
+    for (x, y, pixel) in layer.enumerate_pixels().filter(|(_, _, pixel)| pixel[3] != 0) {
+        let cell = y / height as u32 * worn.grid.cols + x / width as u32;
+        let (column, row) = (cell % own.grid.cols, cell / own.grid.cols);
+        let [red, green, blue, alpha] = pixel.0;
+        let rgb = dyes.iter().find(|(drawn, _)| *drawn == [red, green, blue]).map_or([red, green, blue], |(_, dyed)| *dyed);
+        image.put_pixel(column * 64 + left as u32 + x % width as u32, row * 64 + top as u32 + y % height as u32, image::Rgba([rgb[0], rgb[1], rgb[2], alpha]));
+    }
+    (jar, image)
+}
+
+/// The jelly the lids are dyed to match is the jelly he is drawn with.
+#[test]
+fn every_jars_jelly_is_drawn_in_the_colours_his_gear_is_dyed() {
+    for spread in Spread::ALL {
+        let Some(jelly) = spread.jelly() else { continue };
+        let brightness = jelly.map(|[red, green, blue]| 2 * u32::from(red) + 5 * u32::from(green) + u32::from(blue));
+        assert!(brightness.is_sorted_by(|darker, lighter| darker < lighter), "{spread:?} runs dark, main, light");
+        for hero in [Hero::Wide, Hero::Narrow] {
+            let role = if hero == Hero::Wide { "wide" } else { "narrow" };
+            let (jar, _) = dressed(&format!("{}_{role}", spread.id()), hero);
+            let image = pixels(&jar);
+            for colour in jelly {
+                assert!(image.pixels().any(|pixel| pixel[3] != 0 && pixel.0[..3] == colour), "{} has no {colour:?}", jar.path);
+            }
+        }
+    }
 }
 
 #[test]
@@ -303,8 +345,7 @@ fn a_special_cycle_shows_no_drops_of_its_own_and_plays_once() {
         }
     }
     for (look, hero) in &jars() {
-        let jar = jar_sheet(look, *hero);
-        let image = pixels(&jar);
+        let (jar, image) = dressed(look, *hero);
         let columns = image.width() / 64;
         for (name, poses, _) in played {
             let source = frames(&jar, &[name]);
@@ -329,8 +370,8 @@ fn every_jar_fits_its_role_and_has_a_matching_life_and_release() {
         assert_eq!(icon.frame_indices.len(), 1);
 
         let reference = hero.spec().sheet;
-        let jar = jar_sheet(look, *hero);
-        let (low, high) = measured(&jar, &[IDLE, WALK, FIRE]);
+        let (jar, image) = dressed(look, *hero);
+        let (low, high) = measured_in(&image, &jar, &[IDLE, WALK, FIRE]);
         let union = &mut unions[usize::from(*hero == Hero::Narrow)];
         *union = Some(union.map_or((low, high), |(min, max)| (min.min(low), max.max(high))));
 
@@ -340,7 +381,6 @@ fn every_jar_fits_its_role_and_has_a_matching_life_and_release() {
         assert_eq!(candidate.clips, original.clips, "{look}");
 
         // A shot leaves as its clip opens, from the tip of the jelly in the air there.
-        let image = pixels(&jar);
         let muzzle = hero.spec().muzzle_in_cell;
         let opening = frames(&jar, &[FIRE])[0];
         assert_eq!(top_of_column(&image, &jar, opening, muzzle.x as u32), Some(muzzle.y as u32), "{look}");

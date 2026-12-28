@@ -269,37 +269,41 @@ fn party_room_input_cannot_open_players_or_change_local_gear() {
     harness.tap(KeyCode::ArrowDown);
     harness.tap(KeyCode::Enter);
     assert!(harness.game().wardrobe.as_ref().unwrap().is_open());
+    harness.choose_on_player_screen("Lid");
+    harness.tap(KeyCode::ArrowDown);
     harness.tap_remote(PlayerId::P2, REMOTE_ACTION_1);
-    assert!(harness.draws_text("<  Look   Strawberry  >"));
-    harness.tap(KeyCode::Escape);
+    harness.choose_on_player_screen("Close");
+    let wardrobe = harness.game().wardrobe.as_ref().unwrap();
+    assert!(!wardrobe.is_open());
+    assert_eq!(wardrobe.equipped(0).icon(0), "strawberry_wide", "a guest's button chooses nothing here");
     assert!(harness.game().pause.is_active());
 }
 
 #[test]
 fn controller_names_a_local_player_and_returns_to_the_same_title_row() {
-    use GamepadButton::{DPadDown, DPadRight, DPadUp, A};
+    use GamepadButton::{DPadDown, DPadRight, Start, A};
 
     let mut harness = title_harness();
     let row = title_index(TitleItem::Players);
-    let mut tap = |button| {
+    let tap = |harness: &mut Harness, button| {
         harness.step(FRAME, &[InputEvent::GamepadButtonPressed(0, button)]);
         harness.step(FRAME, &[InputEvent::GamepadButtonReleased(0, button)]);
     };
     for _ in 0..row {
-        tap(DPadDown);
+        tap(&mut harness, DPadDown);
     }
-    tap(A);
-    // Pick B with the on-screen letters, then apply and acknowledge session-only play.
-    for button in [
-        DPadDown, DPadDown, A, DPadDown, DPadRight, DPadDown, A, DPadDown, DPadDown, A,
-        DPadUp, DPadUp, A, A,
-    ] {
-        tap(button);
+    tap(&mut harness, A);
+    // Nothing is saved here, which it says first. The letters open on A, with B to its right.
+    for button in [A, DPadRight, A, Start, Start, Start, Start, Start, A] {
+        tap(&mut harness, button);
     }
     let game = harness.game();
     let wardrobe = game.wardrobe.as_ref().unwrap();
-    assert_eq!(wardrobe.label(0).as_deref(), Some("B"));
+    assert_eq!(wardrobe.label(0).as_deref(), Some("Player 1"));
     assert_eq!(wardrobe.label(1), None);
     assert!(!wardrobe.is_open());
     assert_eq!(game.state, GameState::TitleScreen { selection: row });
+    tap(&mut harness, A);
+    tap(&mut harness, A);
+    assert!(harness.draws_text("B"), "the letter chosen with the pad is his code");
 }

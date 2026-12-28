@@ -3,7 +3,7 @@ use super::*;
 use crate::menu::{title_index, TitleItem};
 use engine_core::{players::Roster, players_menu::Entry, test_support::{GameHarness, PhoneScreen}};
 use std::path::PathBuf;
-use KeyCode::{ArrowDown, ArrowRight, Backspace, Enter, Escape};
+use KeyCode::{ArrowDown, Enter, Escape};
 
 /// A folder of the test's own, gone when it ends.
 struct Folder(PathBuf);
@@ -45,17 +45,6 @@ fn asks(harness: &GameHarness<SpaceInvadersGame>) -> bool {
     harness.game().wardrobe.as_ref().unwrap().is_open()
 }
 
-fn choose(harness: &mut GameHarness<SpaceInvadersGame>, label: &str) {
-    for _ in 0..12 {
-        if harness.draws_text(&format!(">  {label}")) {
-            harness.tap(Enter);
-            return;
-        }
-        harness.tap(ArrowDown);
-    }
-    panic!("no row reads {label}");
-}
-
 #[test]
 fn a_first_match_waits_for_the_creator_and_shows_what_was_made_there() {
     let folder = Folder::new("first-match");
@@ -64,20 +53,25 @@ fn a_first_match_waits_for_the_creator_and_shows_what_was_made_there() {
     assert!(asks(&harness));
     assert!(matches!(harness.game().state, GameState::ModeSelect { .. }));
 
-    choose(&mut harness, "Code   P1");
-    for key in [Backspace, Backspace, ArrowDown, ArrowRight, ArrowDown, Enter] {
-        harness.tap(key);
+    harness.choose_on_player_screen("Next");
+    harness.choose_on_player_screen("Gold");
+    // The big button alone gets through the rest of this player, and all of the next one.
+    for _ in 0..4 {
+        harness.tap(Enter);
     }
-    choose(&mut harness, "Use code");
-    choose(&mut harness, "Play");
     assert!(asks(&harness), "the second player is asked too");
-    choose(&mut harness, "Play");
+    for _ in 0..5 {
+        assert!(asks(&harness));
+        harness.tap(Enter);
+    }
     assert!(!asks(&harness));
     assert!(matches!(harness.game().state, GameState::LevelCard { .. }));
     harness.tap(Enter);
-    for label in ["B", "P2", "B 0", "P2 0"] {
+    for label in ["P1", "P2", "P1 0", "P2 0"] {
         assert!(harness.draws_text(label), "{label}");
     }
+
+    assert_eq!(harness.context(|_, ctx| ctx.identities.color(PlayerId::P1).id()), "gold");
 
     let mut again = folder.launch();
     choose_mode(&mut again, TitleItem::TwoPlayerCoop);
@@ -94,7 +88,7 @@ fn a_finger_alone_gets_through_the_creator_on_a_phone_held_either_way() {
         harness.steps(3, FRAME);
         let tap = |harness: &mut GameHarness<SpaceInvadersGame>, label: &str| {
             for _ in 0..3 {
-                if harness.draws_text(label) || harness.draws_text(&format!(">  {label}")) {
+                if harness.draws_text(label) {
                     break;
                 }
                 let next = harness.context(|_, ctx| {
@@ -114,12 +108,12 @@ fn a_finger_alone_gets_through_the_creator_on_a_phone_held_either_way() {
         harness.tap_control(GameAction::Action1);
         harness.steps(3, FRAME);
         assert!(asks(&harness), "{screen:?}");
-        tap(&mut harness, "Color   Green");
-        assert!(harness.draws_text("<  Color   Gold  >"));
+        for _ in 0..4 {
+            tap(&mut harness, "Next");
+        }
         tap(&mut harness, "Play");
         assert!(!asks(&harness));
         assert!(matches!(harness.game().state, GameState::LevelCard { .. }));
-        assert_eq!(harness.context(|_, ctx| ctx.identities.color(PlayerId::P1).id()), "gold");
     }
 }
 
@@ -141,19 +135,45 @@ fn every_listed_outfit_can_be_put_on() {
     let mut harness = title_harness();
     harness.context(|game, ctx| assert!(game.wardrobe.as_mut().unwrap().open(ctx, Entry::Title)));
     harness.step(FRAME, &[]);
-    harness.tap(ArrowDown);
-    harness.tap(ArrowDown);
-    harness.tap(ArrowDown);
+    harness.choose_on_player_screen("Continue");
     for look in &listing.looks {
+        harness.choose_on_player_screen("Look");
+        harness.choose_on_player_screen(look.choice.label);
         assert_eq!(look.gear.len(), 4);
-        assert!(harness.draws_text(&format!("<  Look   {}  >", look.choice.label)));
-        harness.tap(ArrowDown);
-        for (gear, sheet) in &look.gear {
-            harness.tap(ArrowRight);
-            assert!(harness.draws_text(&format!("<  Gear   {}  >", gear.label)), "{sheet}");
+        for (gear, _) in &look.gear {
+            let slot = listing.rules.slots.iter().find(|slot| slot.gear.contains(&gear.id)).unwrap();
+            harness.choose_on_player_screen(slot.name.label);
+            harness.choose_on_player_screen(gear.label);
         }
-        harness.tap(ArrowRight);
-        harness.tap(KeyCode::ArrowUp);
-        harness.tap(ArrowRight);
+    }
+}
+
+#[test]
+fn the_second_jar_is_dressed_before_the_first_match_for_two() {
+    let folder = Folder::new("second-jar");
+    let mut game = folder.launch();
+    choose_mode(&mut game, TitleItem::TwoPlayerCoop);
+    for _ in 0..5 {
+        assert!(asks(&game));
+        game.tap(Enter);
+    }
+    for name in ["Look", "Grape", "Lid", "Gold lid", "Next", "Play"] {
+        game.choose_on_player_screen(name);
+    }
+    assert!(!asks(&game));
+    game.tap(Enter);
+    assert_eq!(game.game().state, GameState::Playing);
+    let jars = &game.game().sheets;
+    assert_eq!(game.game().players.len(), 2);
+    assert_eq!(jars.wide.path, "sprites/ai_strawberry_wide_3d.png");
+    assert_eq!(jars.narrow.path, "sprites/ai_grape_narrow_3d.png");
+    let actual = game.world().get::<Sprite>(cannon(&game, 1)).unwrap();
+    assert_eq!(actual.texture_handle, jars.narrow.texture.id);
+    let worn = |index| game.world().get::<WornSprites>(cannon(&game, index)).cloned().unwrap();
+    assert_eq!((worn(0), worn(1)), (jars.wide_gear.clone(), jars.narrow_gear.clone()));
+    let wardrobe = game.game().wardrobe.as_ref().unwrap();
+    for (index, icon) in ["strawberry_wide", "grape_narrow_gold"].into_iter().enumerate() {
+        assert_eq!(wardrobe.equipped(index).icon(index), icon);
+        assert_eq!(worn(index), wardrobe.equipped(index).gear[index]);
     }
 }
