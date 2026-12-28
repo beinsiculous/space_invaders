@@ -67,8 +67,7 @@ impl SpaceInvadersGame {
         };
         self.music.restart(ctx, &self.invaders);
         for (player, jar) in [(PlayerId::P1, "Wide jar"), (PlayerId::P2, "Narrow jar")].into_iter().take(count) {
-            let label = format!("{} — {jar}", ctx.identities.label(player));
-            ctx.emit_room_cue(&RoomCue::identity(player, label, ctx.identities.color(player).hex()));
+            ctx.emit_room_cue(&ctx.identities.room_cue(player, jar));
         }
     }
 

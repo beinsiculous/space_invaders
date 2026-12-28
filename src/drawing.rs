@@ -173,9 +173,7 @@ impl SpaceInvadersGame {
                     .or_else(|| player.entity.and_then(position))
             });
             let plates = hud::seat_markers(ctx.game_ui_bounds(), &ctx.game_ui_camera(), positions);
-            let labels = [PlayerId::P1, PlayerId::P2].map(|seat| ctx.identities.label(seat));
-            let colors = [PlayerId::P1, PlayerId::P2].map(|seat| ctx.identities.color(seat).color());
-            engine_core::players_menu::markers::draw_labels(ctx.ui, plates, [(&labels[0], colors[0]), (&labels[1], colors[1])]);
+            engine_core::players_menu::markers::draw_seats(ctx.ui, plates, ctx.identities);
         }
         let scaled = ctx.touch.menu_scale() > 1.0;
         let font_size = ctx.touch.hud_font_size(HUD_FONT_SIZE, 12.0);

@@ -154,11 +154,12 @@ pub(crate) fn listing() -> WardrobeListing {
                 choice: *choice,
                 sheet: body_sheet("wide", choice.id),
                 bare: Some(layer(OPEN)),
+                usual: Vec::new(),
                 gear: GEAR.iter().map(|gear| (*gear, ListedGear::Layer(layer(gear.id)))).collect(),
             }
         })
         .collect();
-    WardrobeListing { looks, clip: POSES[0].id.to_owned(), rules: RULES }
+    WardrobeListing { looks, cells: WardrobeListing::one_cell(POSES[0].id), rules: RULES }
 }
 
 /// The players saved on this machine. A test and the editor start with none and keep none.
