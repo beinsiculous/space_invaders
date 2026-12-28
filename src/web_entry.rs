@@ -45,7 +45,7 @@ const ASSET_BASE: &str = "/games/toast-busters/v23/assets";
 /// 3. the site's `src/content/games/<slug>.md` `editor:` path,
 /// 4. the deployed dir `insiculous_web/public/playground/<slug>/v<N>/`.
 #[cfg(feature = "editor")]
-const EDITOR_ASSET_BASE: &str = "/playground/invaders/v12/assets";
+const EDITOR_ASSET_BASE: &str = "/playground/invaders/v13/assets";
 
 /// The editor's preferences slot for this game.
 ///

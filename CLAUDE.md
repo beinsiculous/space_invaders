@@ -187,7 +187,7 @@ recipes and complete build/install/audition instructions live in `music-source/R
   devices only (`MenuInput::read_local_title_confirm`), never to a Party Room guest. `settings_tests.rs`
   holds it.
 - The latest build is `/games/toast-busters/v23/`, which says what letters are for and names each color; the next is v24. The editor, with the
-  modelled jars, is `/playground/invaders/v12/`; its next build is v13.
+  modelled jars, is `/playground/invaders/v13/`; its next build is v14.
   Keep the current and previous versions on the site for deploy overlap and rollback; older releases live in Git history. The four-place checklists in
   `src/web_entry.rs` must agree for every later release.
 
