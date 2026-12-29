@@ -503,7 +503,7 @@ fn ru_d2_has_compatible_harmony_exact_loop_end_and_nonzero_action_pcm() {
             }
         }
     }
-    assert_eq!(backing, [0, 1, 3, 5, 6, 8, 10].into_iter().collect());
+    assert_eq!(backing, [1, 3, 5, 6, 8, 10].into_iter().collect());
     assert_eq!(cues, [3, 8, 10].into_iter().collect());
     for cue in cues { for background in &backing {
         assert!(![1, 6, 11].contains(&((cue + 12 - background) % 12)));

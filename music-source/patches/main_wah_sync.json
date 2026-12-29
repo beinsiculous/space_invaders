@@ -1,0 +1,90 @@
+{
+  "name": "main_wah_sync",
+  "sample_rate": 32000,
+  "duration_seconds": 0.4,
+  "gain": 0.0718116,
+  "send_gains": [
+    0.0,
+    0.0
+  ],
+  "pitch_tracking": true,
+  "pitch_gain_per_octave": 0.0,
+  "pitch_bend_range_semitones": 2.0,
+  "velocity_exponent": 0.0,
+  "glide_seconds": 0.02,
+  "velocity_filter_octaves": 0.0,
+  "accent_velocity_threshold": 127,
+  "accent_filter_octaves": 0.0,
+  "accent_gain": 0.0,
+  "seed": 11701,
+  "oscillators": [
+    {
+      "waveform": "saw",
+      "start_frequency_hz": 440.0,
+      "end_frequency_hz": 440.0,
+      "amplitude": 0.252,
+      "detune_cents": 0.0,
+      "pulse_width": 0.5,
+      "sample": null
+    },
+    {
+      "waveform": "square",
+      "start_frequency_hz": 440.0,
+      "end_frequency_hz": 440.0,
+      "amplitude": 0.021,
+      "detune_cents": 4.0,
+      "pulse_width": 0.5,
+      "sample": null
+    }
+  ],
+  "oscillator_mode": "mix",
+  "modal_partials": [],
+  "modal_one_shot": false,
+  "sync": null,
+  "voice_mode": "legato",
+  "unison": null,
+  "envelope": {
+    "attack_seconds": 0.004,
+    "decay_seconds": 0.2,
+    "sustain_level": 0.9,
+    "release_seconds": 0.03
+  },
+  "invert_amp_envelope": false,
+  "filter": {
+    "mode": "low_pass",
+    "cutoff_hz": 887.851,
+    "envelope_amount": 0.0,
+    "resonance": 0.301,
+    "stages": 4,
+    "key_tracking": false,
+    "key_tracking_ratio": 0.0
+  },
+  "filter_envelope": null,
+  "aux_envelope": null,
+  "lfo": null,
+  "modulation": [
+    {
+      "rate_hz": 8.0,
+      "beats_per_cycle": 0.25,
+      "phase_sync": "beat",
+      "destination": "filter_cutoff",
+      "waveform": "random_step",
+      "filter_cutoff_depth": 3.083
+    }
+  ],
+  "waveshaper": {
+    "drive": 4.84,
+    "contour": 0.0,
+    "level": 0.292
+  },
+  "delay": {
+    "time_seconds": 0.5,
+    "feedback": 0.582,
+    "mix": 0.383,
+    "mode": "stereo_cross",
+    "beats_per_cycle": 1.0,
+    "maximum_time_seconds": 0.75,
+    "right_time_ratio": 0.5,
+    "tail_seconds": 0.05
+  }
+}

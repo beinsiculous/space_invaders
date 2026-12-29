@@ -1,37 +1,43 @@
 # RU-D2 (Toast Busters Arcade Arrangement)
 
 32-bar loopable D#-minor arcade arrangement of **RU-D2** for Toast Busters, CC0-1.0.
-Synthesized exclusively with original MIDI Evil synthesis and MIDI Evil's built-in
-synthesized `chiptune` drum kit; no third-party samples or recordings.
+Every sound is original MIDI Evil synthesis, its settings fitted by measurement to the full
+song; the bank holds no third-party samples or recordings.
 
 ## Structure & Harmony
 
 - **120 BPM**, explicit **4/4**, **480 PPQ**, **32 bars** (`61440` ticks = `64.0` seconds exact).
-- **Bars 1–4 (`Intro`):** `Intro Wah Sync` motif + `chiptune` `SnareIn` / `HatsIn`.
-- **Bars 5–12 (`Main`):** `Max Nasty` bass line (`D#2→A#2 | F#2→F2 | G#2→F2 | F#2→F2`)
-  paired with `-1200c` `evil_303_sub` reinforcement and `Evil-303` `Lead 303` Patterns A/B.
-- **Bars 13–16 (`Solo 303 Break`):** `Max Nasty` and sub drop out; `Lead 303` solos over
-  `chiptune` break hits (`Crash`, `Rim`, `BeepHi`).
-- **Bars 17–20 (`Wah Break`):** octave-up `Intro Wah Sync` break over `Tamb`/`Ride` rolls
-  and droid `BeepHi`/`BeepLo` callouts.
-- **Bars 21–24 (`Build`):** 4-bar `Droid Riser` (100% resonant 24 dB filtered white noise
-  with 1-beat `SawUp` pumping LFO, triggered on `D#4` with `filter.key_tracking=false`)
-  and `CL Lo`/`CL Hi` interlocking build pulses leading into the drop.
-- **Bars 25–32 (`Drop`):** role flip — sustained `evil_303_sub` takes the low end while
-  screaming `drop_nasty` takes the drop lead over full `chiptune` drums, ending cleanly
-  at tick `61440`.
+- **Bars 1–4 (`Intro`):** `Intro Wah Sync` + the opening beat.
+- **Bars 5–12 (`Main`):** `Nasty Bass` holding `D#2`, `Main Wah Sync`, and `Lead 303` lines A
+  (bars 5–8) and B (bars 9–12).
+- **Bars 13–16 (`Solo`):** `Lead 303` line B over the drums alone.
+- **Bars 17–20 (`Wah Break`):** `Break Wah Sync` eighths, an octave up.
+- **Bars 21–24 (`Build`):** the same with the four-bar `Droid Riser`.
+- **Bars 25–32 (`Drop`):** `Drop 303 Sub` takes the low end and `Drop Max Nasty` the lead,
+  ending cleanly at tick `61440`.
 
-Backing pitched material uses D# minor `[0, 1, 3, 5, 6, 8, 10]` (note: `droid_riser`
-uses `D#4` so even its noise trigger stays in key). All seven cue tracks (`bones`,
+Each section is a slice of the full song's own bars.
+
+Backing pitched material uses `[1, 3, 5, 6, 8, 10]` of D# minor (`droid_riser` is
+written on `D#4`, so even its noise trigger stays in key). All seven cue tracks (`bones`,
 `pluck`, `chime`, `bonus`, `hurt`, `stinger`, `jam`) stay in `{D#, G#, A#}` (`[3, 8, 10]`),
 avoiding semitone (`1, 11`) and tritone (`6`) clashes against every backing pitch class.
 Background track names never select any action part.
 
 ## Sources & Bank
 
-`ru_d2.evil` and the ten synth patches under `patches/` (plus built-in `chiptune` drums)
-are editable MIDI Evil sources. **Running `compose.py` replaces hand-edited project and
-patch sources.** Do so only when intentionally regenerating from the recipe.
+The eight backing patches under `patches/`, `ru_d2_drums.evilkit`, `inserts.json` (each
+backing instrument's pan and equalizer) and `arrangement.json` (every backing line as
+`{bar: [[key, start tick, duration ticks], ...]}`) are authored files; edit them directly.
+`compose.py` holds the cue notes and the four cue patches. **Running `compose.py` replaces
+`ru_d2.evil`, the cue patches, `bank.json` and `render.json`.**
+
+- The kit's samples are renders of MIDI Evil's `chiptune` pads with the song's levels and
+  equalizer applied. A hit holds until its sample ends or its pad strikes again.
+- Levels live in the patches and pads, never in instrument gain: the MIDI export also sends
+  that gain as CC 7, so it would count twice.
+- `droid_riser` keeps pitch tracking on, because the export sends an unpitched patch to the
+  drum channel.
 
 The eleven actions, four legacy SoundFont preset slots (`13` `glass_bones`, `71`
 `spectral_reed`, `14` `halo_bells`, `32` `toast_thud`), and source ownership/order are
@@ -39,10 +45,11 @@ unchanged. `pluck` (`AtSongPosition`) tiles ticks `0..61440` with contiguous 120
 notes; all other parts use `Loop`, all `quantize: Off`.
 
 Render recipe: seed `11700` plus instrument index, `32000` Hz, velocity `127`, master
-gain `0.8`, exact per-key `max_ticks` zone sizing (total `76` WAV zones). `chiptune`
-percussion zones use natural pad durations strictly below `CHIP_SPECS` lengths.
-Final bank size: **`4,083,860`** bytes (`ai_toast_busters.sf2`, `< 4 MiB`),
-**`11,081`** bytes (`ai_toast_busters.mid`). Peak backing polyphony: **`5`** voices (`<= 8`).
+gain `0.8`, exact per-key `max_ticks` zone sizing (total `71` WAV zones).
+The backing zones stop just after their longest note, because the bank is near its limit;
+`pack_soundfont.py` refuses one past 4 MiB.
+Final bank size: **`4,101,664`** bytes (`ai_toast_busters.sf2`, `< 4 MiB`),
+**`11,963`** bytes (`ai_toast_busters.mid`). Peak backing polyphony: **`8`** voices (`<= 8`).
 
 ## Rebuild and install
 

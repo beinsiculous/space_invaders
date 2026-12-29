@@ -1,51 +1,77 @@
 {
   "name": "evil_303_sub",
   "sample_rate": 32000,
-  "seed": 11702,
-  "gain": 0.22,
-  "duration_seconds": 1.0,
+  "duration_seconds": 0.4,
+  "gain": 0.15027,
+  "send_gains": [
+    0.0,
+    0.0
+  ],
   "pitch_tracking": true,
-  "envelope": {
-    "attack_seconds": 0.006,
-    "decay_seconds": 0.32,
-    "sustain_level": 0.82,
-    "release_seconds": 0.05
-  },
-  "oscillator_mode": "mix",
+  "pitch_gain_per_octave": 0.457107,
+  "pitch_bend_range_semitones": 2.0,
+  "velocity_exponent": 0.0,
+  "glide_seconds": 0.05,
+  "velocity_filter_octaves": 0.1,
+  "accent_velocity_threshold": 127,
+  "accent_filter_octaves": 0.1,
+  "accent_gain": 0.08,
+  "seed": 11704,
   "oscillators": [
     {
       "waveform": "saw",
       "start_frequency_hz": 440.0,
       "end_frequency_hz": 440.0,
-      "amplitude": 0.34,
-      "detune_cents": -1189.0
+      "amplitude": 0.820786,
+      "detune_cents": -1200.0,
+      "pulse_width": 0.5,
+      "sample": null
     },
     {
-      "waveform": "sine",
+      "waveform": "square",
       "start_frequency_hz": 440.0,
       "end_frequency_hz": 440.0,
-      "amplitude": 0.86,
-      "detune_cents": -1200.0
+      "amplitude": 0.0503997,
+      "detune_cents": -1200.0,
+      "pulse_width": 0.5,
+      "sample": null
     }
   ],
+  "oscillator_mode": "mix",
+  "modal_partials": [],
+  "modal_one_shot": false,
+  "sync": null,
+  "voice_mode": "legato",
+  "unison": null,
+  "envelope": {
+    "attack_seconds": 0.002,
+    "decay_seconds": 0.25,
+    "sustain_level": 0.72,
+    "release_seconds": 0.015
+  },
+  "invert_amp_envelope": false,
   "filter": {
     "mode": "low_pass",
-    "cutoff_hz": 190.0,
-    "envelope_amount": 0.35,
-    "resonance": 0.2,
+    "cutoff_hz": 1003.77,
+    "envelope_amount": 1.73938,
+    "resonance": 0.191958,
     "stages": 4,
     "key_tracking": true,
-    "key_tracking_ratio": 0.8
+    "key_tracking_ratio": 1.00934
   },
   "filter_envelope": {
-    "attack_seconds": 0.004,
-    "decay_seconds": 0.22,
-    "sustain_level": 0.3,
-    "release_seconds": 0.05
+    "attack_seconds": 0.002,
+    "decay_seconds": 0.467774,
+    "sustain_level": 0.263357,
+    "release_seconds": 0.03
   },
+  "aux_envelope": null,
+  "lfo": null,
+  "modulation": [],
   "waveshaper": {
-    "drive": 1.6,
-    "contour": 0.0,
-    "level": 0.62
-  }
+    "drive": 6.4231,
+    "contour": -0.934548,
+    "level": 0.383181
+  },
+  "delay": null
 }
