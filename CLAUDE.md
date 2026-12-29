@@ -107,11 +107,13 @@ recipes and complete build/install/audition instructions live in `music-source/R
 - **The song** is `assets/ai/music/ai_toast_busters.mid` and its native-save sidecar:
   32 bars, explicit 4/4, 120 BPM, 480 PPQ (`500000` us/quarter = `64.0`-second loop
   ending on the actual `Drop 303 Sub` and `Drop Max Nasty` note-offs at tick `61440`).
-  Backing spans D# minor `[0, 1, 3, 5, 6, 8, 10]` across `Intro Wah Sync` (bars 1–4),
-  `Main` (`Max Nasty` bass + `Evil-303` melody, bars 5–12), solo 303 break (bars 13–16),
-  octave-up `Wah Sync` break (bars 17–20), `Droid Riser` noise build (bars 21–24), and
-  role-flipped `Drop` (`Evil-303` sub + screaming `Drop Max Nasty`, bars 25–32) over
-  `chiptune` drums. All seven cue tracks stay in `{D#, G#, A#}` (`[3, 8, 10]`),
+  Backing spans `[1, 3, 5, 6, 8, 10]` of D# minor across the wah intro (bars 1–4), `Main`
+  (held `Nasty Bass`, wah and `Lead 303`, bars 5–12), the solo 303 (bars 13–16), the
+  octave-up wah break (bars 17–20), the `Droid Riser` build (bars 21–24) and the `Drop`
+  (`Drop 303 Sub` under `Drop Max Nasty`, bars 25–32). Each section is a slice of the full
+  song's own bars with its sounds fitted by measurement; the backing patches,
+  `ru_d2_drums.evilkit`, `inserts.json` and `arrangement.json` are authored files that
+  `compose.py` only references. All seven cue tracks stay in `{D#, G#, A#}` (`[3, 8, 10]`),
   avoiding semitones and tritones against every backing note. Background track names
   never select action parts.
 - **AI quarantine remains**: `ai/music` and `ai_` prefixes stay until a human pass.

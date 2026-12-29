@@ -1,58 +1,121 @@
 {
   "name": "droid_riser",
   "sample_rate": 32000,
-  "seed": 11705,
-  "gain": 0.15,
-  "duration_seconds": 7.8,
+  "duration_seconds": 8.0,
+  "gain": 0.179069,
+  "send_gains": [
+    0,
+    0
+  ],
   "pitch_tracking": true,
-  "envelope": {
-    "attack_seconds": 0.05,
-    "decay_seconds": 0.4,
-    "sustain_level": 0.95,
-    "release_seconds": 0.1
-  },
-  "oscillator_mode": "mix",
+  "pitch_gain_per_octave": 0.0,
+  "pitch_bend_range_semitones": 2.0,
+  "velocity_exponent": 1.0,
+  "glide_seconds": 0.0,
+  "velocity_filter_octaves": 0.0,
+  "accent_velocity_threshold": 0,
+  "accent_filter_octaves": 0.0,
+  "accent_gain": 0.0,
+  "seed": 11707,
   "oscillators": [
     {
       "waveform": "noise",
       "start_frequency_hz": 440.0,
       "end_frequency_hz": 440.0,
       "amplitude": 0.95,
-      "detune_cents": 0.0
+      "detune_cents": 0.0,
+      "pulse_width": 0.5,
+      "sample": null
     }
   ],
+  "oscillator_mode": "mix",
+  "modal_partials": [],
+  "modal_one_shot": false,
+  "sync": null,
+  "voice_mode": "poly",
+  "unison": null,
+  "envelope": {
+    "attack_seconds": 0.05,
+    "decay_seconds": 0.4,
+    "sustain_level": 0.95,
+    "release_seconds": 0.05
+  },
+  "invert_amp_envelope": false,
   "filter": {
     "mode": "low_pass",
-    "cutoff_hz": 780.0,
-    "envelope_amount": 3.6,
-    "resonance": 0.6,
+    "cutoff_hz": 650,
+    "envelope_amount": 3.86942,
+    "resonance": 0.22,
     "stages": 4,
     "key_tracking": false,
     "key_tracking_ratio": 0.0
   },
   "filter_envelope": {
-    "attack_seconds": 7.35,
+    "attack_seconds": 6.6,
     "decay_seconds": 0.2,
     "sustain_level": 1.0,
     "release_seconds": 0.1
   },
+  "aux_envelope": null,
   "lfo": {
     "rate_hz": 2.0,
     "beats_per_cycle": 1.0,
     "phase_sync": "beat",
+    "depth_cents": 0.0,
     "destination": "amplitude",
     "waveform": "saw_up",
+    "fade_in_seconds": 0.0,
+    "pulse_width_depth": 0.5,
+    "sync_ratio_depth": 0.5,
+    "filter_cutoff_depth": 1.0,
+    "filter_resonance_depth": 0.5,
+    "oscillator_mix_depth": 0.5,
     "amplitude_depth": 0.52,
-    "amplitude_transition_seconds": 0.008
+    "amplitude_transition_seconds": 0.008,
+    "target_lfo": null,
+    "lfo_rate_depth": 0.0
   },
-  "modulation": [
-    {
-      "rate_hz": 2.0,
-      "beats_per_cycle": 1.0,
-      "phase_sync": "beat",
-      "destination": "filter_cutoff",
-      "waveform": "saw_up",
-      "filter_cutoff_depth": 0.55
-    }
-  ]
+  "modulation": [],
+  "waveshaper": null,
+  "delay": null,
+  "performance": {
+    "values": [
+      0.5,
+      0.5,
+      0.5,
+      0.5,
+      0.5
+    ],
+    "routes": [
+      {
+        "source": "xy1_x",
+        "destination": "filter_cutoff",
+        "depth": 3.0
+      },
+      {
+        "source": "xy1_y",
+        "destination": "filter_resonance",
+        "depth": 0.3
+      },
+      {
+        "source": "xy2_x",
+        "destination": "filter_envelope_attack",
+        "depth": 1.5
+      },
+      {
+        "source": "xy2_y",
+        "destination": {
+          "lfo_depth": {
+            "lane": 0
+          }
+        },
+        "depth": 0.45
+      },
+      {
+        "source": "knob",
+        "destination": "send1",
+        "depth": 0.5
+      }
+    ]
+  }
 }

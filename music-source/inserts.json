@@ -1,0 +1,98 @@
+{
+  "intro_wah_sync": {
+    "pan": -0.479,
+    "inserts": [
+      {
+        "type": "equalizer",
+        "low_gain_db": 10.0,
+        "mid_gain_db": 3.2,
+        "high_gain_db": -3.4,
+        "mix": 1.0
+      }
+    ]
+  },
+  "main_wah_sync": {
+    "pan": -0.48,
+    "inserts": [
+      {
+        "type": "equalizer",
+        "low_gain_db": 3.4,
+        "mid_gain_db": -1.1,
+        "high_gain_db": 1.0,
+        "mix": 1.0
+      }
+    ]
+  },
+  "break_wah_sync": {
+    "pan": -0.469,
+    "inserts": [
+      {
+        "type": "equalizer",
+        "low_gain_db": 9.4,
+        "mid_gain_db": 4.5,
+        "high_gain_db": 8.3,
+        "mix": 1.0
+      }
+    ]
+  },
+  "nasty_bass": {
+    "pan": 0.149,
+    "inserts": [
+      {
+        "type": "equalizer",
+        "low_gain_db": -8.9,
+        "mid_gain_db": -6.1,
+        "high_gain_db": 10.0,
+        "mix": 1.0
+      }
+    ]
+  },
+  "evil_303_sub": {
+    "pan": 0.464,
+    "inserts": [
+      {
+        "type": "equalizer",
+        "low_gain_db": -3.1,
+        "mid_gain_db": -5.0,
+        "high_gain_db": -0.7,
+        "mix": 1.0
+      }
+    ]
+  },
+  "lead_303": {
+    "pan": 0.495,
+    "inserts": [
+      {
+        "type": "equalizer",
+        "low_gain_db": -10.0,
+        "mid_gain_db": -7.1,
+        "high_gain_db": 10.0,
+        "mix": 1.0
+      }
+    ]
+  },
+  "drop_nasty": {
+    "pan": 0.208,
+    "inserts": [
+      {
+        "type": "equalizer",
+        "low_gain_db": 4.0,
+        "mid_gain_db": -0.6,
+        "high_gain_db": 3.3,
+        "mix": 1.0
+      }
+    ]
+  },
+  "droid_riser": {
+    "pan": 0.075,
+    "inserts": [
+      {
+        "type": "equalizer",
+        "low_gain_db": 10.0,
+        "mid_gain_db": -10.0,
+        "high_gain_db": -10.0,
+        "mix": 1.0
+      }
+    ]
+  }
+}
