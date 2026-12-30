@@ -188,7 +188,7 @@ recipes and complete build/install/audition instructions live in `music-source/R
   slot and the `toast-busters` game slot. The title's Settings row answers to this machine's
   devices only (`MenuInput::read_local_title_confirm`), never to a Party Room guest. `settings_tests.rs`
   holds it.
-- The latest build is `/games/toast-busters/v23/`, which says what letters are for and names each color; the next is v24. The editor, with the
+- The latest build is `/games/toast-busters/v24/`, with the rebuilt *RU-D2* loop; the next is v25. The editor, with the
   modelled jars, is `/playground/invaders/v14/`; its next build is v15.
   Keep the current and previous versions on the site for deploy overlap and rollback; older releases live in Git history. The four-place checklists in
   `src/web_entry.rs` must agree for every later release.
